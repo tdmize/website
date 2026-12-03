@@ -154,6 +154,66 @@ age + 1 (centered)               |
 
 ```
 
+### Each model's default and other statistics
+
+A bare `margins` gives each model's default prediction, the one `margins` gives after that model alone,
+except after `stcox`, where it is the probability of the event by `time()` (after `stcox` alone it is
+the relative hazard). Any other statistic in the tables goes in `predict()` with `model()`, e.g.
+`predict(model(m1) ir)`. *#* is an outcome value or a count, and *a* and *b* are the ends of a range.
+
+**Ordinary single-level models**
+
+| Model | Default | Other statistics |
+|:--|:--|:--|
+| `regress`, `ivregress 2sls` | linear prediction (`xb`) | |
+| `logit`, `logistic`, `probit`, `cloglog` | probability of a positive outcome (`pr`) | `xb` |
+| `hetprobit` | probability of a positive outcome (`pr`) | `sigma`, `xb` |
+| `poisson`, `nbreg` | expected count (`n`) | `ir`, `pr(#)`, `pr(a,b)`, `xb` |
+| `zip`, `zinb` | expected count (`n`) | `ir`, `pr` (a zero from the inflation part), `pr(#)`, `pr(a,b)`, `xb` |
+| `ologit`, `oprobit` | probability of each outcome (`pr outcome(#)`) | `xb` |
+| `mlogit`, `gologit2` | probability of each outcome (`pr outcome(#)`) | `xb outcome(#)` |
+| `glm` | mean (`mu`) | `xb` or `eta` |
+| `fracreg` | mean (`cm`) | `xb` |
+| `betareg` | mean (`cmean`) | `cvariance`, `xb`, `xbscale` |
+| `truncreg`, `tobit`, `intreg` | linear prediction (`xb`) | `pr(a,b)`, `e(a,b)`, `ystar(a,b)` |
+| `heckman` | linear prediction (`xb`) | `ycond`, `yexpected`, `xbsel`, `psel`, `mills`, `nshazard`, `pr(a,b)`, `e(a,b)`, `ystar(a,b)` |
+| `biprobit` | probability that both outcomes are positive (`p11`) | `p10`, `p01`, `p00`, `pmarg1`, `pmarg2`, `pcond1`, `pcond2`, `xb1`, `xb2` |
+| `ivprobit` | linear prediction (`xb`) | `pr` (the average structural function), `pr fixedasf` |
+| `ivtobit` | linear prediction (`xb`) | `pr(a,b)`, `e(a,b)`, `ystar(a,b)`, each with or without `fixedasf` |
+| `streg` | median survival time (`median`) | `mean`; `median` or `mean` with `time` or `lntime`; `hr`; `xb`; after the exponential, `hazard`; with `time()`, `pr` |
+| `stcox`, with `time()` | probability of the event by `time()` (`pr`) | `hr`; `xb` (the linear prediction plus the log of the baseline cumulative hazard at `time()`) |
+
+**Panel models**
+
+| Model | Default | Other statistics |
+|:--|:--|:--|
+| `xtreg` with re, fe, be or mle | linear prediction (`xb`) | |
+| `xtreg, pa` | linear prediction (`mu`) | `rate`, `xb` |
+| `xtlogit`, `xtprobit`, `xtcloglog`, re | probability, averaged over the random effects (`pr`) | `pu0` (with the random effect at 0), `xb` |
+| `xtlogit, fe` | probability with the fixed effect at 0 (`pu0`) | `xb` |
+| `xtlogit`, `xtprobit`, `xtcloglog`, pa | probability of a positive outcome (`mu`) | `rate`, `xb` |
+| `xtologit`, `xtoprobit` | probability of each outcome, averaged over the random effects (`pr outcome(#)`) | `pu0 outcome(#)`, `xb` |
+| `xtmlogit, re` | probability of each outcome, averaged over the random effects (`pr outcome(#)`) | `pu0 outcome(#)` |
+| `xtmlogit, fe` | probability of each outcome with the fixed effect at 0 (`pu0 outcome(#)`) | `xb outcome(#)` |
+| `xtpoisson, re` | linear prediction (`xb`) | `nu0`, `iru0`, `pr0(#)`, `pr0(a,b)` |
+| `xtpoisson, re normal` | expected count, averaged over the random effects (`n`) | `nu0`, `iru0`, `pr0(#)`, `pr0(a,b)`, `xb` |
+| `xtpoisson, fe` | linear prediction (`xb`) | `nu0`, `iru0` |
+| `xtpoisson, pa` | expected count (`mu`) | `rate`, `pr(#)`, `pr(a,b)`, `xb` |
+| `xtnbreg, re` | linear prediction (`xb`) | `nu0`, `iru0` |
+| `xtnbreg, pa` | expected count (`mu`) | `rate`, `xb` |
+| `xtgee` | as for the pa command with the same family and link | |
+
+**Multilevel models**
+
+| Model | Default | Other statistics |
+|:--|:--|:--|
+| `mixed` | linear prediction of the fixed portion (`xb`) | |
+| `melogit`, `meprobit`, `mecloglog` | probability, averaged over the random effects (`pr`) | `pr conditional(fixedonly)` (with the random effects at 0), `eta`, `xb` |
+| `mepoisson`, `menbreg` | mean, averaged over the random effects (`mu`) | `mu conditional(fixedonly)`, `eta`, `xb` |
+| `meologit`, `meoprobit` | probability of each outcome, averaged over the random effects (`pr outcome(#)`) | `pr outcome(#) conditional(fixedonly)`, `eta`, `xb` |
+| `meglm` | as for the `me` command with the same family and link | |
+| `mestreg` | mean survival time, averaged over the random effects (`mean`) | `mean conditional(fixedonly)`, `median conditional(fixedonly)`, `eta`, `xb` |
+
 ## Options
 
 | Option | Purpose |

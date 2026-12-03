@@ -1428,6 +1428,7 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <p><code>xtmlogit</code> with estimators: re, fe.</p>
 <p><code>xtpoisson</code> with estimators: re, fe, pa. <code>xtnbreg</code> with estimators: re, pa.</p>
 <p><code>xtcloglog</code> with estimators: re, pa.</p>
+<p><code>xtgee</code> with the family and link of one of the <code>pa</code> models above: Gaussian and identity, binomial and logit, probit, or cloglog, Poisson and log, or negative binomial and log.</p>
 <p>Panel systems are unweighted and ordinarily require a common panel identifier. Store conventional constituent results; request robust or higher-level clustered covariance with <code>suest2</code>. For <code>xtpoisson, re</code>, these standard errors match the robust and clustered standard errors that <code>xtpoisson, re</code> itself reports.</p>
 <p>Correlated random effects models should be specified as detailed in the <a href="help.html#cre">CRE specification section below</a>.</p>
 </section>
@@ -1472,7 +1473,7 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 </section>
 <section id="margins-and-mecompare" class="level2">
 <h2 class="anchored" data-anchor-id="margins-and-mecompare">margins and mecompare</h2>
-<p>A bare <code>margins</code> or <code>mecompare</code> call evaluates the default response for every constituent model. Select one model and prediction statistic with <code>predict()</code>:</p>
+<p>A bare <code>margins</code> or <code>mecompare</code> call evaluates the default response for every constituent model: the prediction <code>margins</code> uses after that model alone, except after <code>stcox</code>, where it is the probability of the event by <code>time()</code>. Select one model and prediction statistic with <code>predict()</code>:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>margins</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(x)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(x) <span class="kw">predict</span>(pr)</span>
@@ -1480,11 +1481,13 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">predict</span>(<span class="kw">model</span>(o1) pr outcome(3))</span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(x) <span class="kw">predict</span>(<span class="kw">model</span>(me1) mu fixedonly)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Options <code>at()</code>, <code>dydx()</code>, <code>over()</code>, <code>post</code>, and other standard <code>margins</code> options are supported when the constituent command supports the requested prediction. Inference uses the complete joint <code>suest2</code> covariance matrix, including the cross-model covariance.</p>
+<p>After <code>ivprobit</code>, <code>predict(pr fixedasf)</code> gives the probability at the structural equation’s linear prediction, as <code>predict, pr fixedasf</code> does after <code>ivprobit</code> itself; after <code>ivtobit</code>, <code>ystar()</code>, <code>expected()</code>, and <code>prrange()</code> with <code>fixedasf</code> work the same way:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(x) <span class="kw">predict</span>(<span class="kw">model</span>(iv1) pr fixedasf)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>For a two-part model, fit the two parts as separate models: a model of whether the outcome is positive, such as <code>logit</code> or <code>probit</code>, and a <code>glm</code>, <code>regress</code>, <code>poisson</code>, or <code>nbreg</code> model of the outcome where it is positive. <code>twopart(</code><em>first</em> <em>second</em><code>)</code> predicts the first model’s probability times the second model’s mean. With a <code>regress</code> model of the log of the outcome, add <code>duan</code> for Duan’s smearing estimate or <code>normal</code> for the normal-theory retransformation:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(x) <span class="kw">predict</span>(twopart(Any Amount))</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(x) <span class="kw">predict</span>(twopart(Any LnAmount) duan)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(x) <span class="kw">predict</span>(twopart(Any Amount))</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(x) <span class="kw">predict</span>(twopart(Any LnAmount) duan)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Every prediction is averaged over the <code>suest2</code> estimation sample, the observations in any model’s sample. To average over one model’s sample instead, add an <code>if</code> qualifier:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>margins <span class="kw">if</span> any, <span class="kw">dydx</span>(x) <span class="kw">predict</span>(<span class="kw">model</span>(Amount))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>margins <span class="kw">if</span> any, <span class="kw">dydx</span>(x) <span class="kw">predict</span>(<span class="kw">model</span>(Amount))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>With <code>over()</code>, multilevel and some other models are averaged over each model’s own sample within each group. An <code>xtreg, cre</code> model is always averaged over its own sample, because its predictions use panel means computed only there.</p>
 <p><span id="options"></span></p>
 </section>
@@ -1661,8 +1664,8 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <h2 class="anchored" data-anchor-id="fixed-effects-models-and-correlated-random-effects-mundlak-specifications">Fixed effects models and correlated random effects (Mundlak) specifications</h2>
 <p>Fixed effects models (<em>fe</em> estimator for <em>xt</em> commands) have known issues in calculating marginal effects, especially for categorical outcome models. One common recommendation is to use the correlated random effects (Mundlak) specification, which estimates both within-person (“fixed effects”) estimates and between-person estimates, and has no issue in calculating marginal effects (Mize and Han forthcoming).</p>
 <p><code>xtreg, cre</code> is not supported, but an identical correlated-random-effects (Mundlak) specification can be estimated and used with <code>mecompare</code> by including each time-varying predictor’s panel mean alongside the predictor when fit with the <code>re</code> estimator.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">bysort</span> id: <span class="kw">egen</span> mean_x = <span class="kw">mean</span>(x)</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">xtreg</span> <span class="fu">y</span> x mean_x i.<span class="kw">d</span>, re</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">bysort</span> id: <span class="kw">egen</span> mean_x = <span class="kw">mean</span>(x)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">xtreg</span> <span class="fu">y</span> x mean_x i.<span class="kw">d</span>, re</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Where the <em>x</em> coefficient represents the within-person (“fixed effect”) estimate and the <em>mean_x</em> coefficient represents the difference between the between-person and within-person estimates. The same recipe extends to any supported panel or multilevel family, e.g.&nbsp;<code>xtlogit</code> or <code>xtpoisson</code>, etc.</p>
 <p><span id="examples"></span></p>
 </section>
@@ -1670,67 +1673,67 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <h2 class="anchored" data-anchor-id="examples">Examples</h2>
 <section id="ordinary-single-level-models-1" class="level3">
 <h3 class="anchored" data-anchor-id="ordinary-single-level-models-1">Ordinary single-level models</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">sysuse</span> nlsw88, <span class="kw">clear</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">logit</span> <span class="kw">union</span> c.age i.married, <span class="kw">vce</span>(<span class="kw">robust</span>)</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> mod1</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="kw">logit</span> <span class="kw">union</span> c.age i.married i.collgrad, <span class="kw">vce</span>(<span class="kw">robust</span>)</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> mod2</span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>suest2 mod1 mod2</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(age married)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">sysuse</span> nlsw88, <span class="kw">clear</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">logit</span> <span class="kw">union</span> c.age i.married, <span class="kw">vce</span>(<span class="kw">robust</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> mod1</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">logit</span> <span class="kw">union</span> c.age i.married i.collgrad, <span class="kw">vce</span>(<span class="kw">robust</span>)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> mod2</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>suest2 mod1 mod2</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(age married)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="panel-models-1" class="level3">
 <h3 class="anchored" data-anchor-id="panel-models-1">Panel models</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">webuse</span> nlswork, <span class="kw">clear</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>xtset idcode <span class="fu">year</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">xtreg</span> ln_wage c.ttl_exp##i.<span class="kw">union</span> i.<span class="fu">year</span>, <span class="kw">fe</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> fe1</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="kw">xtreg</span> hours c.ttl_exp##i.<span class="kw">union</span> i.<span class="fu">year</span>, <span class="kw">fe</span></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> fe2</span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>suest2 fe1 fe2, <span class="kw">cluster</span>(idcode)</span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(ttl_exp)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">webuse</span> nlswork, <span class="kw">clear</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>xtset idcode <span class="fu">year</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">xtreg</span> ln_wage c.ttl_exp##i.<span class="kw">union</span> i.<span class="fu">year</span>, <span class="kw">fe</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> fe1</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="kw">xtreg</span> hours c.ttl_exp##i.<span class="kw">union</span> i.<span class="fu">year</span>, <span class="kw">fe</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> fe2</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>suest2 fe1 fe2, <span class="kw">cluster</span>(idcode)</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(ttl_exp)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="mixed-models" class="level3">
 <h3 class="anchored" data-anchor-id="mixed-models">Mixed models</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">webuse</span> bangladesh, <span class="kw">clear</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>melogit c_use urban age || district:, <span class="kw">intpoints</span>(5)</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> me1</span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>meprobit c_use urban age || district:, <span class="kw">intpoints</span>(5)</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> me2</span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>suest2 me1 me2</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(age) <span class="kw">predict</span>(<span class="kw">model</span>(me1) mu fixedonly)</span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(age) <span class="kw">predict</span>(<span class="kw">model</span>(me2) mu conditional(fixedonly))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">webuse</span> bangladesh, <span class="kw">clear</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>melogit c_use urban age || district:, <span class="kw">intpoints</span>(5)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> me1</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>meprobit c_use urban age || district:, <span class="kw">intpoints</span>(5)</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> me2</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>suest2 me1 me2</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(age) <span class="kw">predict</span>(<span class="kw">model</span>(me1) mu fixedonly)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(age) <span class="kw">predict</span>(<span class="kw">model</span>(me2) mu conditional(fixedonly))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="instrumental-variables" class="level3">
 <h3 class="anchored" data-anchor-id="instrumental-variables">Instrumental variables</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">webuse</span> hsng2, <span class="kw">clear</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>ivregress 2sls rent pcturban (hsngval = faminc)</span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> iv1</span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>ivregress 2sls rent pcturban (hsngval = faminc i.region)</span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> iv2</span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>suest2 iv1 iv2</span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(pcturban)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">webuse</span> hsng2, <span class="kw">clear</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>ivregress 2sls rent pcturban (hsngval = faminc)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> iv1</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>ivregress 2sls rent pcturban (hsngval = faminc i.region)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> iv2</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>suest2 iv1 iv2</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(pcturban)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="two-part-models" class="level3">
 <h3 class="anchored" data-anchor-id="two-part-models">Two-part models</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> https:<span class="co">//tdmize.github.io/data/data/meps, clear</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> <span class="kw">byte</span> any = exp_tot &gt; 0</span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="kw">logit</span> any c.age i.female i.ins_unins, <span class="kw">vce</span>(<span class="kw">robust</span>)</span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> Any</span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="kw">glm</span> exp_tot c.age i.female i.ins_unins <span class="kw">if</span> any, <span class="kw">family</span>(<span class="kw">gamma</span>) <span class="kw">link</span>(<span class="fu">log</span>) <span class="kw">vce</span>(<span class="kw">robust</span>)</span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> Amount</span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>suest2 Any Amount</span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(ins_unins) <span class="kw">predict</span>(twopart(Any Amount))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> https:<span class="co">//tdmize.github.io/data/data/meps, clear</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> <span class="kw">byte</span> any = exp_tot &gt; 0</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="kw">logit</span> any c.age i.female i.ins_unins, <span class="kw">vce</span>(<span class="kw">robust</span>)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> Any</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="kw">glm</span> exp_tot c.age i.female i.ins_unins <span class="kw">if</span> any, <span class="kw">family</span>(<span class="kw">gamma</span>) <span class="kw">link</span>(<span class="fu">log</span>) <span class="kw">vce</span>(<span class="kw">robust</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> Amount</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>suest2 Any Amount</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">dydx</span>(ins_unins) <span class="kw">predict</span>(twopart(Any Amount))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="cox-models-1" class="level3">
 <h3 class="anchored" data-anchor-id="cox-models-1">Cox models</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">sysuse</span> cancer, <span class="kw">clear</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="kw">stset</span> studytime, failure(died)</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="kw">stcox</span> age i.drug, <span class="kw">vce</span>(<span class="kw">robust</span>)</span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> cox1</span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="kw">streg</span> age i.drug, distribution(<span class="kw">weibull</span>) <span class="kw">vce</span>(<span class="kw">robust</span>)</span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> wei1</span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>suest2 cox1 wei1, time(10)</span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">predict</span>(<span class="kw">model</span>(cox1) pr) <span class="kw">predict</span>(<span class="kw">model</span>(wei1) pr) <span class="fu">at</span>(drug=(1 2 3))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">sysuse</span> cancer, <span class="kw">clear</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="kw">stset</span> studytime, failure(died)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="kw">stcox</span> age i.drug, <span class="kw">vce</span>(<span class="kw">robust</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> cox1</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="kw">streg</span> age i.drug, distribution(<span class="kw">weibull</span>) <span class="kw">vce</span>(<span class="kw">robust</span>)</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> wei1</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>suest2 cox1 wei1, time(10)</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>margins, <span class="kw">predict</span>(<span class="kw">model</span>(cox1) pr) <span class="kw">predict</span>(<span class="kw">model</span>(wei1) pr) <span class="fu">at</span>(drug=(1 2 3))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><span id="companions"></span></p>
 </section>
 </section>
