@@ -44,18 +44,15 @@ quarto render
 
 or, in Stata, `do build.do render` (render only) / `do build.do mecompare` (rerun one package's Stata output, then render) / `do build_teaching.do cda 02` (rerun one teaching section's Stata output, then render; the Data Visualization workshop notes are `do build_teaching.do dmv notes`). Then commit and push, including `docs/`.
 
-When only the content of some pages changed, render just those pages; Quarto updates each page, the search index, and the sitemap:
+When only the content of some pages changed, render just those pages; Quarto updates each page, the search index, and the sitemap. On Windows, run Quarto from Stata, in the repository folder, rather than from Git Bash, where it can hang after a page finishes. Stata runs the command in its own window, which closes when Quarto finishes, so send Quarto's messages to a log and show it in Stata:
 
 ```
-quarto render software/suest_r/articles/two-part.qmd
+!quarto render software/suest_r/articles/two-part.qmd > render.log 2>&1
+type render.log
 ```
 
-or, for every changed page under `software/` (for example after `pkgdown2qmd.py`):
+Repeat the two lines for each changed page (`git status` lists them; leave out the files in `_src/`).
 
-```
-git diff --name-only -- software | grep '\.qmd$' | xargs -n 1 quarto render
-```
-
-Render the whole site when `_quarto.yml` changes (`git status` lists it) or a page is added, removed, or renamed, since every page carries the menu.
+Render the whole site when `_quarto.yml`, `theme.scss`, or `stata-run.lua` changes (`git status` lists them) or a page is added, removed, or renamed, since every page carries the menu, the site's styling, and the Stata output formatting.
 
 `python tools/preview_nostata.py --serve` builds a preview without Stata and serves it at http://127.0.0.1:8765/.
