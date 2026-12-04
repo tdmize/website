@@ -1490,13 +1490,24 @@ Type: amount
 Comparison: 1 - 0</code></pre>
 </div>
 <p>Among the people with any expenditures, being uninsured is associated with about $2,830 less in expenditure. This describes the people who spend, but it is averaged over different observations than the first part’s effect, so the two can differ partly because the observations used to calculate the marginal effect differ.</p>
+<p>A test of the coefficients shows whether a variable matters in either part. Each coefficient is named by its model and term, so this tests the coefficients of age in both parts together:</p>
+<div class="r-run">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">hypotheses</span>(fit, <span class="at">joint =</span> <span class="fu">c</span>(<span class="st">"Any::age"</span>, <span class="st">"Amount::age"</span>), <span class="at">joint_test =</span> <span class="st">"chisq"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="r-output"><code>Joint hypothesis test:
+Any::age = 0
+Amount::age = 0
+
+ ChiSq Pr(&gt;|ChiSq|) Df
+   436       &lt;0.001  2</code></pre>
+</div>
+<p>Age is jointly significant across the two parts (p &lt; .001): it is related to whether people have any expenditures, how much they spend, or both.</p>
 </section>
 <section id="how-well-the-model-predicts" class="level2">
 <h2 class="anchored" data-anchor-id="how-well-the-model-predicts">How well the model predicts</h2>
 <p>The correlation between the outcome and its expected value summarizes how well a two-part model predicts. It depends only on the expected outcome, so it applies with any second part:</p>
 <div class="r-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">predictions</span>(fit)</span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cor</span>(p<span class="sc">$</span>exp_tot, p<span class="sc">$</span>estimate)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">predictions</span>(fit)</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cor</span>(p<span class="sc">$</span>exp_tot, p<span class="sc">$</span>estimate)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="r-output"><code>[1] 0.3916091</code></pre>
 </div>
 <p>The correlation is .392.</p>
@@ -1505,12 +1516,12 @@ Comparison: 1 - 0</code></pre>
 <h2 class="anchored" data-anchor-id="other-second-parts">Other second parts</h2>
 <p>The second part can also be a Gamma model with a log link (<code>glm(family = Gamma(link = "log"))</code>), a linear model (<a href="https://rdrr.io/r/stats/lm.html"><code>lm()</code></a>), or a negative binomial model (<a href="https://rdrr.io/pkg/MASS/man/glm.nb.html"><code>MASS::glm.nb()</code></a>); <code>twopart</code> works the same way with each. With a linear model of the log of the outcome, add <code>retransform = "duan"</code> for Duan’s (1983) smearing estimate or <code>retransform = "normal"</code> for the normal-theory retransformation:</p>
 <div class="r-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>meps<span class="sc">$</span>ln_exp <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(meps<span class="sc">$</span>exp_tot <span class="sc">&gt;</span> <span class="dv">0</span>, <span class="fu">log</span>(meps<span class="sc">$</span>exp_tot), <span class="cn">NA</span>)</span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>ln_amount <span class="ot">&lt;-</span> <span class="fu">lm</span>(ln_exp <span class="sc">~</span> age <span class="sc">+</span> female <span class="sc">+</span> lninc <span class="sc">+</span> pcs12 <span class="sc">+</span> mcs12 <span class="sc">+</span> ins_unins <span class="sc">+</span></span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>                  anylim, <span class="at">data =</span> meps, <span class="at">subset =</span> exp_tot <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
-<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>fit_ln <span class="ot">&lt;-</span> <span class="fu">suest</span>(any, ln_amount, <span class="at">model_names =</span> <span class="fu">c</span>(<span class="st">"Any"</span>, <span class="st">"LnAmount"</span>),</span>
-<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>                <span class="at">cluster =</span> <span class="st">"duid"</span>, <span class="at">twopart =</span> <span class="cn">TRUE</span>, <span class="at">retransform =</span> <span class="st">"duan"</span>)</span>
-<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="fu">avg_slopes</span>(fit_ln, <span class="at">variables =</span> <span class="fu">c</span>(<span class="st">"age"</span>, <span class="st">"ins_unins"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>meps<span class="sc">$</span>ln_exp <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(meps<span class="sc">$</span>exp_tot <span class="sc">&gt;</span> <span class="dv">0</span>, <span class="fu">log</span>(meps<span class="sc">$</span>exp_tot), <span class="cn">NA</span>)</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>ln_amount <span class="ot">&lt;-</span> <span class="fu">lm</span>(ln_exp <span class="sc">~</span> age <span class="sc">+</span> female <span class="sc">+</span> lninc <span class="sc">+</span> pcs12 <span class="sc">+</span> mcs12 <span class="sc">+</span> ins_unins <span class="sc">+</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>                  anylim, <span class="at">data =</span> meps, <span class="at">subset =</span> exp_tot <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>fit_ln <span class="ot">&lt;-</span> <span class="fu">suest</span>(any, ln_amount, <span class="at">model_names =</span> <span class="fu">c</span>(<span class="st">"Any"</span>, <span class="st">"LnAmount"</span>),</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>                <span class="at">cluster =</span> <span class="st">"duid"</span>, <span class="at">twopart =</span> <span class="cn">TRUE</span>, <span class="at">retransform =</span> <span class="st">"duan"</span>)</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a><span class="fu">avg_slopes</span>(fit_ln, <span class="at">variables =</span> <span class="fu">c</span>(<span class="st">"age"</span>, <span class="st">"ins_unins"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="r-output"><code>      Term Contrast Estimate Std. Error     z Pr(&gt;|z|)     S   2.5 % 97.5 %
  age          dY/dX     94.2       3.53  26.7   &lt;0.001 517.9    87.2    101
  ins_unins    1 - 0  -3110.5      79.90 -38.9   &lt;0.001   Inf -3267.1  -2954
@@ -1522,17 +1533,17 @@ Type: response</code></pre>
 <h2 class="anchored" data-anchor-id="comparing-two-part-models">Comparing two-part models</h2>
 <p>This example compares two second parts: a Gamma model with a log link, and Poisson pseudo-maximum likelihood. Both share the first part, a logit of whether a person had any expenditures. <code>twopart</code> names the two pairs, each a first part and its second part; <code>Any</code> is in both:</p>
 <div class="r-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>any <span class="ot">&lt;-</span> <span class="fu">glm</span>(<span class="fu">I</span>(exp_tot <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">~</span> age <span class="sc">+</span> female <span class="sc">+</span> lninc <span class="sc">+</span> ins_unins,</span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>           <span class="at">family =</span> binomial, <span class="at">data =</span> meps)</span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>gamma <span class="ot">&lt;-</span> <span class="fu">glm</span>(exp_tot <span class="sc">~</span> age <span class="sc">+</span> female <span class="sc">+</span> lninc <span class="sc">+</span> ins_unins,</span>
-<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>             <span class="at">family =</span> <span class="fu">Gamma</span>(<span class="at">link =</span> <span class="st">"log"</span>), <span class="at">data =</span> meps, <span class="at">subset =</span> exp_tot <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
-<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>poisson <span class="ot">&lt;-</span> <span class="fu">glm</span>(exp_tot <span class="sc">~</span> age <span class="sc">+</span> female <span class="sc">+</span> lninc <span class="sc">+</span> ins_unins,</span>
-<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>               <span class="at">family =</span> quasipoisson, <span class="at">data =</span> meps, <span class="at">subset =</span> exp_tot <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
-<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>fit2 <span class="ot">&lt;-</span> <span class="fu">suest</span>(any, gamma, poisson, <span class="at">model_names =</span> <span class="fu">c</span>(<span class="st">"Any"</span>, <span class="st">"Gamma"</span>, <span class="st">"Poisson"</span>),</span>
-<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>              <span class="at">twopart =</span> <span class="fu">c</span>(<span class="st">"Any"</span>, <span class="st">"Gamma"</span>, <span class="st">"Any"</span>, <span class="st">"Poisson"</span>))</span>
-<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>effects2 <span class="ot">&lt;-</span> <span class="fu">avg_comparisons</span>(fit2, <span class="at">variables =</span> <span class="fu">c</span>(<span class="st">"ins_unins"</span>, <span class="st">"age"</span>))</span>
-<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>effects2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>any <span class="ot">&lt;-</span> <span class="fu">glm</span>(<span class="fu">I</span>(exp_tot <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">~</span> age <span class="sc">+</span> female <span class="sc">+</span> lninc <span class="sc">+</span> ins_unins,</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>           <span class="at">family =</span> binomial, <span class="at">data =</span> meps)</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>gamma <span class="ot">&lt;-</span> <span class="fu">glm</span>(exp_tot <span class="sc">~</span> age <span class="sc">+</span> female <span class="sc">+</span> lninc <span class="sc">+</span> ins_unins,</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>             <span class="at">family =</span> <span class="fu">Gamma</span>(<span class="at">link =</span> <span class="st">"log"</span>), <span class="at">data =</span> meps, <span class="at">subset =</span> exp_tot <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>poisson <span class="ot">&lt;-</span> <span class="fu">glm</span>(exp_tot <span class="sc">~</span> age <span class="sc">+</span> female <span class="sc">+</span> lninc <span class="sc">+</span> ins_unins,</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>               <span class="at">family =</span> quasipoisson, <span class="at">data =</span> meps, <span class="at">subset =</span> exp_tot <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>fit2 <span class="ot">&lt;-</span> <span class="fu">suest</span>(any, gamma, poisson, <span class="at">model_names =</span> <span class="fu">c</span>(<span class="st">"Any"</span>, <span class="st">"Gamma"</span>, <span class="st">"Poisson"</span>),</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>              <span class="at">twopart =</span> <span class="fu">c</span>(<span class="st">"Any"</span>, <span class="st">"Gamma"</span>, <span class="st">"Any"</span>, <span class="st">"Poisson"</span>))</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>effects2 <span class="ot">&lt;-</span> <span class="fu">avg_comparisons</span>(fit2, <span class="at">variables =</span> <span class="fu">c</span>(<span class="st">"ins_unins"</span>, <span class="st">"age"</span>))</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>effects2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="r-output"><code>      Term       Group Contrast Estimate Std. Error     z Pr(&gt;|z|)     S   2.5 % 97.5 %
  age       Any+Gamma      +1         108       5.07  21.4   &lt;0.001 335.1    98.5    118
  age       Any+Poisson    +1         100       4.47  22.4   &lt;0.001 366.7    91.4    109
@@ -1542,7 +1553,7 @@ Type: response</code></pre>
 Type: response</code></pre>
 </div>
 <div class="r-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">hypotheses</span>(effects2, <span class="at">hypothesis =</span> difference <span class="sc">~</span> pairwise <span class="sc">|</span> term)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">hypotheses</span>(effects2, <span class="at">hypothesis =</span> difference <span class="sc">~</span> pairwise <span class="sc">|</span> term)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="r-output"><code>      Term                              Hypothesis Estimate Std. Error       z Pr(&gt;|z|)    S 2.5 %
  age       (Any+Poisson +1) - (Any+Gamma +1)          -8.34       2.11 -3.9616   &lt;0.001 13.7 -12.5
  ins_unins (Any+Poisson 1 - 0) - (Any+Gamma 1 - 0)    -3.52      36.81 -0.0956    0.924  0.1 -75.7
@@ -1553,13 +1564,13 @@ Type: response</code></pre>
 <p>The two models give nearly the same effect of being uninsured: expected expenditures about $2,840 lower. The difference between them, about $4, is not significant. The effect of a year of age is about $108 with the Gamma second part and $100 with the Poisson one, and that difference, about $8, is significant.</p>
 <p>A two-part model can also be compared with a single model for the outcome. Models not named in <code>twopart</code> keep their own prediction – here, a Poisson model fit to everyone, zeros included:</p>
 <div class="r-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>one_part <span class="ot">&lt;-</span> <span class="fu">glm</span>(exp_tot <span class="sc">~</span> age <span class="sc">+</span> female <span class="sc">+</span> lninc <span class="sc">+</span> ins_unins,</span>
-<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>                <span class="at">family =</span> quasipoisson, <span class="at">data =</span> meps)</span>
-<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>fit3 <span class="ot">&lt;-</span> <span class="fu">suest</span>(any, poisson, one_part, <span class="at">model_names =</span> <span class="fu">c</span>(<span class="st">"Any"</span>, <span class="st">"Poisson"</span>, <span class="st">"OnePart"</span>),</span>
-<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>              <span class="at">twopart =</span> <span class="fu">c</span>(<span class="st">"Any"</span>, <span class="st">"Poisson"</span>))</span>
-<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>effects3 <span class="ot">&lt;-</span> <span class="fu">avg_comparisons</span>(fit3, <span class="at">variables =</span> <span class="fu">c</span>(<span class="st">"ins_unins"</span>, <span class="st">"age"</span>))</span>
-<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>effects3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>one_part <span class="ot">&lt;-</span> <span class="fu">glm</span>(exp_tot <span class="sc">~</span> age <span class="sc">+</span> female <span class="sc">+</span> lninc <span class="sc">+</span> ins_unins,</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>                <span class="at">family =</span> quasipoisson, <span class="at">data =</span> meps)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>fit3 <span class="ot">&lt;-</span> <span class="fu">suest</span>(any, poisson, one_part, <span class="at">model_names =</span> <span class="fu">c</span>(<span class="st">"Any"</span>, <span class="st">"Poisson"</span>, <span class="st">"OnePart"</span>),</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>              <span class="at">twopart =</span> <span class="fu">c</span>(<span class="st">"Any"</span>, <span class="st">"Poisson"</span>))</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>effects3 <span class="ot">&lt;-</span> <span class="fu">avg_comparisons</span>(fit3, <span class="at">variables =</span> <span class="fu">c</span>(<span class="st">"ins_unins"</span>, <span class="st">"age"</span>))</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>effects3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="r-output"><code>      Term       Group Contrast Estimate Std. Error     z Pr(&gt;|z|)     S   2.5 % 97.5 %
  age       Any+Poisson    +1         100       4.47  22.4   &lt;0.001 366.7    91.4    109
  age       OnePart        +1         101       4.60  22.0   &lt;0.001 355.3    92.4    110
@@ -1569,7 +1580,7 @@ Type: response</code></pre>
 Type: response</code></pre>
 </div>
 <div class="r-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">hypotheses</span>(effects3, <span class="at">hypothesis =</span> difference <span class="sc">~</span> pairwise <span class="sc">|</span> term)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">hypotheses</span>(effects3, <span class="at">hypothesis =</span> difference <span class="sc">~</span> pairwise <span class="sc">|</span> term)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="r-output"><code>      Term                            Hypothesis Estimate Std. Error      z Pr(&gt;|z|)     S    2.5 %
  age       (OnePart +1) - (Any+Poisson +1)           1.29      0.305   4.22   &lt;0.001  15.3    0.691
  ins_unins (OnePart 1 - 0) - (Any+Poisson 1 - 0)  -181.79     13.693 -13.28   &lt;0.001 131.2 -208.626
