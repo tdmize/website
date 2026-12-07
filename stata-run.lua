@@ -14,7 +14,8 @@
 --
 -- dyntext (run by build.do) replaces the <<dd_do>> tags with what Stata's
 -- Results window shows: each command prefixed by ". " (continuation lines by
--- "> "), followed by its output. This filter then splits that text into
+-- "> ", including lines Stata wrapped at the linesize, which this filter
+-- joins back), followed by its output. This filter then splits that text into
 -- alternating blocks:
 --
 --   * command lines  -> a normal code block with class "stata", so Quarto
@@ -86,15 +87,17 @@ function CodeBlock(el)
       if is_blank(l) then
         pending = pending + 1
       else
-        local k, txt
+        local k, txt, wrap
         if l:match("^%. %S") then
           k, txt = "cmd", l:sub(3)
         elseif depth > 0 and l:match("^%s*%d+%.") then
           -- a line inside a loop or { } block, which Stata echoes as "  2. ..."
           k, txt = "cmd", (l:gsub("^%s*%d+%. ?", "", 1))
         elseif kind == "cmd" and pending == 0 and l:match("^> ") then
-          -- continuation of a long command broken with ///
+          -- continuation: a new line after "///"; otherwise Stata wrapped a
+          -- line longer than the linesize, so join it back to that line
           k, txt = "cmd", l:sub(3)
+          wrap = not buf[#buf]:match("///%s*$")
         else
           k, txt = "out", l
         end
@@ -112,7 +115,11 @@ function CodeBlock(el)
           for _ = 1, pending do buf[#buf + 1] = "" end
         end
         kind = k
-        buf[#buf + 1] = txt
+        if wrap then
+          buf[#buf] = buf[#buf] .. txt
+        else
+          buf[#buf + 1] = txt
+        end
         pending = 0
       end
     end
