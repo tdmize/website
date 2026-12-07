@@ -1,0 +1,155 @@
+---
+title: "8.8 Model & Effect Robustness"
+---
+
+*"I Just Ran Four Million Regressions" ([Sala-i-Martin 1997](https://repositori.upf.edu/bitstream/handle/10230/418/201.pdf?sequence=1))*
+
+*"We Ran 9 Billion Regressions..." ([Munoz and Young 2018](http://journals.sagepub.com/doi/abs/10.1177/0081175018777988))*
+
+and the rebuttals...
+
+*"We Ran One Regression" ([Hendry and Krolzig 2004](https://onlinelibrary.wiley.com/doi/pdf/10.1111/j.1468-0084.2004.102_1.x))*
+
+*"Robustness is better assessed with a few thoughtful models than with billions of regressions" ([Auspurg 2025](https://doi.org/10.1073/pnas.2521917122))*
+
+- The combined GSS data file contains 5,897 variables
+- In our model of happiness, we included measures of age, education, religious affiliation, political views, gender, marriage, and parenthood
+  - Is this too many IVs? Not enough? Are they the right IVs? Did we specify them correctly?
+  - How confident are you that our conclusions about two of our IVs of interest (religious affiliation and education) are **robust** to this exact model specification?
+
+## Effect size robustness
+
+- Instead of viewing the effect we found from our one model as **the** estimate of the effect, instead view an IV's effect from a single model as one possible effect among a distribution of possible effects
+  - What happens when some control variables are omitted? When others are included? When *age^2^* is included in the model? Certain combinations of variables are included or not?
+- Young and Holsteen's **mrobust** command estimates all possible models from a given set of possible control variables. **mrobust** reports:
+  - Distribution of effects for an IV of interest
+  - Proportion of models where the effect is positive/negative
+    - Proportion of models where effect is statistically significant
+  - Which control variables have the most influence on the effect of interest
+  - And more
+
+### Example: mrobust for Pr(healthB) model
+
+- We are predicting a binary self-rated health variable (good or excellent = 1) with focal IVs of *age* and *race-ethnicity*
+- Universe of possible models includes many controls, different specifications of IVs, variables included in different combinations, etc.
+
+::: {.callout-note icon="false" appearance="simple"}
+**Note**: Only the output of these models is included here (the code is not run for this page) because of how long they take to estimate.
+:::
+
+```stata
+mrobust regress healthB age ///
+    (i.college | i.degree | c.edyrs) parent_ed3 (faminc | c.faminc##c.faminc) ///
+    occprest i.married numchild i.woman (i.partyid5 | c.partyid5) ///
+    i.race4 i.employed i.metro i.region (attend | i.attend) ///
+    i.reltrad (i.year | c.year)
+
+mrobust regress healthB (black asian hisp other) ///
+    (age | c.age##c.age | c.age##c.age##c.age) ///
+    (i.college | i.degree | c.edyrs) parent_ed3 (faminc | c.faminc##c.faminc) ///
+    occprest i.married numchild i.woman (i.partyid5 | c.partyid5) ///
+    i.employed i.metro i.region (attend | i.attend) ///
+    i.reltrad (i.year | c.year)
+```
+
+```{.stata-run}
+Calculating 663,552  models...
+Estimated time is 3,126   minutes (52.1 hours).
+Each dot represents 1000 models calculated
+> ..............................................................................
+> ..............................................................................
+> ..........................................................
+```
+
+![](images/escalated-quickly.jpeg){width=50% fig-alt="Meme of a man in a 1970s suit holding a drink: Well, that escalated quickly."}
+
+### Effect size robustness for *age* variable
+
+![](images/mrobust-age.png){width=80% fig-alt="[8.8.a] Effect of age across various model specifications for Pr(good health): the density of the coefficient on age across all models has two peaks, near -0.0028 and near -0.0015, and every estimate is below zero."}
+
+```{.stata-run}
+Variable of interest        age
+Outcome variable            healthB          Number of observations      19311
+Possible control terms      15               Mean R-squared               0.08
+Number of models            331,776          Multicollinearity            0.41
+-------------------------------------------------------------------------------
+Model Robustness Statistics:                 Significance Testing:
+
+Mean(b)             -0.0021                  Sign Stability                100%
+Sampling SE          0.0002                  Significance rate             100%
+Modeling SE          0.0007                  ----------------------------------
+Total SE             0.0007                  Positive                        0%
+------------------------------               Positive and Sig                0%
+Robustness Ratio:   -2.8254                  Negative                      100%
+                                             Negative and Sig              100%
+-------------------------------------------------------------------------------
+Model Influence
+                            Marginal Effect           Percent Change
+                         of Variable Inclusion         From Mean(b)
+i.employed                     0.0013                     -62.6%
+c.year                         0.0002                     -11.2%
+parent_ed3                     0.0002                     -10.7%
+i.race4                       -0.0002                       9.7%
+i.degree                      -0.0002                       9.2%
+i.college                     -0.0002                       9.2%
+i.year                         0.0002                      -9.0%
+numchild                       0.0001                      -7.1%
+c.edyrs                       -0.0001                       6.5%
+occprest                      -0.0001                       6.4%
+i.attend                      -0.0001                       6.1%
+attend                        -0.0001                       5.4%
+i.partyid5                    -0.0001                       4.8%
+i.married                     -0.0000                       2.0%
+i.woman                        0.0000                      -1.7%
+c.faminc##c.faminc            -0.0000                       1.6%
+faminc                        -0.0000                       1.0%
+c.partyid5                     0.0000                      -0.8%
+i.region                      -0.0000                       0.7%
+i.metro                        0.0000                      -0.1%
+i.reltrad                     -0.0000                       0.0%
+-------------------------------------------------------------------------------
+```
+
+### Effect size robustness for *black (vs white)* variable
+
+![](images/mrobust-black.png){width=80% fig-alt="[8.8.b] Effect size for black (vs white) racial ID across various specifications: the density of the coefficient on black across all models is centered a little below zero, spread from about -0.08 to 0.04, with a large share of estimates on each side of zero."}
+
+```{.stata-run}
+Variable of interest        black
+Outcome variable            healthB          Number of observations      19311
+Possible control terms      15               Mean R-squared               0.08
+Number of models            663,552          Multicollinearity            0.51
+-------------------------------------------------------------------------------
+Model Robustness Statistics:                 Significance Testing:
+
+Mean(b)             -0.0136                  Sign Stability                 72%
+Sampling SE          0.0109                  Significance rate              40%
+Modeling SE          0.0209                  ----------------------------------
+Total SE             0.0236                  Positive                       28%
+------------------------------               Positive and Sig                2%
+Robustness Ratio:   -0.5743                  Negative                       72%
+                                             Negative and Sig               37%
+-------------------------------------------------------------------------------
+Model Influence
+                            Marginal Effect           Percent Change
+                         of Variable Inclusion         From Mean(b)
+i.reltrad                      0.0271                    -199.5%
+c.faminc##c.faminc             0.0254                    -187.2%
+age                           -0.0139                     102.4%
+faminc                         0.0139                    -102.3%
+attend                        -0.0110                      81.3%
+c.age##c.age                  -0.0106                      78.5%
+i.attend                      -0.0103                      76.1%
+c.age##c.age##c.age           -0.0103                      75.8%
+i.partyid5                     0.0089                     -65.5%
+i.degree                       0.0085                     -63.0%
+i.college                      0.0076                     -55.7%
+<additional output omitted>
+-------------------------------------------------------------------------------
+```
+
+::: {.callout-note icon="false" appearance="simple"}
+From a causal inference perspective, should any of these variables be in the model?
+
+Age is a control variable in this model. But look how much effect it (and modeling it correctly) has on our conclusions about race-ethnicity.
+:::

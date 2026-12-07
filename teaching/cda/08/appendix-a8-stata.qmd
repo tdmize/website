@@ -1,0 +1,397 @@
+---
+title: "Appendix A8: Stata Code and Tips"
+---
+
+![](images/stata-logo.png){width=35% fig-alt="Stata 17 logo."}
+
+- For all sets of lecture notes, there is an accompanying replication Stata do-file ([available here](https://drive.google.com/drive/folders/1E0tqULBiY1WKic3A6pSG0_vFlcP-dhcF?usp=sharing) or on Brightspace)
+  - This includes all of the Stata code necessary to recreate anything in the slides
+- In this Appendix, I include some comments, notes, and examples for things that are new or that might be hard to follow without more detail
+- For more streamlined, less complicated, and more notated do-files showing the basics of the types of analyses covered in this section, see the [Assignment example code](https://drive.google.com/drive/folders/1kcmZsaKoyZ4Y51X9BjmCZMuLGsw4GKNx?usp=sharing) (also available on Brightspace)
+
+## A8.1 Internal measures of model fit
+
+- Consider a new model of Pr(very happy) based on a range of characteristics (religiosity, education, wages, age, marital status, parental status, gender, politics, occupational prestige)
+
+```stata
+logit vhappy i.notrelig i.college i.momcollege wages c.age ///
+    i.married i.parent i.woman i.conserv c.occprest
+
+predict prvhappy
+lab var prvhappy "Pr(vhappy)"
+
+gen resid = vhappy - prvhappy
+lab var resid "Residuals: Raw, Unstandardized"
+```
+
+- I plot predictions for the IV *hourly wages* overlaid with observed values:
+
+```stata
+qui margins, at(wages=(0(2)70))
+marginsplot, noci addplot(scatter vhappy wages, jitter(5))
+```
+
+- I show the distribution of the residuals:
+
+```stata
+hist resid …
+```
+
+### Index plots for residuals
+
+1. Index plots show residuals against the observation/case/ID number; quick way to visually summarize the model and to identify potentially problematic cases
+
+    ```stata
+    logit trump i.woman c.age ib4.educ i.race i.polparty3 ///
+        i.religB c.income ib3.region, or
+    ```
+
+2. Compute predicted probabilities (default with **predict** after logit):
+
+    ```stata
+    predict prtrump
+    lab var prtrump "Pred Prob Supporting Trump"
+    ```
+
+3. Create a variable with the observation number (if not already in dataset):
+
+    ```stata
+    gen ID = _n
+    lab var ID "Observation Number"
+    ```
+
+4. Compute standardized residuals using option **rs** on **predict**:
+
+    ```stata
+    predict residstd, rs
+    lab var residstd "Standardized Residuals"
+    ```
+
+5. Plot residuals with observation numbers
+
+    ```stata
+    scatter residstd ID, ylab(-10(2)10) msym(none) mlab(ID)
+    ```
+
+### Influence statistics
+
+- To see everything you can calculate after logit see **help logit_postestimation**
+- Option **dbeta** gives Delta-Beta influence stats
+  - Note below "influence" is what I want the new variable with the Delta-Beta influence stats to be named
+
+```stata
+predict influence, dbeta
+lab var influence "Delta-Beta Influence Stat"
+```
+
+## A8.2 *R*^2^ measures
+
+- The SPost command **fitstat** reports a plethora of different fit statistics, including Count *R*^2^ (note: **fitstat** can be used after any regression model covered in this class---not just logit)
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_gss", clear
+(cda_gss.dta |  GSS 1972-2021 CDA - Categorical Data Analysis | date created 202
+> 3)
+
+. drop if year < 2000 | year > 2021
+(38,116 observations deleted)
+
+. 
+. gen notrelig = relig
+(233 missing values generated)
+
+. lab var notrelig "R Not Religous"
+
+. recode notrelig 1 2 11 = 0 4 = 1 3 5/10 12/13 = .
+(30,497 changes made to notrelig)
+
+. lab def notrlab 0"Christian" 1"Not Religious"
+
+. lab val notrelig notrlab
+
+. 
+. gen momcollege = madeg
+(4,110 missing values generated)
+
+. lab var momcollege "Mother has College Degree"
+
+. recode momcollege 0/2 = 0 3 4 = 1
+(18,776 changes made to momcollege)
+
+. lab val momcollege collab
+
+. 
+. qui logit vhappy i.notrelig i.college i.momcollege wages c.age##c.age ///
+>     i.married i.parent i.woman i.conserv c.occprest, or
+
+. 
+. fitstat
+
+                         |       logit 
+-------------------------+------------
+Log-likelihood           |            
+                   Model |   -4594.188 
+          Intercept-only |   -4843.371 
+-------------------------+------------
+Chi-square               |            
+       Deviance(df=7753) |    9188.375 
+               LR(df=11) |     498.368 
+                 p-value |       0.000 
+-------------------------+------------
+R2                       |            
+                McFadden |       0.051 
+      McFadden(adjusted) |       0.049 
+      McKelvey & Zavoina |       0.088 
+            Cox-Snell/ML |       0.062 
+  Cragg-Uhler/Nagelkerke |       0.087 
+                   Efron |       0.064 
+                Tjur's D |       0.064 
+                   Count |       0.691 
+         Count(adjusted) |       0.022 
+-------------------------+------------
+IC                       |            
+                     AIC |    9212.375 
+        AIC divided by N |       1.186 
+              BIC(df=12) |    9295.864 
+-------------------------+------------
+Variance of              |            
+                       e |       3.290 
+                  y-star |       3.608 
+
+```
+
+## A8.3 Significance Test: Two- vs one-tailed test {#a8-3}
+
+- Two-tailed tests are usually the default. E.g. The *p*-values **regress**, **logit**, or **mchange** provide are from a two-tailed test
+- Is a two-tailed test interesting?
+  - Do you have no theory at all as to whether the effect of age will be positive or negative?
+- Consider a case where we use age (IV) to predict self-rated health (DV). My hypothesis would be:
+
+$$H_{0}:\ \beta_{age} \geq 0$$
+
+$$H_{A}:\ \beta_{age} < 0$$
+
+  - That is, as age increases, self-rated health will decline
+- This is a one-tailed test because we are predicting the direction of the effect. Large effects in the opposite direction (i.e. health gets better as age increases so $\beta_{age}$ is positive) would not be interpreted as "significant" evidence
+
+### Just tell me if I should use one- or two-tailed tests
+
+- Opinions differ on when to use two or one-tailed tests
+  - Most health and social science researchers default to two-tailed tests
+  - Why? I think:
+    - It is what the statistical software gives you by default
+    - There is a misunderstanding that a two-tailed test is a more stringent test of the hypothesis
+    - A general sense that effects in opposite direction of hypothesis are interesting and should be considered
+- In my opinion, whether to use a one or two-tailed significance test is a question of the strength of your theory
+  - If you have a specific hypothesis about a focal IV---consider a one-tailed test
+    - Effects in opposite direction should simply be interpreted as not supporting the hypothesized relationship
+  - If your theory is equivocal---use a two-tailed test
+  - If it is a control variable or other non-hypothesized effect---use a two-tailed test
+
+## A8.4 Hypothesis testing {#a8-4}
+
+### How do you know the names of coefficients?
+
+```{.stata-run}
+. qui logit vhappy i.notrelig i.college i.momcollege wages c.age##c.age ///
+>     i.married i.parent i.woman i.conserv c.occprest, or
+
+. 
+. logit, coeflegend
+
+Logistic regression                                     Number of obs =  7,765
+                                                        LR chi2(11)   = 498.37
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -4594.1876                             Pseudo R2     = 0.0514
+
+-------------------------------------------------------------------------------
+       vhappy | Coefficient  Legend
+--------------+----------------------------------------------------------------
+     notrelig |
+Not Religi..  |     -0.230  _b[1.notrelig]
+              |
+      college |
+College De..  |      0.047  _b[1.college]
+              |
+   momcollege |
+College De..  |      0.127  _b[1.momcollege]
+        wages |      0.009  _b[wages]
+          age |     -0.063  _b[age]
+              |
+  c.age#c.age |      0.001  _b[c.age#c.age]
+              |
+      married |
+     Married  |      0.940  _b[1.married]
+              |
+       parent |
+      Parent  |     -0.063  _b[1.parent]
+              |
+        woman |
+       Women  |      0.088  _b[1.woman]
+              |
+      conserv |
+Conservative  |      0.200  _b[1.conserv]
+     occprest |      0.009  _b[occprest]
+        _cons |     -0.550  _b[_cons]
+-------------------------------------------------------------------------------
+
+```
+
+Can use the **coeflegend** option after a regression model to see the names Stata gives the coefficients (which you will need to test them)
+
+### Example: Testing the equality of spline coefficients
+
+- Recall our spline model predicting how support for same-gender relationships has changed from 1973 to 2018 in the U.S. using splines (see the graph below)
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_gss", clear
+(cda_gss.dta |  GSS 1972-2021 CDA - Categorical Data Analysis | date created 202
+> 3)
+
+. 
+. mkspline year_lt90 1990 year_90_96 1996 year_96_06 2006 year_06_18 = year
+
+. 
+. qui reg samesexop year_lt90 year_90_96 year_96_06 year_06_18
+
+. est store splinemod
+
+. est table splinemod, ///
+>     title("Spline regression model for opinion of same-gender relationships") 
+> ///
+>     b(%5.3f) star(.05 .01 .001)
+
+Spline regression model for opinion of same-gender relationships
+
+---------------------------
+    Variable | splinemod   
+-------------+-------------
+   year_lt90 |  -0.004*    
+  year_90_96 |   0.078***  
+  year_96_06 |   0.016***  
+  year_06_18 |   0.056***  
+       _cons |  10.155**   
+---------------------------
+Legend: * p<.05; ** p<.01; *** p<.001
+
+```
+
+::: {.callout-note icon="false" appearance="simple"}
+What do the coefficients mean?
+
+$$\beta_{year\_lt90} = slope\ if\ year < 1990$$
+
+$$\beta_{year\_90-96} = slope\ if\ year \geq 1990\ \&\ year < 1996$$
+
+$$\beta_{year\_96-06} = slope\ if\ year \geq 1996\ \&\ year < 2006$$
+
+$$\beta_{year\_06-18} = slope\ if\ year > 2006$$
+:::
+
+- Of interest is whether certain coefficients are significantly different. E.g., Was the rate of change in opinions from 1990-1996 significantly greater than the rate of change in opinions from 1997-2006?
+
+$$H_{0}:\ \beta_{year90-96} = \beta_{year97-06}$$
+
+$$H_{A}:\ \beta_{year90-96} \neq \beta_{year97-06}$$
+
+![](../02/fig/cda-02_07_c-splines-02.png){width=80% fig-alt="[2.7.c] Predicted support for same-gender relationships from the spline model: four straight segments joined at 1990, 1996, and 2006. Support is flat (slightly falling) until 1990, rises steeply from 1990 to 1996, rises slowly from 1996 to 2006, and rises steadily again after 2006."}
+
+```{.stata-run}
+. test year_90_96 = year_96_06
+
+ ( 1)  year_90_96 - year_96_06 = 0
+
+       F(  1, 40265) =   87.69
+            Prob > F =    0.0000
+
+```
+
+> *Attitudes toward same-gender relationships became more positive during both the 1990-1996 (β = .078, p \< .001) and the 1997-2006 periods (β = .016, p \< .001).*
+>
+> *However, attitudes toward same-gender relationships changed at a faster rate from 1990-1996 compared to the relatively slower rate of change from 1997-2006 (p \< .001).*
+
+## A8.5 Multiple comparisons (e.g. nominal IVs)
+
+- To understand effects of nominal IVs, I first make a plot of predictions
+  - **coefplot** is an easy way to do this (see [8.5](8-5-multiple-comparisons.qmd) for the graph)
+- You can then use **mchange** to calculate the MEs (difference between each IV category)
+  - Have the plot on hand to help understand the extensive **mchange** output with all contrasts tested
+
+```stata
+margins partyid5, post
+coefplot, xlab(0.2(.05)0.4) ///
+    title("Predicted probability of being 'very happy in life'")
+```
+
+```{.stata-run}
+. * Data and model from 8.5 (see the code there)
+. est restore vh_partymod
+(results vh_partymod are active now)
+
+. mchange partyid5
+
+logit: Changes in Pr(y) | Number of obs = 13123
+
+Expression: Pr(vhappy), predict(pr)
+
+                             |    Change    p-value 
+-----------------------------+---------------------
+partyid5                     |                     
+      Democrat vs Strong Dem |    -0.022      0.072 
+   Independent vs Strong Dem |     0.001      0.935 
+    Republican vs Strong Dem |     0.012      0.350 
+  Strong Repub vs Strong Dem |     0.054      0.001 
+     Independent vs Democrat |     0.023      0.052 
+      Republican vs Democrat |     0.034      0.002 
+    Strong Repub vs Democrat |     0.075      0.000 
+   Republican vs Independent |     0.011      0.373 
+ Strong Repub vs Independent |     0.053      0.001 
+  Strong Repub vs Republican |     0.041      0.003 
+
+Average predictions
+
+             | Not Tha~y  Very Ha~y 
+-------------+---------------------
+  Pr(y|base) |     0.716      0.284 
+
+
+```
+
+### More thoughts on multiple comparisons
+
+:::: {.columns}
+::: {.column width="62%"}
+::: {.callout-note icon="false" appearance="simple"}
+Requiring researchers to always adjust for multiple comparisons has unintended (negative) consequences
+
+*"If one stipulates that the researcher...must adjust for the multiple comparisons done within a single paper, that begs researchers to slice data into as many single-hypothesis papers as possible to avoid criticism and increase their chances of a "significant" finding in any individual paper." ([Althouse 2016](https://www.annalsthoracicsurgery.org/article/S0003-4975(15)01873-1/fulltext))*
+
+*"What would happen to biomedical research if Bonferroni adjustments became routine? Cynical researchers would slice their results like salami, publishing one p-value at a time to escape the wrath of the statistical reviewer." ([Perneger 1998](https://doi.org/10.1136/bmj.316.7139.1236))*
+:::
+:::
+::: {.column width="38%"}
+![](images/salami-cartoon.jpeg){fig-alt="Cartoon of a butcher slicing a salami."}
+:::
+::::
+
+- Generally, there is agreement that you do not need to correct the *p*-value on any hypothesized contrast
+  - More of a question for exploratory contrasts
+- I do think you should keep the Type I error rate in mind when doing an analysis that explicitly involves multiple comparisons
+  - Useful to calculate the error rate discussed above and keep in mind when interpreting results as a whole
+  - Think about how this knowledge affects your takeaway conclusions
+- *"In this reader's opinion, the best approach is simply to (1) describe what was done in a study; (2) report effect sizes, confidence intervals, and p values; and (3) let readers use their own judgment about the relative weight of the conclusions." ([Althouse 2016](https://www.annalsthoracicsurgery.org/article/S0003-4975(15)01873-1/fulltext))*
+
+## A8.6 Comparative model fit with ICs
+
+### Comparing more than two models with IC
+
+- **fitstat** can only compare two models at a time. To compare more than two models, you can use **estimates table** and request AIC and BIC statistics be included in the **stat( )** option
+  - Note you need to have stored your models with the **est store *modelname*** command earlier (right after running each regression)
+
+```stata
+*All models in one table to compare
+est table basemod age3mod degreemod fullmod, ///
+    stat(N aic bic) b(%7.3f) stfmt(%6.1f) star eform
+```
+
+- I would recommend copying my two formatting specifications in the **b( )** and **stfmt( )** options to make the table easier to read (these control the number of decimal places and width of the columns)

@@ -1,0 +1,643 @@
+---
+title: "8.2 Measures of Absolute Model Fit"
+---
+
+- A reasonable question to ask: is my model any good in an absolute sense?
+- **Pseudo** and **Count *R*^2^s** are motivated by the *R*^2^ in linear regression (amount of variation in your dependent variable explained by your independent variables)
+  - Any additions to the model can only improve the model fit
+
+![](images/good-boy-meme.jpeg){width=40% fig-alt="Meme of a smiling Shiba Inu dog: I am a good boy because people always tell me I am a good boy."} ![](images/good-model-meme.jpeg){width=40% fig-alt="Meme of a dog in a shirt and tie at a computer: Who's a good model?"}
+
+## But... I don't care what your *R*^2^ is
+
+*"I am unaware of convincing evidence that selecting a model that maximizes the value of a given measure of fit results in a model that is **optimal in any sense other than the model having a larger value of that measure**." ([Long 1997](https://us.sagepub.com/en-us/nam/regression-models-for-categorical-and-limited-dependent-variables/book6071))*
+
+- Some health and social processes are highly unpredictable (thus low *R*^2^)
+  - This doesn't mean we can't learn important things about them
+- I generally think you should justify your findings as important based on the size of the effect (e.g., coefficient or ME) and not the *R*^2^
+
+![](images/iq-cartoon.jpeg){width=90% fig-alt="Three-panel cartoon of a psychologist and a client. The psychologist says his study proves that IQ correlates perfectly with competence; asked what his competence metric was, he says an IQ test."}
+
+### Effect sizes vs *R*^2^
+
+- Consider 2020--2024 GSS data on wages and gender
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_gss24", clear
+(GSS 1972-2024 CDA - Categorical Data Analysis | 2024-12-03)
+
+. 
+. reg wages i.woman if year >= 2020
+
+      Source |       SS           df       MS      Number of obs   =     4,872
+-------------+----------------------------------   F(1, 4870)      =     86.84
+       Model |  23359.1579         1  23359.1579   Prob > F        =    0.0000
+    Residual |  1309939.53     4,870  268.981423   R-squared       =    0.0175
+-------------+----------------------------------   Adj R-squared   =    0.0173
+       Total |  1333298.69     4,871  273.721759   Root MSE        =    16.401
+
+------------------------------------------------------------------------------
+       wages | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       woman |
+      Women  |     -4.380      0.470   -9.319   0.000       -5.301      -3.458
+       _cons |     23.567      0.334   70.484   0.000       22.911      24.222
+------------------------------------------------------------------------------
+
+. 
+. *What would this mean for a fulltime worker?
+. di (4.38 * 40) * 50
+8760
+
+```
+
+## R
+
+```{r}
+library(haven)           # import Stata data and labels
+library(dplyr)           # data manipulation
+library(ggplot2)         # graphs
+library(DescTools)       # classification table and fit statistics
+library(pROC)            # ROC area under the curve
+library(cleanplots)      # graph scheme
+cleanplots_defaults()
+
+gss <- read_dta("https://tdmize.github.io/data/data/cda_gss24.dta") |>
+  filter(year >= 2020) |>
+  mutate(woman = droplevels(as_factor(woman)))
+
+wagemod <- lm(wages ~ woman, data = gss)
+summary(wagemod)
+
+# What would this mean for a fulltime worker?
+(4.38 * 40) * 50
+```
+
+:::
+
+::: {.callout-note icon="false" appearance="simple"}
+Gender explains 1.75% of the variation in wages. Women earn about \$4.38 less than men per hour. For a full-time worker, this is about \$8,760 less per year.
+
+1.75% isn't a lot. But \$8,760 is.
+:::
+
+### More old man (me) yelling at cloud
+
+- I am convinced many theoretical arguments in the health and social sciences boil down to the fact that our *R*^2^ rarely ever approach 1
+  - For example, many argue that attitudes do not predict behavior well
+  - Others counter---in my opinion correctly---that attitudes are the best predictor of behavior we have
+    - E.g., See Debate between [Jerolmack and Khan 2014](https://doi.org/10.1177%2F0049124114523396) and [Vaisey 2014](https://doi.org/10.1177%2F0049124114523395)
+- Putting this debate in terms of effects vs *R*^2^, I think:
+  - Side A is saying *"the R^2^ from a model with behavior (DV) and attitudes (IVs) is nowhere near 1!"*
+  - Side B is saying *"if you build a model with behavior (DV), attitudes (IVs), and everything else you can think of as IVs (e.g., demographics, structural factors, etc.)---by far the largest effect/best predictor is attitudes (even though the model R^2^ is relatively low because people are unpredictable!)"*
+- Still, *R*^2^ measures are commonly used in some areas and you should understand how to estimate and interpret the measures used in your field
+  - I never put *R*^2^ in any of my publications. But a reviewer or editor may request them
+
+## Count *R*^2^s
+
+:::: {.columns}
+::: {.column width="70%"}
+- Count *R*^2^s are based on a table of predictions for *y*
+
+$${\widehat{\pi}}_{i} = \Pr\left( y = 1 \mid \mathbf{x}_{i} \right) = F\left( \mathbf{x}_{i}\widehat{\boldsymbol{\beta}} \right)$$
+
+- Define the expected outcome *y* as
+
+$${\widehat{y}}_{i} = \begin{cases} 0 & \text{if } {\widehat{\pi}}_{i} \leq 0.5 \\ 1 & \text{if } {\widehat{\pi}}_{i} > 0.5 \end{cases}$$
+:::
+::: {.column width="30%"}
+![](images/the-count.jpeg){fig-alt="Cover of The Count Counts, with Count von Count of Sesame Street and colorful numbers."}
+:::
+::::
+
+- Then, classify each prediction as correct or incorrect based on whether it is above 0.5 or not and whether a 0 or 1 was observed:
+
+|                    | *Predicted Outcome* |                     |                    |
+|:------------------:|:-------------------:|:-------------------:|:------------------:|
+| *Observed Outcome* | ≤ 0.5 = 0           | \> 0.5 = 1          | Total              |
+| 0                  | *n*~00~ correct     | *n*~01~ incorrect   | *n*~0+~            |
+| 1                  | *n*~10~ incorrect   | *n*~11~ correct     | *n*~1+~            |
+| Total              | *n*~+0~             | *n*~+1~             | *N*                |
+
+### Calculating count *R*^2^s
+
+*Consider predictions from our model of Pr(Trump 2016)---with line added at* $\pi$ *= 0.5*
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *Data and model from 8.1 (see the output there)
+. use "https://tdmize.github.io/data/data/cda_pew", clear
+(cda_pew.dta | Pew Politics Survey Oct 2016 CDA - Categorical Data Analysis| 201
+> 7)
+
+. 
+. clonevar trump = presvote2
+(753 missing values generated)
+
+. lab var trump "Voting for Trump"
+
+. 
+. gen religB = relattend
+(35 missing values generated)
+
+. lab var religB "Attends Relig Services"
+
+. recode religB 1/3 = 0 4/6 = 1
+(2,548 changes made to religB)
+
+. lab def relblab 0"Not Religious" 1"Religious"
+
+. lab val religB relblab
+
+. 
+. drop if missing(trump, woman, age, educ, race, polparty3, ///
+>     religB, income, region)
+(979 observations deleted)
+
+. 
+. qui logit trump i.woman c.age ib4.educ i.race i.polparty3 ///
+>     i.religB c.income ib3.region, or
+
+. est store trumpmod
+
+. 
+. *calculate predicted probabilities
+. predict prtrump
+(option pr assumed; Pr(trump))
+
+. lab var prtrump "Pred Prob Supporting Trump"
+
+. 
+. *8.2.a - Distribution of predictions
+. hist prtrump, percent xline(.5) xlab(0(.2)1) ///
+>     title("[8.2.a] Distribution of Predicted Probabilities from Model of Pr(Tr
+> ump)")
+(bin=32, start=.00028619, width=.03098925)
+
+```
+
+![](fig/cda-08_02_a-preds.png){width=80% fig-alt="[8.2.a] Histogram of predicted probabilities of voting for Trump, with a line at 0.5. The predictions pile up at the two ends: the tallest bar is near 0 (about 25 percent of cases), a second peak is near 0.95, and few cases fall in the middle."}
+
+## R
+
+```{r}
+#| fig-alt: "[8.2.a] Histogram of predicted probabilities of voting for Trump, with a line at 0.5. The predictions pile up at the two ends: the tallest bar is near 0 (about 25 percent of cases), a second peak is near 0.95, and few cases fall in the middle."
+# Data and model from 8.1 (see the output there)
+pew <- read_dta("https://tdmize.github.io/data/data/cda_pew.dta") |>
+  mutate(trump = presvote2,
+    religB = case_when(relattend %in% 1:3 ~ 0, relattend %in% 4:6 ~ 1))
+pew <- pew[c("trump", "woman", "age", "educ", "race", "polparty3", "religB",
+  "income", "region")]
+pew <- pew[complete.cases(pew), ] |>
+  mutate(religB = factor(religB, labels = c("Not Religious", "Religious")),
+    across(c(woman, educ, race, polparty3, region), as_factor),
+    educ = relevel(educ, ref = "Bachelors Degree"),
+    region = relevel(region, ref = "South"))
+
+trumpmod <- glm(trump ~ woman + age + educ + race + polparty3 + religB + income + region,
+  family = binomial, data = pew)
+
+# Calculate predicted probabilities
+pew$prtrump <- predict(trumpmod, type = "response")
+
+# 8.2.a - Distribution of predictions
+ggplot(pew, aes(x = prtrump)) +
+  geom_histogram(aes(y = after_stat(count / sum(count) * 100)), bins = 32,
+    boundary = 0, fill = "gray70", color = "gray30") +
+  geom_vline(xintercept = .5, linetype = "dashed") +
+  scale_x_continuous(breaks = seq(0, 1, .2)) +
+  labs(title = "[8.2.a] Distribution of Predicted Probabilities from Model of Pr(Trump)",
+    x = "Pred Prob Supporting Trump", y = "Percent")
+```
+
+:::
+
+### Example: calculating count *R*^2^
+
+1. Recode the predictions shown above with any ≤ 0.5 classified as predicting a zero (not Trump) and any \> 0.5 classified as predicting a one (Trump)
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. gen prtrumpB = .
+(1,604 missing values generated)
+
+. replace prtrumpB = 0 if prtrump <= .5
+(870 real changes made)
+
+. replace prtrumpB = 1 if prtrump > .5
+(734 real changes made)
+
+```
+
+## R
+
+```{r}
+pew$prtrumpB <- ifelse(pew$prtrump > .5, 1, 0)
+```
+
+:::
+
+2. Classify our predictions as "correct" or not based on the classification in the prior step compared to the observed values
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. gen correct = 0
+
+. replace correct = 1 if prtrumpB == 0 & trump == 0
+(775 real changes made)
+
+. replace correct = 1 if prtrumpB == 1 & trump == 1
+(610 real changes made)
+
+```
+
+## R
+
+```{r}
+pew$correct <- ifelse(pew$prtrumpB == pew$trump, 1, 0)
+```
+
+:::
+
+3. Compare our predictions with observed (correct: 775 and 610; incorrect: 124 and 95)
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. tab trump prtrumpB, nolab
+
+Voting for |       prtrumpB
+     Trump |         0          1 |     Total
+-----------+----------------------+----------
+         0 |       775        124 |       899 
+         1 |        95        610 |       705 
+-----------+----------------------+----------
+     Total |       870        734 |     1,604 
+
+```
+
+## R
+
+```{r}
+addmargins(table(trump = zap_labels(pew$trump), prtrumpB = pew$prtrumpB))
+```
+
+:::
+
+::: {.callout-note icon="false" appearance="simple"}
+- In Stata, automate this with [**estat classification**](https://www.stata.com/manuals/restatclassification.pdf)
+- In R, use [**Conf()**](https://andrisignorell.github.io/DescTools/reference/Conf.html) from the **DescTools** package
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *Stata has a built-in command for this "classification table".
+. *NOTE: Stata lays out the table slightly different
+. est restore trumpmod
+(results trumpmod are active now)
+
+. estat classification
+
+Logistic model for trump
+
+              -------- True --------
+Classified |         D            ~D  |      Total
+-----------+--------------------------+-----------
+     +     |       610           124  |        734
+     -     |        95           775  |        870
+-----------+--------------------------+-----------
+   Total   |       705           899  |       1604
+
+Classified + if predicted Pr(D) >= .5
+True D defined as trump != 0
+--------------------------------------------------
+Sensitivity                     Pr( +| D)   86.52%
+Specificity                     Pr( -|~D)   86.21%
+Positive predictive value       Pr( D| +)   83.11%
+Negative predictive value       Pr(~D| -)   89.08%
+--------------------------------------------------
+False + rate for true ~D        Pr( +|~D)   13.79%
+False - rate for true D         Pr( -| D)   13.48%
+False + rate for classified +   Pr(~D| +)   16.89%
+False - rate for classified -   Pr( D| -)   10.92%
+--------------------------------------------------
+Correctly classified                        86.35%
+--------------------------------------------------
+
+```
+
+## R
+
+```{r}
+Conf(factor(pew$prtrumpB), factor(zap_labels(pew$trump)), pos = "1")
+```
+
+:::
+
+### Count *R*^2^
+
+- The count *R*^2^ is defined as the proportion of correct predictions
+
+$$R_{Count}^{2} = \frac{n_{00} + n_{11}}{N} = \frac{n_{00} + n_{11}}{n_{00} + n_{01} + n_{10} + n_{11}}$$
+
+- From our example of Pr(Trump):
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. di "Count R^2 = " (775 + 610) / (1604)
+Count R^2 = .86346633
+
+```
+
+## R
+
+```{r}
+(775 + 610) / 1604
+```
+
+:::
+
+:::: {.columns}
+::: {.column width="55%"}
+::: {.callout-note icon="false" appearance="simple"}
+*Our model correctly predicts 86% of the observed values*
+
+- *R*^2^ of .86!!!! What a great model!?!?!?
+
+Should we be excited about this model?
+
+- Does anything give you pause?
+:::
+:::
+::: {.column width="45%"}
+![](images/goodest-boy.jpeg){fig-alt="A golden retriever puppy in a yard, captioned: when you hear who's a good boy and already know it's you."}
+:::
+::::
+
+### Adjusted Count *R*^2^
+
+- Because ≈ 56% of the sample reported that they were **not** planning to vote for Trump---just knowing the mean of the dependent variable allows us to be correct 56% of the time by predicting (the mode) that everyone is not voting for Trump
+  - The adjusted count *R*^2^ addresses this issue\*
+- To adjust out information from simply knowing the proportion of 1s for the DV, subtract the largest margin (i.e., the number of 1s **or** the number of 0s; whichever is larger)
+  - In order to have our adjusted *R*^2^ behave like a normal *R*^2^ we subtract out the largest margin from both the numerator **and** the denominator
+
+$$R_{AdjCount}^{2} = \frac{n_{00} + n_{11} - n_{largest\ margin}}{N - n_{largest\ margin}}$$
+
+- The adjusted *R*^2^ now has possible values between 0 and 1 like a linear regression *R*^2^
+
+**\*NOTE:** Confusingly, the adjusted count *R*^2^ for binary regression models has no relationship to the adjusted *R*^2^ in linear regression (which penalizes for additional model parameters)
+
+- We have subtracted out the number of observations we could have predicted correctly just from knowing the mean
+  - Thus, we are quantifying the percent of the remaining observations our model allows us to predict correctly
+- Our interpretation is in terms of the percent of cases we correctly predicted **among those** we could not predict simply by knowing the sample mean
+  - I.e., It quantifies what our model is adding above what we could know from just the mean
+    - The intercept in a regression model is an estimate of the mean
+    - Therefore, the adjusted count *R*^2^ effectively quantifies what the IVs add in terms of predictive power above the intercept
+- From our Pr(Trump) example (see the table above):
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. di "Adjusted Count R^2 = " (775 + 610 - 899) / (1604 - 899)
+Adjusted Count R^2 = .6893617
+
+```
+
+## R
+
+```{r}
+(775 + 610 - 899) / (1604 - 899)
+```
+
+:::
+
+> *The model allows us to correctly predict about 69 percent more of the outcomes correctly than would be possible using only information from the sample mean for the dependent variable*
+
+\*In Stata, the SPost13 command **fitstat** will automate calculation of the adjusted *R*^2^.
+
+\*In R, calculate it as above.
+
+## Pseudo-*R*^2^s for categorical models
+
+- There are *lots* of measures of model fit for binary models; many also apply in ordinal, nominal, or count. Unlike in linear regression, the various methods lead to different answers. Here are just a few:
+
+#### LR index, McFadden's *R*^2^, and Stata's "Pseudo *R*^2^"
+
+:::: {.columns}
+::: {.column width="50%"}
+$$R_{McF}^{2} = 1 - \frac{\ln\widehat{L}\left( M_{\beta} \right)}{\ln\widehat{L}\left( M_{\alpha} \right)}$$
+:::
+::: {.column width="50%"}
+![](images/pseudo-definition.png){fig-alt="Dictionary entry for pseudo, an adjective: not actually but having the appearance of; pretended; false or spurious; sham. Almost, approaching, or trying to be."}
+:::
+::::
+
+#### ML *R*^2^ or Cox-Snell *R*^2^
+
+$$R_{ML}^{2} = 1 - \left\lbrack \frac{L\left( M_{\alpha} \right)}{L\left( M_{\beta} \right)} \right\rbrack^{2/N}$$
+
+\*See this [post for a discussion](https://statisticalhorizons.com/r2logistic) of why the Cox-Snell R^2^ has undesirable properties such as an upper bound lower than 1 with the upper bound depending on the proportion of the DV
+
+#### Efron's percent of explained "variation"
+
+Define $\widehat{y} = \widehat{\pi} = \Pr\left( y \mid \mathbf{x} \right)$, then:
+
+$$R_{Efron}^{2} = 1 - \frac{\sum_{i = 1}^{N}\left( y_{i} - {\widehat{\pi}}_{i} \right)^{2}}{\sum_{i = 1}^{N}\left( y_{i} - \overline{y} \right)^{2}}$$
+
+#### McKelvey & Zavoina's *R*^2^
+
+For models defined in terms of $y^{*} = \mathbf{x}\boldsymbol{\beta} + \varepsilon$,
+
+$$R_{M\&Z}^{2} = \frac{Var\left( {\widehat{y}}^{*} \right)}{Var\left( y^{*} \right)} = \frac{Var\left( {\widehat{y}}^{*} \right)}{Var\left( {\widehat{y}}^{*} \right) + Var(\varepsilon)}$$
+
+::: {.callout-note icon="false" appearance="simple"}
+For logit:
+
+$$Var\left( {\widehat{y}}^{*} \right) = Var\left( \mathbf{x}\widehat{\boldsymbol{\beta}} \right)$$
+
+$$Var(\varepsilon) = \frac{\pi^{2}}{3} \approx 3.29$$
+:::
+
+#### Tjur's *D* or "coefficient of discrimination"
+
+$$R_{Tjurs}^{2} = {\overline{\widehat{\pi}}}_{1s} - {\overline{\widehat{\pi}}}_{0s}$$
+
+::: {.callout-note icon="false" appearance="simple"}
+I.e., the difference in the mean of the predicted probabilities for observed 0s and observed 1s
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *8.2.b - Table of fit statistics
+. est restore trumpmod
+(results trumpmod are active now)
+
+. 
+. fitstat // Table 8.2.b
+
+                         |       logit 
+-------------------------+------------
+Log-likelihood           |            
+                   Model |    -477.436 
+          Intercept-only |   -1100.047 
+-------------------------+------------
+Chi-square               |            
+       Deviance(df=1587) |     954.871 
+               LR(df=16) |    1245.224 
+                 p-value |       0.000 
+-------------------------+------------
+R2                       |            
+                McFadden |       0.566 
+      McFadden(adjusted) |       0.551 
+      McKelvey & Zavoina |       0.740 
+            Cox-Snell/ML |       0.540 
+  Cragg-Uhler/Nagelkerke |       0.723 
+                   Efron |       0.628 
+                Tjur's D |       0.628 
+                   Count |       0.863 
+         Count(adjusted) |       0.689 
+-------------------------+------------
+IC                       |            
+                     AIC |     988.871 
+        AIC divided by N |       0.617 
+              BIC(df=17) |    1080.336 
+-------------------------+------------
+Variance of              |            
+                       e |       3.290 
+                  y-star |      12.634 
+
+```
+
+## R
+
+```{r}
+# 8.2.b - Table of fit statistics
+round(PseudoR2(trumpmod, which = "all"), 3)
+```
+
+:::
+
+:::: {.columns}
+::: {.column width="55%"}
+::: {.callout-note icon="false" appearance="simple"}
+**In Stata**, the **fitstat** command is part of the **spost13** package
+
+**In R**, the **DescTools** function [**PseudoR2()**](https://andrisignorell.github.io/DescTools/reference/PseudoR2.html) gives very similar fit statistics
+:::
+:::
+::: {.column width="45%"}
+![](images/shrug.jpeg){fig-alt="The shrug emoticon."}
+:::
+::::
+
+## More model fit statistics
+
+- Additional model fit statistics have been proposed than just *R*^2^ measures
+
+### Boldness
+
+- A very simple but appealing model fit statistic is **boldness** ([Guthrie and Franck 2024](https://doi.org/10.1080/00031305.2024.2339266))
+  - The idea: a good model will have predictions spread out across the range of the probability spectrum
+    - A model that predicts the same thing for everyone (or very similar things) is not useful
+    - E.g., If a model suggests everyone in the sample has between a 0.45 and 0.55 probability of voting for Trump, how useful is that?
+- Boldness is simply the variation in predicted probabilities summarized by their standard deviation
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. sum prtrump // SD is boldness
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+     prtrump |      1,604    .4395262    .3938492   .0002862    .991942
+
+```
+
+## R
+
+```{r}
+# SD is boldness
+pew |>
+  summarise(obs = n(), mean = mean(prtrump), sd = sd(prtrump),
+    min = min(prtrump), max = max(prtrump))
+```
+
+:::
+
+### Receiver operating characteristics (ROC)
+
+- Receiver operating characteristics (ROC) statistics have increased in popularity, especially in machine learning contexts; they are also popular for diagnostic tests in medicine (see [Pepe 2000](https://doi.org/10.1080/01621459.2000.10473930) for an overview)
+  - These come from signal detection contexts (radar detection of enemy aircraft/missiles in WW2) where we want to balance the sensitivity and specificity of a measure
+- The ROC quantifies the overlap in the predicted probability distributions for the observed 0s and 1s
+  - Idea is that if the model predicts well, it will have very distinguishable predictions for the 0s (small probabilities) and 1s (high probabilities)
+
+![](images/radar.jpeg){width=45% fig-alt="A green radar screen with a sweeping beam."} ![](images/sound-locator.jpeg){width=38% fig-alt="Black and white photo of an early acoustic aircraft locator: a soldier at a device with large horns, used to detect aircraft before radar."}
+
+![](images/roc-auc-1.png){width=55% fig-alt="Two curves, true negatives (TN) and true positives (TP), that do not overlap on either side of a 0.5 threshold: AUC = 1."}
+
+::: {.callout-note icon="false" appearance="simple"}
+Which model do you think is better? I.e., Which one predicts with more accuracy?
+:::
+
+![](images/roc-auc-07.png){width=48% fig-alt="True negative and true positive curves that partly overlap around a 0.5 threshold, with some false negatives (FN) and false positives (FP): AUC = 0.7."} ![](images/roc-auc-05.png){width=42% fig-alt="True negative and true positive curves that lie on top of each other: AUC = 0.5."}
+
+\*Figures from [Narkhede 2018](https://towardsdatascience.com/understanding-auc-roc-curve-68b2303cc9c5)
+
+### ROC area under the curve (AUC)
+
+- The ROC area under the curve (ROC-AUC) quantifies the (non)overlap in the two distributions
+  - When the distributions do not overlap at all, the model predicts correctly for all observations and the AUC has a max of 1
+  - When the distributions overlap entirely, the model has no utility to distinguish between observations and the AUC is 0.50 (≈a prediction/guess has a 50/50 shot of being right)
+- The AUC can be interpreted as:
+  - What is the probability that a randomly chosen observation that is a 1 on the DV has a higher predicted probability than a randomly chosen observation that is a 0 on the DV
+  - For our model: What is the probability that a randomly chosen Trump voter has a higher predicted probability of voting for Trump (from our model) than a randomly chosen Clinton voter?
+
+::: {.callout-note icon="false" appearance="simple"}
+- **Stata**: [**lroc**](https://www.stata.com/manuals/rlroc.pdf)
+- **R**: [**roc**](https://www.rdocumentation.org/packages/pROC/versions/1.19.1/topics/roc) from **pROC** package
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. * ROC-AUC
+. est restore trumpmod
+(results trumpmod are active now)
+
+. 
+. lroc
+
+Logistic model for trump
+
+Number of observations =     1604
+Area under ROC curve   =   0.9434
+
+```
+
+## R
+
+```{r}
+# ROC-AUC
+roc(trump ~ prtrump, data = pew)
+```
+
+:::

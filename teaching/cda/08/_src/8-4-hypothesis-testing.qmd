@@ -1,0 +1,438 @@
+---
+title: "8.4 Hypothesis Testing"
+---
+<<dd_version: 2>>
+
+- The prior section discusses how to interpret and think about significance tests
+  - This section focuses on the mechanics of conducting them
+
+## Test of a single coefficient
+
+- The significance tests reported in standard regression output are tests of the null hypothesis that $\beta_{k} = 0$
+  - Two components determine the significance of the effect:
+    - Size of the effect (e.g., $\widehat{\beta}$)
+    - Standard error (${\widehat{\sigma}}_{\widehat{\beta}}$)
+- Consider testing H~0~: $\beta_{k} = 0$ using the ML estimate of ${\widehat{\beta}}_{k}$ and ${\widehat{\sigma}}_{{\widehat{\beta}}_{k}}$
+
+$$z = \frac{{\widehat{\beta}}_{k} - 0}{{\widehat{\sigma}}_{{\widehat{\beta}}_{k}}}$$
+
+  - Larger $\widehat{\beta}$ and smaller SE lead to larger test statistics (*z*) and smaller *p*-values
+
+## Example: Predicting happiness with life
+
+- Data
+  - General Social Survey (2000 -- 2024)
+- DV
+  - Happiness with life (very happy = 1; other = 0)
+- Focal IVs
+  - College (=1)
+  - Age in years
+  - Conservative (=1)
+  - Religiosity (yes/no=1)
+- Controls
+  - Gender, marital status, parental status
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/cda_gss24", clear
+drop if year < 2000
+
+gen notrelig = relig
+lab var notrelig "R Not Religous"
+recode notrelig 1 2 11 = 0 4 = 1 3 5/10 12/13 = .
+lab def notrlab 0"Christian" 1"Not Religious"
+lab val notrelig notrlab
+
+gen momcollege = madeg
+lab var momcollege "Mother has College Degree"
+recode momcollege 0/2 = 0 3 4 = 1
+lab val momcollege collab
+
+drop if missing(vhappy, notrelig, college, momcollege, wages, age, ///
+    married, parent, woman, conserv, occprest)
+
+fre vhappy
+
+** Base model
+logit vhappy i.college i.conserv c.age i.parent i.married i.notrelig i.woman, or
+est store basemod
+<</dd_do>>
+```
+
+## R
+
+```{r}
+library(haven)           # import Stata data and labels
+library(dplyr)           # data manipulation
+library(sjmisc)          # frequency tables
+library(ggplot2)         # graphs
+library(modelsummary)    # regression tables
+library(marginaleffects) # predictions, marginal effects, and tests
+library(cleanplots)      # graph scheme
+cleanplots_defaults()
+
+gss <- read_dta("https://tdmize.github.io/data/data/cda_gss24.dta") |>
+  filter(year >= 2000) |>
+  mutate(notrelig = case_when(relig %in% c(1, 2, 11) ~ 0, relig == 4 ~ 1),
+    momcollege = case_when(madeg %in% 0:2 ~ 0, madeg %in% 3:4 ~ 1))
+
+# Keep model variables; drop any missing data
+gss <- gss[c("vhappy", "notrelig", "college", "momcollege", "wages", "age",
+  "married", "parent", "woman", "conserv", "occprest", "degree")]
+gss <- gss[complete.cases(gss), ] |>
+  mutate(notrelig = factor(notrelig, labels = c("Christian", "Not Religious")),
+    across(c(college, conserv, parent, married, woman, degree), as_factor)) |>
+  droplevels()
+
+frq(gss, vhappy)
+
+# Base model
+basemod <- glm(vhappy ~ college + conserv + age + parent + married + notrelig + woman,
+  family = binomial, data = gss)
+modelsummary(basemod, exponentiate = TRUE, stars = c("*" = .05, "**" = .01, "***" = .001))
+```
+
+:::
+
+> - *Educational attainment (having a college degree or not) has a significant effect on the odds of being very happy (p \< .001)*
+> - *Parental status does not have a significant effect on the odds of being very happy (p = n.s.)*
+
+::: {.callout-note icon="false" appearance="simple"}
+These intentionally don't state direction; *p* doesn't have a direction here---they are two-tailed against a null of zero. But, coefficient shows direction.
+:::
+
+### Wald tests of a single coefficient
+
+- To determine the statistical significance for a single coefficient, you can just examine the statistics reported in the regression output above
+- Can do the same thing with a Wald test of whether the coefficient = 0
+
+::: {.callout-note icon="false" appearance="simple"}
+**Stata**: Use [**test**](https://www.stata.com/manuals/rtest.pdf) for Wald tests; use **, coeflegend** to see estimate names from prior model.
+
+**R**: Use the [**hypotheses( )**](https://marginaleffects.com/bonus/hypothesis.html) function with the **joint** option.
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+<<dd_do>>
+*get coef names & perform Wald test
+logit, coeflegend
+test 1.notrelig
+<</dd_do>>
+```
+
+## R
+
+```{r}
+hypotheses(basemod, joint = "notrelig", joint_test = "chisq")
+```
+
+:::
+
+> *Being religiously affiliated (or not) has an effect on being very happy (p \< .001)*
+
+## Hypothesis testing for multiple coefficients
+
+- What if we think age has a nonlinear effect? Should we add a polynomial? A cubed term?
+  - How to test whether age has an overall effect when both *age* and *age^2^* are in the model? Whether an *age^3^* model is better than an *age* only model?
+- What if we wanted to use a multiple-category measure of education? How would you test whether education has any overall effect?
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+<<dd_do>>
+fre degree
+<</dd_do>>
+```
+
+## R
+
+```{r}
+frq(gss, degree)
+```
+
+:::
+
+- We cannot test these types of questions with the *z*-test from the regression output
+
+## Wald tests of hypotheses and joint hypotheses
+
+- A Wald test can be used to determine whether a single coefficient is significant; they can also be used to determine whether multiple coefficients are jointly significant
+  - That is, test whether multiple coefficients when considered together improve the fit of the model
+
+### Sampling distribution of the Wald test
+
+- The Wald test uses a $\chi^{2}$ reference distribution with **degrees of freedom** equal to the **number of constraints** being tested (see below)
+
+![](images/chi2-reject-region.png){width=80% fig-alt="A right-skewed chi-square distribution starting at 0, with the large area on the left labeled Accept H0 and the shaded right tail beyond the critical value labeled Reject H0."}
+
+### Reporting Wald Tests
+
+![](images/chi2-df.png){width=60% fig-alt="Chi-square distributions for 1, 2, 3, 5, and 10 degrees of freedom: with more degrees of freedom the curve flattens and moves to the right."}
+
+- The $\chi^{2}$ distribution (and thus what critical value corresponds to *p* \< 0.05) is different depending on the degrees of freedom for the test---therefore it is important to report degrees of freedom if reporting the $\chi^{2}$ statistic; e.g., for 3 degrees of freedom: (${\chi^{2}}_{df = 3} = \ldots$)
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+<<dd_do>>
+*8.4.a - lowess to examine functional form of age
+lowess vhappy age, bw(.3) jitter(3) ///
+    title("[8.4.a] Smoothed relationship (lowess) between happiness and age")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/cda-08_04_a-lowess-vhappy_age.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/cda-08_04_a-lowess-vhappy_age.png){width=80% fig-alt="[8.4.a] Lowess curve of being very happy by age, over jittered observed 0s and 1s. The curve starts near .2 at age 18, rises to about .3 by the mid-30s, stays flat through about age 60, and then rises again to about .4 at the oldest ages."}
+
+## R
+
+```{r}
+#| fig-alt: "[8.4.a] Lowess curve of being very happy by age, over jittered observed 0s and 1s. The curve starts near .2 at age 18, rises to about .3 by the mid-30s, stays flat through about age 60, and then rises again to about .4 at the oldest ages."
+# 8.4.a - lowess to examine functional form of age
+# iter = 0 is needed for a binary DV
+lowess_line <- as.data.frame(lowess(gss$age, gss$vhappy, f = .3, iter = 0))
+
+ggplot(gss, aes(x = age, y = vhappy)) +
+  geom_jitter(height = .03, width = .5, size = .5, alpha = .2) +
+  geom_line(data = lowess_line, aes(x, y), color = "red") +
+  labs(title = "[8.4.a] Smoothed relationship (lowess) between happiness and age",
+    x = "Age of respondent", y = "Very Happy with Life")
+```
+
+:::
+
+*Each additional polynomial allows the prediction line's slope to change in a manner it otherwise would not. But that can be tricky to get right because the S-shape curve of logit/probit is already nonlinear. I see two changes, so need age^2^ and age^3^*
+
+### Test *age*, *age^2^*, and *age^3^* together in a joint test
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+<<dd_do>>
+* Age^3 Model
+logit vhappy c.age##c.age##c.age, or
+logit, coeflegend
+<</dd_do>>
+```
+
+## R
+
+```{r}
+# Age^3 Model
+age3mod <- glm(vhappy ~ poly(age, 3, raw = TRUE), family = binomial, data = gss)
+modelsummary(age3mod, exponentiate = TRUE, stars = c("*" = .05, "**" = .01, "***" = .001))
+```
+
+:::
+
+H~0~: β~age~ = β~age^2^~ = β~age^3^~ = 0
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+<<dd_do>>
+*Joint Wald Tests (both commands below do same thing)
+test age c.age#c.age c.age#c.age#c.age
+testparm c.age##c.age##c.age
+<</dd_do>>
+```
+
+## R
+
+```{r}
+hypotheses(age3mod, joint = "age", joint_test = "chisq")
+```
+
+:::
+
+::: {.callout-note icon="false" appearance="simple"}
+*We can reject the null hypothesis that age has no significant overall effect on being happy. That is, age does have an overall effect on being happy (*${\chi^{2}}_{df = 3}$ *= 22.72, p \< .001)*
+:::
+
+### Testing multiple related (but not linked) coefficients
+
+- With 5 different categories for educational attainment, we need to use a joint test to determine if education has an overall effect or not
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+<<dd_do>>
+* Nominal educ degree model
+logit vhappy i.degree i.notrelig i.conserv c.age ///
+    i.married i.parent i.woman, or
+est store degreemod
+<</dd_do>>
+```
+
+## R
+
+```{r}
+# Nominal educ degree model
+degreemod <- glm(vhappy ~ degree + notrelig + conserv + age + married + parent + woman,
+  family = binomial, data = gss)
+modelsummary(degreemod, exponentiate = TRUE, stars = c("*" = .05, "**" = .01, "***" = .001))
+```
+
+:::
+
+- A naïve scan of the *p*-values on the coefficients would suggest this variable is not a significant predictor of happiness
+  - But, these are tests against a reference category (no HS degree)
+  - They are **[not]{.underline}** a test of whether educational attainment matters overall
+
+#### Joint Wald test
+
+- The proper test is a joint test of all of the coefficients against a null of zero
+
+H~0~: β~HS~ = β~JuCo~ = β~Col~ = β~Grad~ = 0
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+<<dd_do>>
+logit, coeflegend
+*Joint Wald Tests (both commands below do same thing)
+test 1.degree 2.degree 3.degree 4.degree
+testparm i.degree
+<</dd_do>>
+```
+
+## R
+
+```{r}
+hypotheses(degreemod, joint = "degree", joint_test = "chisq")
+```
+
+:::
+
+> *Educational degree attainment has a significant overall effect on being happy in life (p \< .001)*
+
+**[Note]{.underline}:** In Stata, can alternatively use the [**testparm**](https://www.stata.com/links/stata-basics/wald-tests-using-test-testnl-and-testparm/) command and **i.degree** instead of listing all coefficients
+
+### Joint tests of nonlinear interactions
+
+:::: {.columns}
+::: {.column width="55%"}
+- Recall the [Mize and Kincaid (2025)](/research/mize_kincaid_asr_2025.qmd) article which interacted *age^3^* with *roles^2^*
+- The coefficients (shown in Appendix table) are largely uninterpretable
+
+> *...the coefficients themselves do not provide a clear answer about the nature of moderation for nonlinear interaction effects...*
+>
+> *We first calculate a joint test of the interaction coefficients in Model 2 (Table S3), which determines whether there is any overall evidence of moderation. The joint test is significant at the p \< 0.001 level, providing evidence of moderation.*
+:::
+::: {.column width="45%"}
+![](images/mize-kincaid-2025-tableS3.png){fig-alt="Table S3 from Mize and Kincaid 2025: obligatory social role-occupancy by age interaction effects, coefficients from a fixed-effects linear regression of mental health (15,099 people, 211,611 observations). Rows list obligatory roles and roles squared, age, age squared and age cubed, and the six interactions between them, with standard errors. The interaction coefficients are small (e.g., .772, -.015, -.094) and are marked as significant at p < 0.001 in a joint test."}
+:::
+::::
+
+- For such complicated models, the first thing I do to determine if you have any evidence of interaction is test whether the interaction terms\* are jointly significant
+
+::: {.callout-note icon="false" appearance="simple"}
+**Note**: This example uses restricted data, so only the output is shown.
+:::
+
+```{.stata-run}
+. test c.oroles#c.age c.oroles#c.oroles#c.age ///
+>     c.oroles#c.age#c.age c.oroles#c.oroles#c.age#c.age ///
+>     c.oroles#c.age#c.age#c.age c.oroles#c.oroles#c.age#c.age#c.age
+
+ ( 1)  c.oroles#c.age = 0
+ ( 2)  c.oroles#c.oroles#c.age = 0
+ ( 3)  c.oroles#c.age#c.age = 0
+ ( 4)  c.oroles#c.oroles#c.age#c.age = 0
+ ( 5)  c.oroles#c.age#c.age#c.age = 0
+ ( 6)  c.oroles#c.oroles#c.age#c.age#c.age = 0
+
+       F(  6,3989.1) =   22.92
+            Prob > F =    0.0000
+```
+
+> *There is evidence of an interaction effect between age and role-occupancy (p \< .001)*
+
+- Having established there is an interaction effect, I would then begin to examine the nature of the interaction
+  - First, I would make a plot of predictions
+  - Then, I would calculate MEs
+  - N.b., See what [Mize and Kincaid (2025)](/research/mize_kincaid_asr_2025.qmd) put in the main text vs Appendix
+
+::: {.callout-note icon="false" appearance="simple"}
+\*For categorical models, would need to do a joint test of the ME 2^nd^ differences; see my [Interactions workshop slides/code](/teaching/int.qmd) for examples
+:::
+
+## Testing coefficients vs testing marginal effects
+
+- We often focus on tests of coefficients to determine how to specify the model
+  - E.g., Only leave *age^2^* in the model if the coefficient is significant (i.e., including it improves overall model fit)
+- Should mostly focus on marginal effects to understand the substantive size and importance of an effect
+  - E.g., How big is the effect of age? Is it bigger or smaller than another predictor? Does the effect vary in size at different ages? Etc.
+- Wald tests can be used in the same way for marginal effects
+  - In Stata, [**metest**](/software/metest/index.qmd) automates this (can be used after **mecompare**, **margins**, etc.)
+  - In R, pass stored **avg_comparisons** estimates to [**hypotheses**](https://marginaleffects.com/bonus/hypothesis.html)
+
+### Nonstandard Wald tests
+
+- Wald tests are very flexible and can be used to test many hypotheses
+  - E.g., Tests can be against a null other than 0
+  - E.g., Can test equality of two effects
+  - Etc.
+- One relatively common test is whether two effects are equal
+  - E.g., Does [marriage]{style="color: #2B9FD6;"} have a different impact on mental health (e.g., depression) than [dating]{style="color: #D50000;"}?
+
+$$H_{0}:\ {ME}_{marriage} = {ME}_{dating}$$
+
+$$H_{A}:\ {ME}_{marriage} \neq {ME}_{dating}$$
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+<<dd_do>>
+* equality of effect: marriage vs dating MEs
+use "https://tdmize.github.io/data/data/cda_ah4", clear
+
+qui logit depB i.spouserole i.gfbfrole c.age i.college i.woman i.race
+
+mecompare spouserole gfbfrole
+metest 1 - 2
+<</dd_do>>
+```
+
+## R
+
+```{r}
+# equality of effect: marriage vs dating MEs
+ah <- read_dta("https://tdmize.github.io/data/data/cda_ah4.dta")
+
+# Keep model variables; drop any missing data
+ah <- ah[c("depB", "spouserole", "gfbfrole", "age", "college", "woman", "race")]
+ah <- ah[complete.cases(ah), ] |>
+  mutate(across(c(spouserole, gfbfrole, college, woman, race), as_factor)) |>
+  droplevels()
+
+rolemod <- glm(depB ~ spouserole + gfbfrole + age + college + woman + race,
+  family = binomial, data = ah)
+
+mes <- avg_comparisons(rolemod, variables = c("spouserole", "gfbfrole"))
+mes
+hypotheses(mes, hypothesis = difference ~ pairwise)
+```
+
+:::
+
+> *Marriage has a significantly larger effect on depression than does dating (p \< .01). Marriage is associated with less depression (ME = -.049, p \< .001) while dating shows no association with depression (p = n.s.).*
+
+::: {.callout-note icon="false" appearance="simple"}
+**Tip**: Note the (non)interpretation of the direction of the non-significant finding.
+:::

@@ -1,0 +1,437 @@
+---
+title: "8.3 Significance Testing"
+---
+<<dd_version: 2>>
+
+![](images/stata-pumpkins.jpeg){width=50% fig-alt="Three carved jack-o'-lanterns glowing in the dark: one with a beta symbol, one reading p = .05."} ![](images/xkcd-p-values.png){width=30% fig-alt="xkcd comic table of p-values and their interpretations: 0.001 to 0.04 highly significant or significant; 0.049 to 0.051 oh crap, redo calculations and on the edge of significance; 0.06 to 0.09 highly suggestive, significant at the p < 0.10 level; 0.099 and above hey, look at this interesting subgroup analysis."}
+
+[\*Stata pumpkin carving stencils](https://www.stata.com/pumpkins/)
+
+## What is "significant"?
+
+- What does it mean for a statistical result (e.g., a coefficient or a marginal effect) to be "significant"?
+  - Consider [dictionary.com's definitions](https://www.dictionary.com/browse/significant?s=t):
+
+![](images/significant-definition.png){width=60% fig-alt="Dictionary entry for significant, an adjective: 1. important and deserving of attention; of consequence. 2. relatively large in amount or quantity. 3. having or expressing a meaning; indicative."}
+
+### Statistical significance\* testing
+
+- In frequentist statistics, null hypothesis significance testing is ubiquitous
+  - Often, researchers interpret a significance test as evidence as to whether their results are **meaningful**
+  - For the most part, **this is a misunderstanding of what information a statistical significance test provides**
+- Most often, we test whether some effect (e.g., a coefficient or ME) is significantly different from zero. E.g., To test the coefficient on age:
+
+$$H_{0}:\ \beta_{age} = 0$$
+
+$$H_{A}:\ \beta_{age} \neq 0$$
+
+- The null hypothesis ($H_{0}$) is that the effect is zero; the alternative hypothesis ($H_{A}$) is that it is not zero
+  - Note this is an example of a two-tailed test---we did not specify a direction in the alternative hypothesis
+
+::: {.callout-note icon="false" appearance="simple"}
+\***Tip**: I recommend only ever using the word **significant** in reference to **statistical significance** in academic writing. Readers will assume this is what you mean by "significant".
+:::
+
+## Standard errors
+
+- Standard errors provide information about the precision of an estimate (e.g., $\widehat{\beta}$)
+  - Intuitively, these provide information about how confident we are about our estimate/how precise it is; small SEs indicate more confidence/precision in the estimate
+  - Technically, the **standard error is the estimated standard deviation of the sampling distribution of the estimate**
+    - Mostly a product of sample size and variability
+- An illustration helps. I generated data with a population of 100,000
+  - The true effect in the population is $\beta_{binary\_IV} = 500$
+  - I took 1,000 random samples and fit a linear regression in each sample
+    - Due to randomness, $\beta_{binary\_IV}$ will not be exactly 500 in each sample
+    - However, it should sometimes be smaller, sometimes larger, but *on average* be 500 across all the samples---with most close to 500
+      - That is, the β estimates should be normally distributed around a mean of 500
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+<<dd_do>>
+*Simulate data to show sampling distribution of beta (advanced)
+clear
+set seed 56527
+set obs 100000
+gen b = 0
+replace b = 1 in 50001/100000
+gen y = 0 + 500*b + rnormal(0,200)
+saveold "samp_dist_beta", version(12) replace
+
+putexcel set "sim_results", replace
+putexcel A1 = "beta"
+qui forvalues i = 2/1001 {
+    use "samp_dist_beta", clear
+    sample 1000, count
+    reg y i.b
+    mat temp = e(b)
+    local beta_est = temp[1,2]
+    putexcel A`i' = `beta_est'
+    }
+
+import excel "sim_results.xlsx", sheet("Sheet1") firstrow clear
+
+sum beta
+local mean_b = r(mean)
+local se_b = r(sd)
+local up_se = `mean_b' + `se_b'
+local lo_se = `mean_b' - `se_b'
+local up_ci = `mean_b' + 1.96*`se_b'
+local lo_ci = `mean_b' - 1.96*`se_b'
+hist beta, percent title("Distribution of {&beta} across samples") ///
+    subtitle("Mean in grey; {&plusmn} SD in blue; {&plusmn} 1.96*SD in red") ///
+    xtitle("{&beta} estimate") fcol(none) ///
+    xlab(460(20)550) ylab(0(2)12) xline(`mean_b', lcol(gs8) lwid(medthick)) ///
+    xline(`up_se', lcol(eltblue) lwid(medthick)) xline(`lo_se', lcol(eltblue) lwid(medthick)) ///
+    xline(`up_ci', lcol(red) lwid(medthick)) xline(`lo_ci', lcol(red) lwid(medthick))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/cda-08_03_b-bootstrap.png", replace width(1400)
+capture erase "sim_results.xlsx"
+<</dd_do>>
+```
+
+![](fig/cda-08_03_b-bootstrap.png){width=80% fig-alt="Histogram of the 1,000 beta estimates across samples, centered on 500 and shaped like a normal curve, with most estimates between about 475 and 525. Vertical lines mark the mean (grey), plus and minus one SD (blue), and plus and minus 1.96 SDs (red)."}
+
+## R
+
+```{r}
+#| fig-alt: "Histogram of the 1,000 beta estimates across samples, centered on 500 and shaped like a normal curve, with most estimates between about 475 and 525. Vertical lines mark the mean (grey), plus and minus one SD (blue), and plus and minus 1.96 SDs (red)."
+library(haven)           # import Stata data and labels
+library(dplyr)           # data manipulation
+library(ggplot2)         # graphs
+library(cleanplots)      # graph scheme
+cleanplots_defaults()
+
+# Simulate data to show sampling distribution of beta (advanced)
+set.seed(56527)
+pop <- data.frame(b = rep(0:1, each = 50000))
+pop$y <- 0 + 500 * pop$b + rnorm(100000, 0, 200)
+
+# 1,000 random samples of 1,000; save the estimate of beta from each
+beta <- replicate(1000, {
+  samp <- pop[sample(nrow(pop), 1000), ]
+  coef(lm(y ~ b, data = samp))["b"]
+})
+
+c(mean = mean(beta), sd = sd(beta), min = min(beta), max = max(beta))
+
+lines <- data.frame(x = mean(beta) + c(0, -1, 1, -1.96, 1.96) * sd(beta),
+  type = c("mean", "sd", "sd", "ci", "ci"))
+
+ggplot(data.frame(beta), aes(x = beta)) +
+  geom_histogram(aes(y = after_stat(count / sum(count) * 100)), bins = 29,
+    fill = NA, color = "black") +
+  geom_vline(data = lines, aes(xintercept = x, color = type), linewidth = 1) +
+  scale_color_manual(values = c(mean = "gray50", sd = "steelblue2", ci = "red"),
+    guide = "none") +
+  scale_x_continuous(breaks = seq(460, 540, 20)) +
+  scale_y_continuous(breaks = seq(0, 12, 2)) +
+  labs(title = "Distribution of β across samples",
+    subtitle = "Mean in grey; ± SD in blue; ± 1.96*SD in red",
+    x = "β estimate", y = "Percent")
+```
+
+:::
+
+### Bootstrapped standard errors
+
+- There are several ways to calculate SEs. Bootstrapping provides an intuitive introduction
+- Consider GSS 2020--2024 data on gender and wages
+  - *N* = 4,872
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/cda_gss24", clear
+keep if year >= 2020
+
+tabstat wages, by(woman) stat(mean sd) format(%4.2f)
+reg wages i.woman
+<</dd_do>>
+```
+
+## R
+
+```{r}
+gss <- read_dta("https://tdmize.github.io/data/data/cda_gss24.dta") |>
+  filter(year >= 2020)
+gss <- gss[c("wages", "woman")]
+gss <- gss[complete.cases(gss), ] |>
+  mutate(woman = droplevels(as_factor(woman)))
+
+gss |>
+  group_by(woman) |>
+  summarise(mean = mean(wages), sd = sd(wages))
+
+wagemod <- lm(wages ~ woman, data = gss)
+summary(wagemod)
+```
+
+:::
+
+::: {.callout-note icon="false" appearance="simple"}
+Gender wage gap ≈ \$4.38
+:::
+
+- It is unlikely \$4.38 is exactly the gender wage gap in the population. Random variation due to sampling may make our estimate somewhat low or high
+  - So, take many different samples from the population and look at the distribution of estimates of the gender wage gap
+  - But---this would be prohibitively expensive
+  - So, take many samples **from our existing sample**
+- Sample, with replacement, *N* observations from our sample (*N* = 4,872)
+  - *"In this random drawing, some of the original observations will appear once, some more than once, and some not at all."* ([**bootstrap** manual](https://www.stata.com/manuals13/rbootstrap.pdf))
+  - Take many samples. 1,000 samples is a common recommendation
+    - Calculate the gender wage gap in each sample ($\beta_{woman}$)
+- Examine distribution of gender wage gap estimates ($\beta_{woman}$) across all 1,000 bootstrapped samples
+  - Standard deviation of the bootstrapped sampling distribution = SE estimate of $\beta_{woman}$
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+<<dd_do>>
+bootstrap, reps(1000) nodots saving(bs_wages, replace): ///
+    regress wages i.woman
+
+use bs_wages, clear
+rename _bs_2 b_woman
+
+sum b_woman
+local mean_b = r(mean)
+local se_b = r(sd)
+local up_se = `mean_b' + `se_b'
+local lo_se = `mean_b' - `se_b'
+local up_ci = `mean_b' + 1.96*`se_b'
+local lo_ci = `mean_b' - 1.96*`se_b'
+hist b_woman, percent title("Distribution of {&beta}{sub:woman} across samples") ///
+    subtitle("Mean in grey; {&plusmn} SD in blue; {&plusmn} 1.96*SD in red") ///
+    xtitle("{&beta}{sub:woman} estimate") fcol(none) ///
+    xlab(-7(.5)-2) ylab(0(2)10) xline(`mean_b', lcol(gs8) lwid(medthick)) ///
+    xline(`up_se', lcol(eltblue) lwid(medthick)) xline(`lo_se', lcol(eltblue) lwid(medthick)) ///
+    xline(`up_ci', lcol(red) lwid(medthick)) xline(`lo_ci', lcol(red) lwid(medthick))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/cda-08_03_c-bootstrap_woman.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/cda-08_03_c-bootstrap_woman.png){width=80% fig-alt="Histogram of the 1,000 bootstrapped estimates of the gender wage gap (beta for woman), centered near -4.4 and shaped like a normal curve, mostly between about -5.5 and -3.5. Vertical lines mark the mean (grey), plus and minus one SD (blue), and plus and minus 1.96 SDs (red)."}
+
+## R
+
+```{r}
+#| fig-alt: "Histogram of the 1,000 bootstrapped estimates of the gender wage gap (beta for woman), centered near -4.4 and shaped like a normal curve, mostly between about -5.5 and -3.5. Vertical lines mark the mean (grey), plus and minus one SD (blue), and plus and minus 1.96 SDs (red)."
+# 1,000 bootstrap samples: draw N observations with replacement and
+# save the estimate of the gender wage gap from each
+b_woman <- replicate(1000, {
+  bs <- gss[sample(nrow(gss), replace = TRUE), ]
+  coef(lm(wages ~ woman, data = bs))[2]
+})
+
+c(mean = mean(b_woman), sd = sd(b_woman), min = min(b_woman), max = max(b_woman))
+
+lines <- data.frame(x = mean(b_woman) + c(0, -1, 1, -1.96, 1.96) * sd(b_woman),
+  type = c("mean", "sd", "sd", "ci", "ci"))
+
+ggplot(data.frame(b_woman), aes(x = b_woman)) +
+  geom_histogram(aes(y = after_stat(count / sum(count) * 100)), bins = 29,
+    fill = NA, color = "black") +
+  geom_vline(data = lines, aes(xintercept = x, color = type), linewidth = 1) +
+  scale_color_manual(values = c(mean = "gray50", sd = "steelblue2", ci = "red"),
+    guide = "none") +
+  scale_x_continuous(breaks = seq(-7, -2, .5), limits = c(-7, -2)) +
+  scale_y_continuous(breaks = seq(0, 10, 2)) +
+  labs(title = expression("Distribution of " * beta[woman] * " across samples"),
+    subtitle = "Mean in grey; ± SD in blue; ± 1.96*SD in red",
+    x = expression(beta[woman] * " estimate"), y = "Percent")
+```
+
+:::
+
+### Standard error calculations
+
+- Bootstrapping is a very flexible and useful method to know. It is especially useful *"...to obtain such measures \[e.g., SEs\] when no formula is otherwise available or when available formulas make inappropriate assumptions."* ([**bootstrap** manual](https://www.stata.com/manuals13/rbootstrap.pdf))
+  - However, it is computationally intensive (repeat 1000+ times)
+- For linear regression by OLS, we can calculate the SE with math. In categorical models (using MLE), we calculate with a mix of numerical methods and calculus
+  - For OLS
+
+$$SE\left( \beta_{1} \right) = \frac{\sigma_{e}}{\sqrt{\sum_{i = 1}^{N}{(x_{i} - \overline{x})}^{2}}}$$
+
+  - Where $\sigma_{e}$ is the standard deviation of the residuals (errors) from the model
+
+**\*Note** the SE formula above is for a simple linear regression model (only one IV). See below for the SE formula for a multiple regression model (two or more IVs)
+
+## SEs and variance in the estimated *β*'s
+
+*What affects the SE of the estimated* $\widehat{\boldsymbol{\beta}}$ *in multiple regression?*
+
+- Consider the regression model:
+
+$$y = \beta_{0} + \beta_{x}x + \beta_{z}z + \varepsilon$$
+
+- Define *ρ~xz~* as the correlation between two IVs *x* and *z*
+- The variance (and standard error) of the $\widehat{\beta}$ estimate for *x*
+
+$$Var\left( {\widehat{\beta}}_{x} \right) = \frac{{\sigma_{e}}^{2}}{N{\sigma_{x}}^{2}(1 - {\rho_{xz}}^{2})}$$
+
+$$SE\left( {\widehat{\beta}}_{x} \right) = \sqrt{Var\left( {\widehat{\beta}}_{x} \right)}$$
+
+### Each component affects the variance of the estimate
+
+- The smaller the variance/SE of the estimate, the larger the test statistic, and more likely the estimate will be deemed statistically significant
+- Based on the formula above:
+
+  - Increasing **sample size** (*N*): [**Decreases**]{style="color: #2E8B57;"} $Var\left( {\widehat{\beta}}_{x} \right)$
+  - Increasing **variance in X** (${\sigma_{x}}^{2}$): [**Decreases**]{style="color: #2E8B57;"} $Var\left( {\widehat{\beta}}_{x} \right)$
+  - Increasing **collinearity** (${\rho_{xz}}^{2}$): [**Increases**]{style="color: #D50000;"} $Var\left( {\widehat{\beta}}_{x} \right)$
+  - Increasing **error variance** (${\sigma_{e}}^{2}$): [**Increases**]{style="color: #D50000;"} $Var\left( {\widehat{\beta}}_{x} \right)$
+
+::: {.callout-note icon="false" appearance="simple"}
+What practical implications do these have for study design?
+:::
+
+### Test statistics and *p*-values
+
+- A test statistic (e.g., *t* or *z*) can be calculated as:
+
+$$test\ statistic = \frac{estimate}{SE(estimate)};\ z = \frac{{\widehat{\beta}}_{1}}{SE({\widehat{\beta}}_{1})}$$
+
+- The larger the test statistic, the smaller the *p*-value\*
+- The *p*-value is determined by comparing the test statistic to its reference distribution (e.g., *z* or *t*), where the proportion of the distribution left in the tail above/below the test statistic = the *p*-value
+  - Two-tailed test uses proportion more extreme than \|*z*\| (or \|*t*\|) in both tails
+    - One-tailed uses proportion only in predicted direction\*\*
+
+*Shown graphically below*
+
+\*Thus, all else equal, a $\widehat{\beta}$ estimate is more likely to be significant (1) the larger that $\widehat{\beta}$ is (numerator) and (2) the smaller that SE($\widehat{\beta}$) is (denominator)
+
+\*\*See [Appendix A8.3](appendix-a8-stata.qmd#a8-3) for some thoughts on one- vs two-tailed tests
+
+### Reference distributions
+
+- To determine if an effect is statistically significant we compare the obtained test statistic to its associated distribution
+  - For a *z* statistic (like those usually reported for MLE estimates), the critical values are 1.96 and -1.96 for two-tailed tests\* with α = 0.05 as 2.5% of the distribution falls above/below 1.96 and -1.96
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+<<dd_do>>
+* Normal distribution with shaded tails
+twoway function y=normalden(x), range(-4 -1.96) color(gs12) recast(area) ///
+    || function y=normalden(x), range(1.96 4) color(gs12) recast(area) ///
+    || function y=normalden(x), range(-4 4) lstyle(foreground) ///
+    ||, plotregion(style(none)) ysca(off) xsca(noline) legend(off) ///
+    xline(0) xlab(-1.96 "-1.96" 0 "0" 1.96 "1.96") xtitle("z statistic") ///
+    text(.05 -2.8 "Reject H{sub:0}" .05 2.8 "Reject H{sub:0}") ///
+    ysize(4) xsize(7) scale(1.2)
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/cda-08_03_a-normal_pvals.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/cda-08_03_a-normal_pvals.png){width=80% fig-alt="A standard normal curve over z statistics from -4 to 4, with a line at 0 and the two tails beyond -1.96 and 1.96 shaded and labeled Reject H0."}
+
+## R
+
+```{r}
+#| fig-alt: "A standard normal curve over z statistics from -4 to 4, with a line at 0 and the two tails beyond -1.96 and 1.96 shaded and labeled Reject H0."
+#| fig-height: 4
+# Normal distribution with shaded tails
+ggplot() +
+  stat_function(fun = dnorm, xlim = c(-4, -1.96), geom = "area", fill = "gray80") +
+  stat_function(fun = dnorm, xlim = c(1.96, 4), geom = "area", fill = "gray80") +
+  stat_function(fun = dnorm, xlim = c(-4, 4)) +
+  geom_vline(xintercept = 0) +
+  annotate("text", x = c(-2.8, 2.8), y = .05, label = c("Reject~H[0]", "Reject~H[0]"),
+    parse = TRUE) +
+  scale_x_continuous(breaks = c(-1.96, 0, 1.96), labels = c("-1.96", "0", "1.96")) +
+  labs(x = "z statistic", y = NULL) +
+  theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(),
+    panel.grid = element_blank())
+```
+
+:::
+
+## 95% confidence intervals
+
+- Confidence intervals are another way to portray uncertainty of our estimates
+  - Confidence intervals use the estimate and the SE(estimate) so **should not be thought of as an alternative** to *p*-values; rather just a different way to portray that information
+- 95% confidence intervals\*, corresponding to α = .05, can be calculated as:
+
+$$95\%\ CIs \approx \beta_{1} \pm 1.96*SE$$
+
+- 95% CIs that do not overlap zero correspond to a *p*-value \< 0.05 and thus represent "significant" effects
+
+\*95% CI is conventional, but any level can be used; e.g., 90% or 99% somewhat common.
+
+\*In linear regression we use the *t-*distribution instead of the normal (*z*) distribution, so value isn't exactly 1.96. With relatively large samples the *t*-distribution approximates the normal distribution.
+
+### Confidence interval interpretations
+
+- Confidence intervals give a range around the point estimate and can be interpreted as ([Cumming and Finch 2005](https://psycnet.apa.org/doi/10.1037/0003-066X.60.2.170)):
+  - *"... CI is a range of plausible values for \[the population value\]. Values outside the CI are relatively implausible"*
+  - *"We can be 95% confident that our CI includes \[the population value\]"*
+
+::: {.callout-note icon="false" appearance="simple"}
+**Interpretation tip**: A non-significant effect has a confidence interval that includes positive, null, and negative values. Using language above:
+
+- *Negative, zero, and positive values are plausible*
+- *You can be 95% confident the true value is negative, zero, or positive*
+
+Therefore, I do not think it is appropriate to interpret the direction of a non-significant effect. Instead, simply state you have no significant evidence of a relationship between those variables, and do not emphasize sign of estimate.
+:::
+
+## Reporting *p*-value tips
+
+- Note the "p" in *p*-value should be italicized
+  - As should the test-statistic itself, e.g., *z* or *t*
+    - For most all single value statistics, we italicize (e.g., *R*^2^)
+- In a table of results, it is common to denote a statistically significant result by putting an asterisk next to a result that is *p* \< 0.05
+  - Often, you see footnotes on a table like this for three levels:
+
+    \* *p* \< 0.05, \*\* *p* \< 0.01, \*\*\* *p* \< 0.001
+
+  - Occasionally, *p* \< 0.10 is used as an additional level; and/or described as "marginally significant" and denoted with a dagger: †
+    - Usually, I report the exact value of any *p*-value between 0.05 and 0.10 in text and let reader judge (e.g., *p* = 0.063)
+- A *p*-value can **never be zero,** so **never report it** as such (e.g., *p* = 0.00). Software is just rounding. Instead, report as *p* \< .001 (or whatever smallest threshold used)
+
+:::: {.columns}
+::: {.column width="65%"}
+![](images/doan-mize-2020-table5-top.png){fig-alt="Top of Table 5 from Doan and Mize 2020: average marginal effects from binary logistic regression of sexual identity disclosure on key variables, with stars marking significance (e.g., LGBT involvement index .056 with three stars)."}
+
+\<snip\>
+
+![](images/doan-mize-2020-table5-bottom.png){fig-alt="Bottom of the same table, with the table note: standard errors in parentheses; dagger p < .10, * p < .05, ** p < .01, *** p < 0.001 (two-tailed tests)."}
+:::
+::: {.column width="35%"}
+::: {.callout-note icon="false" appearance="simple"}
+From [Doan and Mize 2020](https://sociologicalscience.com/articles-v7-21-504/)
+:::
+:::
+::::
+
+## Past, present, and future of *p*-values
+
+- I highly recommend the [American Statistical Association's statement](https://amstat.tandfonline.com/doi/full/10.1080/00031305.2016.1154108#.XWLyJehKiUn) on *p*-values as a good place to start for understanding what *p*-values do and do not tell you
+  - Pragmatically, many journals will not publish findings that are not *p* \< 0.05
+    - This is **not to say** I agree with this or that there is not **much debate**
+- **Statistical significance ≠ substantive importance**
+  - Effects can be *p* \< 0.05 without being meaningfully important in size
+    - E.g., Effect size is so small it has no practical impact
+  - Large samples tend to produce small *p*-values making a "significant" effect less impressive unless effect size is justified
+
+> *"Note that no test of statistical significance can determine whether a \[result\] is substantively important. Thus, we should also consider whether the \[result\]... is substantively interesting. Across different topics, applications, and literatures, various effect sizes may or may not be substantively meaningful."* *([Mize, Doan, and Long 2019 p.18](https://journals.sagepub.com/doi/abs/10.1177/0081175019852763?journalCode=smxa))*
+
+### Advice
+
+- In this class, we focus on ways to interpret regression models that provide meaningful, easily interpretable effect sizes
+  - Graphs of predictions are the most intuitive way to understand effect sizes for both expert and non-expert audiences, and across the range of your IV
+- Part of my focus on interpreting predictions and marginal effects (MEs) in categorical/nonlinear models rather than, e.g., odds ratios (ORs), is due to MEs more interpretable metric
+  - It is easier to understand effect sizes on the probability scale (MEs) than it is to understand effects on the odds scale (ORs)
+  - Additive effects (MEs) are easier to understand than multiplicative effects (ORs)
+- Use statistical significance/CIs **in tandem** with effect size to determine importance of effect

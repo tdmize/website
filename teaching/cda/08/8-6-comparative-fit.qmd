@@ -1,0 +1,896 @@
+---
+title: "8.6 Comparative Model Fit"
+---
+
+- Above, we discussed the Wald test as a way to test individual and linked IVs within a single model
+  - Although not immediately obvious---these tests can be examined as a model comparison question
+    - E.g., We estimate a model with *age* and *age^2^* and want to determine whether the inclusion of *age^2^* improves model fit (i.e., whether we should keep it in the model or not)
+- Can reframe this statistical question as:
+  - Does a (1) model with only *age* fit as well as (2) a model with *age* and *age^2^*?
+- Can view model comparison problems as:
+  - Purely statistical fit-based question: which model fits better?
+    - Wald or Likelihood-ratio tests appropriate
+  - Mix of fit and desire for simplicity
+    - Information criterion appropriate
+
+## Likelihood Ratio tests of nested models
+
+- The Likelihood Ratio (LR) test is an alternative to the Wald test
+  - For most questions, you could use either
+  - LR test has slightly better statistical properties, but available in fewer cases
+- The LR test compares the overall model fit of one **unconstrained** model to a second **constrained** model
+  - The log-likelihood is used as a measure of overall model fit (this is the corollary of an *R*^2^ in linear regression)
+- What is a constrained model?
+
+  *Constrained model = Unconstrained model + constraints*
+
+- Consider these models:
+
+  **M1**: Pr(y=1\|**x**) = Λ(β~0~ + β~1~x~1~ + β~2~x~2~)
+
+  **M2**: Pr(y=1\|**x**) = Λ(β~0~ + β~1~x~1~ + β~3~x~3~)
+
+  **M3**: Pr(y=1\|**x**) = Λ(β~0~ + β~1~x~1~ + β~2~x~2~ + β~4~x~4~)
+
+  **M4**: Pr(y=1\|**x**) = Λ(β~0~ + β~1~x~1~ + β~2~x~2~ + β~3~x~3~ + β~4~x~4~)
+
+- Which models are nested in another?
+
+### Computation of likelihood ratio (LR) test
+
+- For example,
+  - Let M~C~ be the constrained model
+  - Let M~U~ be the unconstrained model
+  - M~C~ is **nested** in M~U~
+  - *L*~C~ and *L*~U~ are the likelihoods of each model; ln*L*~C~ and ln*L*~U~ the log-likelihoods
+- **β**~C~ (all constrained model coefficients) is created from **β**~U~ by **imposing constraints**
+- We test the hypothesis H~0~: The constraints imposed on **β**~U~ are true.
+- The LR test statistic equals:
+
+$$G^{2}\left( M_{C} \mid M_{U} \right) = 2\ln L_{U} - 2\ln L_{C}$$
+
+- Under general conditions, if H~0~ is true:
+
+$$G^{2}\ \sim\ \chi^{2}\ (df = number\ of\ constraints)$$
+
+### LR tests for specification of effect of age and education
+
+- Base model; a model including *age*, *age^2^*, and *age^3^*; and a model including educational *degree* categories
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. * Data from 8.4 (see the code there)
+. 
+. *Base model
+. qui logit vhappy i.college i.notrelig i.conserv c.age ///
+>     i.married i.parent i.woman, or
+
+. est store basemod
+
+. 
+. *Age^3 model
+. qui logit vhappy i.college i.notrelig i.conserv c.age##c.age##c.age ///
+>     i.married i.parent i.woman, or
+
+. est store age3mod
+
+. 
+. *Degree categories for education model
+. qui logit vhappy i.degree i.notrelig i.conserv c.age ///
+>     i.married i.parent i.woman, or
+
+. est store degreemod
+
+```
+
+## R
+
+```{r}
+#| include: false
+library(haven)           # import Stata data and labels
+library(dplyr)           # data manipulation
+library(sjmisc)          # frequency tables
+library(ggplot2)         # graphs
+library(marginaleffects) # predictions and marginal effects
+library(MASS)            # ordered logit
+library(ordinal)         # generalized ordered logit
+library(nnet)            # multinomial logit
+library(brant)           # Brant test
+library(cleanplots)      # graph scheme
+cleanplots_defaults()
+
+gss <- read_dta("https://tdmize.github.io/data/data/cda_gss24.dta") |>
+  filter(year >= 2000) |>
+  mutate(notrelig = case_when(relig %in% c(1, 2, 11) ~ 0, relig == 4 ~ 1),
+    momcollege = case_when(madeg %in% 0:2 ~ 0, madeg %in% 3:4 ~ 1))
+gss <- gss[c("vhappy", "notrelig", "college", "momcollege", "wages", "age",
+  "married", "parent", "woman", "conserv", "occprest", "degree", "polviews")]
+gss <- gss[complete.cases(gss), ] |>
+  mutate(notrelig = factor(notrelig, labels = c("Christian", "Not Religious")),
+    across(c(college, conserv, parent, married, woman, degree), as_factor)) |>
+  droplevels()
+```
+
+```{r}
+# Data from 8.4 (see the code there)
+
+# Base model
+basemod <- glm(vhappy ~ college + notrelig + conserv + age + married + parent + woman,
+  family = binomial, data = gss)
+
+# Age^3 model
+age3mod <- glm(vhappy ~ college + notrelig + conserv + poly(age, 3, raw = TRUE) +
+  married + parent + woman, family = binomial, data = gss)
+
+# Degree categories for education model
+degreemod <- glm(vhappy ~ degree + notrelig + conserv + age + married + parent + woman,
+  family = binomial, data = gss)
+```
+
+:::
+
+::: {.callout-note icon="false" appearance="simple"}
+*What are the "constraints" being placed on:*
+
+- *The 1^st^ model compared to the 2^nd^?*
+- *The 3^rd^ compared to the 1^st^?*
+:::
+
+#### Likelihood Ratio test for *age*, *age^2^*, and *age^3^* vs *age* coefficients
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *Age^3 vs no age
+. lrtest age3mod basemod
+
+Likelihood-ratio test
+Assumption: basemod nested within age3mod
+
+ LR chi2(2) =  22.83
+Prob > chi2 = 0.0000
+
+```
+
+## R
+
+```{r}
+# Age^3 vs no age
+anova(age3mod, basemod, test = "LRT")
+```
+
+:::
+
+> *The addition of* age^2^ *and* age^3^ *to the model improves overall model fit, compared to a model with only* age*, at the p \< 0.001 level (*${\chi^{2}}_{df = 2}$ *= 22.83)*
+
+#### LR test for 5 educational *degree* categories vs *college* binary
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *5 degree categories vs college binary
+. lrtest degreemod basemod
+
+Likelihood-ratio test
+Assumption: basemod nested within degreemod
+
+ LR chi2(3) =   2.30
+Prob > chi2 = 0.5117
+
+```
+
+## R
+
+```{r}
+# 5 degree categories vs college binary
+anova(degreemod, basemod, test = "LRT")
+```
+
+:::
+
+> *There is no significant difference in the fit of the models with* college *as a binary vs. the model with five educational* degree *categories (*${\chi^{2}}_{df = 3}$ *= 2.30; p = 0.51).*
+
+### Compare conservative binary vs 7 category political views
+
+- Our base model includes a conservative (=1) binary that was created from a 7 category political views measure
+  - Is this simplification warranted?
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. tab polviews conserv
+
+     Think of self as |
+           liberal or |    Conservative R
+         conservative | Not Conse  Conservat |     Total
+----------------------+----------------------+----------
+    extremely liberal |       567          0 |       567 
+              liberal |     1,727          0 |     1,727 
+     slightly liberal |     1,704          0 |     1,704 
+moderate, middle of t |     4,936          0 |     4,936 
+slightly conservative |         0      1,980 |     1,980 
+         conservative |         0      2,099 |     2,099 
+extremely conservativ |         0        480 |       480 
+----------------------+----------------------+----------
+                Total |     8,934      4,559 |    13,493 
+
+. 
+. *7-category political views instead of conservative binary
+. qui logit vhappy i.college i.notrelig i.polviews c.age ///
+>     i.married i.parent i.woman, or
+
+. est store pol7mod
+
+```
+
+## R
+
+```{r}
+table(polviews = droplevels(as_factor(gss$polviews)), conserv = gss$conserv)
+
+# 7-category political views instead of conservative binary
+pol7mod <- glm(vhappy ~ college + notrelig + as.factor(polviews) + age + married +
+  parent + woman, family = binomial, data = gss)
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *7 category polviews vs conservative binary
+. lrtest pol7mod basemod
+
+Likelihood-ratio test
+Assumption: basemod nested within pol7mod
+
+ LR chi2(5) =  38.28
+Prob > chi2 = 0.0000
+
+```
+
+## R
+
+```{r}
+# 7 category polviews vs conservative binary
+anova(pol7mod, basemod, test = "LRT")
+```
+
+:::
+
+> *The model with 7 categories for* political views *has significantly better model fit than the model with a* conservative *binary version (p \< .001)*
+
+- So, the 7-category measure does provide better fit
+  - The question is: **is this complexity worth it?**
+
+## Information criteria (ICs)
+
+- Information criteria (IC) are measures of overall model fit that attempt to balance absolute model fit with model parsimony (i.e., simplicity)
+  - Often, ICs can be used as an alternative to the Wald or LR test
+  - An advantage of ICs is they can be used across non-nested models (not possible with the LR test)
+- IC measures **quantify the tradeoff** between
+  - **Fit** of model to data
+  - **Complexity** of model
+    - More complex models fit better at the cost of more parameters
+- ICs are computed as
+
+  IC = [**- Fit**]{style="color: #2E8B57;"} + [**Complexity**]{style="color: #D50000;"}
+
+  = [**- 2ln*L***]{style="color: #2E8B57;"} + [**Function of N and \# of parameters**]{style="color: #D50000;"}
+
+  - Fit is negative; more negative is a better fit
+  - Complexity is positive so more positive is worse fit
+- Model with the smaller IC is preferred
+
+:::: {.columns}
+::: {.column width="62%"}
+![](images/fc-2022-fig6.png){fig-alt="Figure 6 from the Forecasting Collaborative 2022: the contribution of team and model characteristics to forecasting accuracy. Statistical model complexity and the number of model parameters are associated with less accurate forecasts."}
+:::
+::: {.column width="38%"}
+::: {.callout-note icon="false" appearance="simple"}
+Simplicity is a virtue.
+
+206 teams submitted statistical predictions for a variety of social science topics (i.e., best estimates for what would happen in the future).
+
+The two factors that characterized the **least accurate** models:
+
+- Many parameters
+- Model complexity
+
+Figure 6 from [FC 2022](https://doi.org/10.1038/s41562-022-01517-1)
+:::
+:::
+::::
+
+![](images/future-of-families.png){width=45% fig-alt="Logo of the Future of Families and Child Wellbeing Study (Princeton, Columbia, Notre Dame)."}
+
+> "Hundreds of researchers attempted to predict six life outcomes, such as a child's grade point average and whether a family would be evicted from their home. These researchers used machine-learning methods optimized for prediction, and they drew on a vast dataset that was painstakingly collected by social scientists over 15 years... the best submissions, which **often used complex machine-learning methods** and had access to **thousands of predictor variables**, were **only somewhat better than the results from a simple benchmark model that used** linear **regression** (continuous outcomes) or logistic regression (binary outcomes) **with four predictor variables selected by a domain expert**: three variables about the mother measured at the child's birth (race/ethnicity, marital status, and education level) and a measure of the outcome---or a closely related proxy---measured when the child was 9 years." ([Salganik et al. 2020](https://doi.org/10.1073/pnas.1915006117); emphasis added)
+
+### Computing IC measures
+
+- Define
+  - *N* = number of observations
+  - *k* = number of parameters
+  - ln*L* = log likelihood of model
+- Then
+
+  **IC** = [**- fit**]{style="color: #2E8B57;"} + [**complexity**]{style="color: #D50000;"}
+
+- Two information criteria are commonly used to select models
+  - **AIC**: Akaike's information criterion
+  - **BIC**: Bayesian information criterion
+
+**AIC** = [**-2ln*L***]{style="color: #2E8B57;"} + [**2\*k**]{style="color: #D50000;"} &nbsp;&nbsp;&nbsp; // smaller penalty
+
+**BIC** = [**-2ln*L***]{style="color: #2E8B57;"} + [**ln(*N*)\*k**]{style="color: #D50000;"} &nbsp;&nbsp;&nbsp; // larger penalty
+
+### BIC vs AIC
+
+- Although similar, the BIC preferences more parsimonious models than AIC
+  - ln(*N*) is much larger than 2 for reasonably large models
+  - E.g., ln(1000) ≈ 6.9
+- Which to use? In my experience, sociologists seem to most often use the BIC
+  - Either is justifiable depending on whether you want to put *relatively* more emphasis on fit or parsimony
+  - I find either to *usually* be more helpful than blindly following significance tests (e.g., Wald or LR) which only preference fit
+- Personally, I greatly value parsimony so almost always use the BIC
+  - No one needs a map the size of the empire\*
+
+![](images/map-of-the-empire.jpeg){width=40% fig-alt="Illustration of a giant paper map spread over a landscape, with birds flying over it."}
+
+\*[If you don't get the reference](https://en.wikipedia.org/wiki/On_Exactitude_in_Science)
+
+### Comparing models with ICs
+
+- Estimate multiple models
+- Select model with the smallest IC
+  - The absolute value of the IC is ignored
+  - The **difference in ICs** across multiple models is of interest\*
+- While BIC is **not** a statistical test, [Raftery (1995)](https://www.jstor.org/stable/271063?seq=1#page_scan_tab_contents) suggests degrees of evidence based on the logic of traditional significance tests:
+
+| *Absolute ΔBIC* | *Strength of Evidence* |
+|:---------------:|:----------------------:|
+| 0 - 2           | Weak                   |
+| 2 - 6           | Positive               |
+| 6 - 10          | Strong                 |
+| \>10            | Very strong            |
+
+\*Different calculations are used across software packages which lead to differences in the absolute value of BIC---however the difference in BIC between models is unaffected by these different calculations
+
+### Compare base model (*conserv* binary) vs *polviews7*
+
+- [Stata]{.underline}: the **spost13** command **fitstat** includes a feature to compare two models
+  - Use the option **save** on the first model; **diff** on the second model for a table comparing the model's fit statistics. Can also use [**estimates stats**](https://www.stata.com/manuals/restimatesstats.pdf)
+- [In R]{.underline}, use the [**BIC()**](https://www.rdocumentation.org/packages/lme4/versions/0.999375-37/topics/BIC) and **AIC()** functions, listing both models
+
+::: {.callout-note icon="false" appearance="simple"}
+**In R**, fit and store models. Then
+
+`BIC(basemod, pol7mod)`
+
+`AIC(basemod, pol7mod)`
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *7 category polviews vs conservative binary
+. est restore basemod
+(results basemod are active now)
+
+. qui fitstat, ic save
+
+. 
+. est restore pol7mod
+(results pol7mod are active now)
+
+. fitstat, ic diff
+
+                         |     Current        Saved   Difference 
+-------------------------+--------------------------------------
+AIC                      |                                      
+                     AIC |   15389.781    15418.060      -28.279 
+          (divided by N) |       1.141        1.143       -0.002 
+-------------------------+--------------------------------------
+BIC                      |                                      
+          BIC(df=13/8/5) |   15487.410    15478.139        9.271 
+ BIC (based on deviance) | -112830.025  -112839.296        9.271 
+    BIC' (based on LRX2) |    -629.942     -639.213        9.271 
+
+Difference of    9.271 in BIC provides strong support for saved model.
+
+```
+
+## R
+
+```{r}
+# 7 category polviews vs conservative binary
+BIC(basemod, pol7mod)
+AIC(basemod, pol7mod)
+```
+
+:::
+
+> *The additional complexity of adding 7 categories of* political views *to the model is not warranted due to only a moderate increase in model fit; the BIC provides strong evidence in favor of the model with only a* conservative *(or not) binary indicator (difference in BICs = 9.27; Raftery 1995)*
+
+\***fitstat** uses [Raftery's (1995)](https://www.jstor.org/stable/271063?seq=1#page_scan_tab_contents) terminology for the qualitative degree of evidence favoring a model (here, "strong support")
+
+\*\*Note the various BIC calculations: they affect each model's \#, but do not affect the cross-model comparison
+
+### Compare base model (*age*) to *age^3^* model
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *Age^3 vs no age
+. est restore basemod
+(results basemod are active now)
+
+. qui fitstat, ic save
+
+. 
+. est restore age3mod
+(results age3mod are active now)
+
+. fitstat, ic diff
+
+                         |     Current        Saved   Difference 
+-------------------------+--------------------------------------
+AIC                      |                                      
+                     AIC |   15399.226    15418.060      -18.834 
+          (divided by N) |       1.141        1.143       -0.001 
+-------------------------+--------------------------------------
+BIC                      |                                      
+          BIC(df=10/8/2) |   15474.325    15478.139       -3.814 
+ BIC (based on deviance) | -112843.111  -112839.296       -3.814 
+    BIC' (based on LRX2) |    -643.027     -639.213       -3.814 
+
+Difference of    3.814 in BIC provides positive support for current model.
+
+```
+
+## R
+
+```{r}
+# Age^3 vs no age
+BIC(basemod, age3mod)
+AIC(basemod, age3mod)
+```
+
+:::
+
+> *There is only positive evidence favoring the cubic specification of age over the linear specification of age (difference in BICs = 3.81; Raftery 1995)*
+
+::: {.callout-note icon="false" appearance="simple"}
+***Alternative BIC interpretation:*** ¯\\\_(ツ)\_/¯
+
+I personally use a difference of 5 as a threshold for taking the BIC's advice. With \<5, I would lean more on your expertise.
+:::
+
+### Comparing more than two models with IC
+
+- To compare more than two models at once, can compile all of the IC statistics of stored model estimates using [**est stats**](https://www.stata.com/manuals/restimatesstats.pdf) in Stata or **AIC()** and **BIC()** in R
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *Full model with both age^3 and 7-category polviews, as LR test favors both
+. qui logit vhappy i.degree i.notrelig i.polviews c.age##c.age##c.age ///
+>     i.married i.parent i.woman, or
+
+. est store fullmod
+
+. 
+. *All models in one table to compare
+. est stats basemod age3mod degreemod pol7mod fullmod
+
+Akaike's information criterion and Bayesian information criterion
+
+-----------------------------------------------------------------------------
+       Model |          N   ll(null)  ll(model)      df        AIC        BIC
+-------------+---------------------------------------------------------------
+     basemod |     13,493  -8053.921   -7701.03       8   15418.06   15478.14
+     age3mod |     13,493  -8053.921  -7689.613      10   15399.23   15474.33
+   degreemod |     13,493  -8053.921  -7699.878      11   15421.76   15504.37
+     pol7mod |     13,493  -8053.921  -7681.891      13   15389.78   15487.41
+     fullmod |     13,493  -8053.921  -7669.089      18   15374.18   15509.36
+-----------------------------------------------------------------------------
+Note: BIC uses N = number of observations. See [R] IC note.
+
+```
+
+## R
+
+```{r}
+# Full model with both age^3 and 7-category polviews, as LR test favors both
+fullmod <- glm(vhappy ~ degree + notrelig + as.factor(polviews) +
+  poly(age, 3, raw = TRUE) + married + parent + woman, family = binomial, data = gss)
+
+# All models in one table to compare
+ics <- AIC(basemod, age3mod, degreemod, pol7mod, fullmod)
+ics$BIC <- BIC(basemod, age3mod, degreemod, pol7mod, fullmod)$BIC
+ics
+```
+
+:::
+
+- Out of 5 models we have considered, the BIC **prefers** the *age^3^mod* most
+  - But, with **only equivocal preference** over the *basemod*
+  - But, with **clear preferences** over all others
+
+::: {.callout-note icon="false" appearance="simple"}
+Note the AIC disagrees and prefers the more complex *fullmod* which includes *age^3^* and the 7-category *polviews*.
+
+Why the divergence between BIC and AIC?
+:::
+
+## Should I enter my ordinal IV as continuous or nominal?
+
+- Recall that ordinal IVs have to be specified in a regression model as **either** continuous **or** nominal
+- Can view this as a model comparison problem: does the nominal IV **model fit better** than the continuous IV model?
+  - [LR test]{.underline} provides a test of significant improvement (or not) in model fit
+    - Note the nominal IV model cannot fit worse
+  - [IC comparison]{.underline} provides guidance as to whether the extra complexity (of the nominal IV model) is worth it
+- 7-category *political views* variable might reasonably be treated as continuous
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. fre polviews
+
+polviews -- Think of self as liberal or conservative
+-------------------------------------------------------------------------------
+                                  |      Freq.    Percent      Valid       Cum.
+----------------------------------+--------------------------------------------
+Valid   1 extremely liberal       |        567       4.20       4.20       4.20
+        2 liberal                 |       1727      12.80      12.80      17.00
+        3 slightly liberal        |       1704      12.63      12.63      29.63
+        4 moderate, middle of the |       4936      36.58      36.58      66.21
+          road                    |                                            
+        5 slightly conservative   |       1980      14.67      14.67      80.89
+        6 conservative            |       2099      15.56      15.56      96.44
+        7 extremely conservative  |        480       3.56       3.56     100.00
+        Total                     |      13493     100.00     100.00           
+-------------------------------------------------------------------------------
+
+```
+
+## R
+
+```{r}
+frq(gss, polviews)
+```
+
+:::
+
+### Comparing nominal vs continuous specification
+
+- Fit both models: one with *polviews* as nominal and one with *polviews* as continuous
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *Specify polviews ordinal IV as nominal
+. qui logit vhappy i.college i.notrelig i.polviews c.age ///
+>     i.married i.parent i.woman, or
+
+. est store nom_pol
+
+. 
+. qui margins, at(polviews=(1(1)7)) saving(pr_nom, replace)
+
+. 
+. *Specify polviews ordinal IV as continuous
+. qui logit vhappy i.college i.notrelig c.polviews c.age ///
+>     i.married i.parent i.woman, or
+
+. est store con_pol
+
+. 
+. qui margins, at(polviews=(1(1)7)) saving(pr_con, replace)
+
+. 
+. *8.6.a - polviews - Compare predictions in single graph
+. combomarginsplot pr_nom pr_con, ///
+>     legend(order(3 "Nominal" 4 "Continuous")) ///
+>     xtitle("Political views") xlabel(, alternate) ///
+>     ytitle("Pr(very happy)") ylab(.1(.1).5) ///
+>     title("[8.6.a] Probability of being very happy, by political views")
+
+  Variables that uniquely identify margins: polviews _filenumber
+
+```
+
+![](fig/cda-08_06_a-pr_polviews.png){width=80% fig-alt="[8.6.a] Predicted probability of being very happy across the seven political views categories, from the nominal and the continuous specifications. The continuous specification is a straight, gently rising line from about .24 (extremely liberal) to about .33 (extremely conservative). The nominal specification is about .30 for extremely liberal, dips to .25 for liberal and slightly liberal, rises slowly to .30 for conservative, and jumps to about .41 for extremely conservative."}
+
+## R
+
+```{r}
+#| fig-alt: "[8.6.a] Predicted probability of being very happy across the seven political views categories, from the nominal and the continuous specifications. The continuous specification is a straight, gently rising line from about .24 (extremely liberal) to about .33 (extremely conservative). The nominal specification is about .30 for extremely liberal, dips to .25 for liberal and slightly liberal, rises slowly to .30 for conservative, and jumps to about .41 for extremely conservative."
+# Specify polviews ordinal IV as nominal
+nom_pol <- glm(vhappy ~ college + notrelig + as.factor(polviews) + age + married +
+  parent + woman, family = binomial, data = gss)
+
+# Specify polviews ordinal IV as continuous
+con_pol <- glm(vhappy ~ college + notrelig + as.numeric(polviews) + age + married +
+  parent + woman, family = binomial, data = gss)
+
+# 8.6.a - polviews - Compare predictions in single graph
+polgrid <- datagrid(model = nom_pol, polviews = 1:7, grid_type = "counterfactual")
+pr_nom <- avg_predictions(nom_pol, by = "polviews", newdata = polgrid)
+pr_con <- avg_predictions(con_pol, by = "polviews", newdata = polgrid)
+pr_pol <- bind_rows(
+  Nominal = mutate(pr_nom, polviews = as.numeric(as.character(polviews))),
+  Continuous = mutate(pr_con, polviews = as.numeric(as.character(polviews))),
+  .id = "spec") |>
+  mutate(spec = factor(spec, levels = c("Nominal", "Continuous")))
+
+polview_labels <- levels(droplevels(as_factor(gss$polviews)))
+
+ggplot(pr_pol, aes(x = polviews, y = estimate, color = spec)) +
+  geom_line(position = position_dodge(width = .15)) +
+  geom_pointrange(aes(ymin = conf.low, ymax = conf.high),
+    position = position_dodge(width = .15)) +
+  scale_x_continuous(breaks = 1:7, labels = polview_labels,
+    guide = guide_axis(n.dodge = 2)) +
+  scale_y_continuous(breaks = seq(.1, .5, .1), limits = c(.1, .5)) +
+  labs(title = "[8.6.a] Probability of being very happy, by political views",
+    x = "Political views", y = "Pr(very happy)", color = NULL)
+```
+
+:::
+
+::: {.callout-note icon="false" appearance="simple"}
+Are these models nested?
+
+What is the constraint on the continuous specification compared to the nominal one?
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *Compare model fit stats
+. lrtest nom_pol con_pol
+
+Likelihood-ratio test
+Assumption: con_pol nested within nom_pol
+
+ LR chi2(5) =  27.54
+Prob > chi2 = 0.0000
+
+```
+
+## R
+
+```{r}
+# Compare model fit stats
+anova(nom_pol, con_pol, test = "LRT")
+```
+
+:::
+
+> *The model with a nominal specification of* political views *fits significantly better than the model with the continuous specification of* political views *(p \< .001)*
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. est restore nom_pol
+(results nom_pol are active now)
+
+. qui fitstat, save
+
+. est restore con_pol
+(results con_pol are active now)
+
+. fitstat, diff ic
+
+                         |     Current        Saved   Difference 
+-------------------------+--------------------------------------
+AIC                      |                                      
+                     AIC |   15407.322    15389.781       17.540 
+          (divided by N) |       1.142        1.141        0.001 
+-------------------------+--------------------------------------
+BIC                      |                                      
+         BIC(df=8/13/-5) |   15467.401    15487.410      -20.009 
+ BIC (based on deviance) | -112850.035  -112830.025      -20.009 
+    BIC' (based on LRX2) |    -649.951     -629.942      -20.009 
+
+Difference of   20.009 in BIC provides very strong support for current model.
+
+```
+
+## R
+
+```{r}
+BIC(nom_pol, con_pol)
+AIC(nom_pol, con_pol)
+```
+
+:::
+
+::: {.callout-note icon="false" appearance="simple"}
+The BIC is unequivocal in supporting the use of the continuous specification.
+
+In my opinion/experience, unless you have a specific hypothesis about contrasts between categories, using graphs and the BIC to guide how to treat ordinal IVs is best to shield you from making your model unnecessarily complicated.
+:::
+
+## Comparing ordinal outcome models
+
+- The **ordered logit/probit** model has particularly strict assumptions
+  - The **generalized ordered logit** model allows a relaxation of the assumptions for some but not all IVs
+  - The **multinomial logit** model relaxes these assumptions entirely, across all IVs
+- These models are not nested, so cannot be compared with a LR test
+  - However, they **can** be compared with ICs
+    - This best fits how I approach these models: is the added complexity worth it?
+- Recall our birth control access model (GSS)
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *GSS data management
+. use "https://tdmize.github.io/data/data/cda_gss", clear
+(cda_gss.dta |  GSS 1972-2021 CDA - Categorical Data Analysis | date created 202
+> 3)
+
+. 
+. gen religous = attend
+(665 missing values generated)
+
+. lab var religous "Religous Attendee"
+
+. recode religous 0/3 = 0 4/8 = 1
+(55,475 changes made to religous)
+
+. lab def religlab 0"Not Religous" 1"Religous"
+
+. lab val religous religlab
+
+. 
+. drop if year < 1986
+(18,586 observations deleted)
+
+. drop if missing(pillok, year1972, religous, college, age, woman, race3, faminc
+> )
+(25,267 observations deleted)
+
+. 
+. *Ordinal logit
+. qui ologit pillok c.year1972 c.age i.woman i.religous ///
+>     i.college i.race3 c.faminc
+
+. est store ord_mod
+
+. brant
+
+Brant test of parallel regression assumption
+
+              |       chi2     p>chi2      df
+ -------------+------------------------------
+          All |     100.80      0.000      16
+ -------------+------------------------------
+     year1972 |       0.77      0.681       2
+          age |      23.89      0.000       2
+      1.woman |      12.07      0.002       2
+   1.religous |      37.95      0.000       2
+    1.college |       8.64      0.013       2
+      2.race3 |      12.00      0.002       2
+      3.race3 |       1.42      0.492       2
+       faminc |       1.01      0.605       2
+
+A significant test statistic provides evidence that the parallel
+regression assumption has been violated.
+
+```
+
+## R
+
+```{r}
+# GSS data management
+pill <- read_dta("https://tdmize.github.io/data/data/cda_gss.dta") |>
+  filter(year >= 1986) |>
+  mutate(religous = case_when(attend %in% 0:3 ~ 0, attend %in% 4:8 ~ 1))
+
+# Keep model variables; drop any missing data
+pill <- pill[c("pillok", "year1972", "religous", "college", "age", "woman", "race3",
+  "faminc")]
+pill <- pill[complete.cases(pill), ] |>
+  mutate(pillok = as_factor(pillok, ordered = TRUE),
+    religous = factor(religous, labels = c("Not Religous", "Religous")),
+    black = as.numeric(race3 == 2), other = as.numeric(race3 == 3),
+    across(c(woman, college, race3), as_factor)) |>
+  droplevels()
+
+# Ordinal logit
+ord_mod <- polr(pillok ~ year1972 + age + woman + religous + college + race3 + faminc,
+  data = pill, Hess = TRUE)
+brant(ord_mod)
+```
+
+:::
+
+- The overall model violates the Brant test (*p* \< .001)
+  - 5/8 IVs violate the individual Brant tests
+- The generalized ordered logit constrains the 3 non-failing IVs to be ordinal
+- The multinomial model's predictions look similar to the ordinal model's
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *same model as generalized ordered logit
+. qui gologit2 pillok c.year1972 c.age i.woman i.religous ///
+>     i.college i.race3 c.faminc, or autofit vsquish
+
+. est store gol_mod
+
+. 
+. *same model as multinomial logit
+. qui mlogit pillok c.year1972 c.age i.woman i.religous ///
+>     i.college i.race3 c.faminc, rrr
+
+. est store nom_mod
+
+. 
+. *Compare ICs across the three specifications
+. est stats ord_mod gol_mod nom_mod
+
+Akaike's information criterion and Bayesian information criterion
+
+-----------------------------------------------------------------------------
+       Model |          N   ll(null)  ll(model)      df        AIC        BIC
+-------------+---------------------------------------------------------------
+     ord_mod |     24,993  -34042.83  -32731.23      11   65484.46   65573.85
+     gol_mod |     24,993  -34042.83  -32681.96      21   65405.93   65576.58
+     nom_mod |     24,993  -34042.83  -32675.55      27   65405.09    65624.5
+-----------------------------------------------------------------------------
+Note: BIC uses N = number of observations. See [R] IC note.
+
+```
+
+## R
+
+```{r}
+# Same model as generalized ordered logit: the 5 IVs that gologit2's autofit
+# lets vary across the outcome categories in Stata are nominal
+gol_mod <- clm(pillok ~ year1972 + other + faminc,
+  nominal = ~ age + woman + religous + college + black, data = pill)
+
+# Same model as multinomial logit
+nom_mod <- multinom(pillok ~ year1972 + age + woman + religous + college + race3 +
+  faminc, data = pill, trace = FALSE)
+
+# Compare ICs across the three specifications
+ics_pill <- AIC(ord_mod, gol_mod, nom_mod)
+ics_pill$BIC <- BIC(ord_mod, gol_mod, nom_mod)$BIC
+ics_pill
+```
+
+:::
+
+> *The BIC provides weak to positive support for the ordinal model over the generalized ordered model; it provides very strong support for either ordinal model over the multinomial model.*
+>
+> *The AIC shows roughly equal preference for the generalized ordered model and the multinomial model; it provides very strong evidence for either model over the ordinal model.*
+
+::: {.callout-note icon="false" appearance="simple"}
+Why do you think the AIC is so similar for the generalized ordered model and the multinomial model?
+:::
+
+## BIC example for model selection
+
+- Imagine a ***completely hypothetical*** example where reviewers want you to fit a bunch of exploratory (read: atheoretical) models that are unrelated to the focus of your paper
+  - The BIC can be useful here to determine if the complexity that you think is not warranted from a theoretical standpoint is also not warranted from a statistical standpoint
+
+> *"To select the best fitting...model, multiple other model specifications were estimated and the Bayesian information criterion (BIC) was considered as a measure of model fit. In exploratory models, evidence suggests a preference for the base model to models: (1) with curvilinear terms for the social role counts, (2) an interaction term between obligatory and voluntary roles, (3) interaction terms between social roles and gender, and (4) interaction terms between social roles and race (specifically, the BIC provides very strong evidence (\>10 points) for all four choices; see Raftery, 1995)."* [(Mize 2017)](http://dx.doi.org/10.1016/j.socscimed.2017.02.017)

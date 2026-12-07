@@ -1,0 +1,621 @@
+---
+title: "8.1 Internal Measures of Model Fit"
+---
+
+- Internal fit considers how well individual observations fit with the overall model
+- This involves three related concepts
+  - **Residual:** distance between model predictions and the observed values
+  - **Outlier:** observation that is far from predicted value
+  - **Influential observation:** observation that strongly affects estimated parameters
+
+*These concepts are shown in the two figures below*
+
+## Outliers vs influential observations
+
+:::: {.columns}
+::: {.column width="50%"}
+**Panel A**: Outlier that is not an influential observation
+
+![](images/outlier-low-influence.png){fig-alt="Panel A, titled Large residual with low influence: a scatterplot of y against x with a downward-sloping regression line through the points and one outlier far above the line in the middle of x. The regression line with the outlier included still follows the other points."}
+:::
+::: {.column width="50%"}
+**Panel B**: Influential observation that is not an outlier
+
+![](images/influence-not-outlier.png){fig-alt="Panel B, titled Small residual with high influence: points clustered at small x values and one influential point far to the right. The regression line changes from steeply falling with the point dropped to gently rising with the point included."}
+:::
+::::
+
+## Residuals for binary outcomes
+
+- Ever wondered what the variance and SD for a binary variable represents?\*
+  - The variance is a function of the observed mean (proportion of 1s = *p*)
+
+$$Var\left( y_{binary} \right) = p(1 - p)$$
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_pew", clear
+(cda_pew.dta | Pew Politics Survey Oct 2016 CDA - Categorical Data Analysis| 201
+> 7)
+
+. 
+. tabstat parent, stat(mean sd var) format(%4.3f)
+
+    Variable |      Mean        SD  Variance
+-------------+------------------------------
+      parent |     0.303     0.460     0.211
+--------------------------------------------
+
+. 
+. *Show calculation of variance
+. di %4.3f .303 * (1 - .303)
+0.211
+
+```
+
+## R
+
+```{r}
+library(haven)           # import Stata data and labels
+library(dplyr)           # data manipulation
+library(ggplot2)         # graphs
+library(modelsummary)    # regression tables
+library(marginaleffects) # predictions and marginal effects
+library(catregs)         # residuals and influence statistics
+library(cleanplots)      # graph scheme
+cleanplots_defaults()
+
+pew <- read_dta("https://tdmize.github.io/data/data/cda_pew.dta")
+
+pew |>
+  summarise(mean = mean(parent, na.rm = TRUE), sd = sd(parent, na.rm = TRUE),
+    variance = var(parent, na.rm = TRUE))
+
+# Show calculation of variance
+.303 * (1 - .303)
+```
+
+:::
+
+**Note:** The variance and SD are not usually interpreted for binary variables as they are 100% a product of the mean. This is why [**desctable**](/software/desctable/index.qmd) doesn't report SDs for binary variables; why [**mecompare**](/software/mecompare/index.qmd) doesn't report +SD MEs for binary IVs; etc.
+
+### Aside: statistical power for binary DVs
+
+- Even though we don't usually present or interpret the variance of a binary variable, it still plays a factor in significance testing
+- An interesting implication of the variance being 100% a product of the mean is that rare and common outcomes have lower variances than closer to 50/50 outcomes
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. di .10 * (1 - .10)
+.09
+
+. di .25 * (1 - .25)
+.1875
+
+. di .50 * (1 - .50)
+.25
+
+. di .75 * (1 - .75)
+.1875
+
+. di .90 * (1 - .90)
+.09
+
+```
+
+## R
+
+```{r}
+p <- c(.10, .25, .50, .75, .90)
+p * (1 - p)
+```
+
+:::
+
+- E.g. All else equal, we will have more statistical power to find a 0.10 difference significant for a rare or common outcome than for an outcome closer to 50/50 (i.e. even if ME is identical in size, SEs will be smaller for rare/common outcome).
+  - See [these notes for details on power analysis](https://drive.google.com/open?id=12hPFYtjNENdQrzUevt9dC9WaL0Sx6Kdg)
+
+### Calculating residuals for binary outcomes
+
+- Recall:
+
+$${residual}_{i} = {observed}_{i} - {predicted}_{i}$$
+
+- For a binary outcome model, the prediction is in the metric of probabilities ($\pi$):
+
+$$\pi_{i} = \Pr\left( y_{i} = 1 \mid \mathbf{x}_{i} \right)$$
+
+- As in linear regression, we still interpret residuals as the difference between what our model predicts for a single observation and what was observed for that observation
+  - However, for a binary outcome model we have no clear or easily interpretable metric to interpret the size of the residuals as the predictions are in a different metric (probabilities) than the observed data (0s and 1s)
+    - We often standardize the residuals to overcome this and give them a more useful interpretation
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *Recode data for example
+. clonevar trump = presvote2
+(753 missing values generated)
+
+. lab var trump "Voting for Trump"
+
+. 
+. gen religB = relattend
+(35 missing values generated)
+
+. lab var religB "Attends Relig Services"
+
+. recode religB 1/3 = 0 4/6 = 1
+(2,548 changes made to religB)
+
+. lab def relblab 0"Not Religious" 1"Religious"
+
+. lab val religB relblab
+
+. 
+. drop if missing(trump, woman, age, educ, race, polparty3, ///
+>     religB, income, region)
+(979 observations deleted)
+
+. 
+. *Base model
+. logit trump i.woman c.age ib4.educ i.race i.polparty3 ///
+>     i.religB c.income ib3.region, or
+
+Iteration 0:  Log likelihood = -1100.0474  
+Iteration 1:  Log likelihood = -498.51013  
+Iteration 2:  Log likelihood = -480.61257  
+Iteration 3:  Log likelihood = -477.44122  
+Iteration 4:  Log likelihood = -477.43563  
+Iteration 5:  Log likelihood = -477.43563  
+
+Logistic regression                                    Number of obs =   1,604
+                                                       LR chi2(16)   = 1245.22
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -477.43563                            Pseudo R2     =  0.5660
+
+-------------------------------------------------------------------------------
+        trump | Odds ratio   Std. err.      z    P>|z|     [95% conf. interval]
+--------------+----------------------------------------------------------------
+        woman |
+       Woman  |      0.593      0.103   -3.014   0.003        0.422       0.833
+          age |      1.014      0.005    2.662   0.008        1.004       1.024
+              |
+         educ |
+Less than HS  |      0.676      0.436   -0.608   0.543        0.191       2.393
+   HS Degree  |      2.914      0.745    4.183   0.000        1.765       4.811
+Some College  |      1.330      0.291    1.301   0.193        0.866       2.044
+Graduate D..  |      0.606      0.145   -2.085   0.037        0.379       0.970
+              |
+         race |
+       Black  |      0.038      0.022   -5.638   0.000        0.012       0.118
+    Hispanic  |      0.342      0.113   -3.257   0.001        0.180       0.652
+  Other Race  |      0.519      0.178   -1.908   0.056        0.264       1.018
+              |
+    polparty3 |
+ Independent  |      0.110      0.023  -10.711   0.000        0.073       0.165
+    Democrat  |      0.004      0.001  -19.238   0.000        0.002       0.006
+              |
+       religB |
+   Religious  |      2.322      0.401    4.880   0.000        1.656       3.257
+       income |      0.998      0.002   -0.962   0.336        0.995       1.002
+              |
+       region |
+   Northeast  |      0.762      0.183   -1.128   0.259        0.476       1.221
+     Midwest  |      0.805      0.177   -0.985   0.325        0.523       1.239
+        West  |      0.643      0.145   -1.957   0.050        0.413       1.001
+              |
+        _cons |      6.001      2.495    4.310   0.000        2.657      13.557
+-------------------------------------------------------------------------------
+Note: _cons estimates baseline odds.
+
+. est store trumpmod
+
+. 
+. *calculate predicted probabilities
+. predict prtrump
+(option pr assumed; Pr(trump))
+
+. lab var prtrump "Pred Prob Supporting Trump"
+
+```
+
+## R
+
+```{r}
+# Recode data for example; keep model variables and drop any missing data
+pew <- pew |>
+  mutate(trump = presvote2,
+    religB = case_when(relattend %in% 1:3 ~ 0, relattend %in% 4:6 ~ 1))
+pew <- pew[c("trump", "woman", "age", "educ", "race", "polparty3", "religB",
+  "income", "region")]
+pew <- pew[complete.cases(pew), ] |>
+  mutate(religB = factor(religB, labels = c("Not Religious", "Religious")),
+    across(c(woman, educ, race, polparty3, region), as_factor),
+    educ = relevel(educ, ref = "Bachelors Degree"),
+    region = relevel(region, ref = "South"))
+
+# Base model
+trumpmod <- glm(trump ~ woman + age + educ + race + polparty3 + religB + income + region,
+  family = binomial, data = pew)
+modelsummary(trumpmod, exponentiate = TRUE, stars = c("*" = .05, "**" = .01, "***" = .001))
+
+# Calculate predicted probabilities
+pew$prtrump <- predict(trumpmod, type = "response")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *8.1.a - Illustrate the issue of prediction and residuals in diff metric
+. qui margins, at(age=(18(4)90))
+
+. marginsplot, recastci(rline) ciopt(lcol(*.5) lpat(dash)) ///
+>     title("[8.1.a] Pr(Trump) across ages; predictions and observed in differen
+> t metrics", size(*1.1)) ///
+>     addplot(scatter trump age, jitter(6) msize(*.5) xlab(20(10)90) ///
+>     legend(order(2 "Predictions" 3 "Observed")) )
+
+Variables that uniquely identify margins: age
+
+```
+
+![](fig/cda-08_01_a-pr_vs_observed.png){width=80% fig-alt="[8.1.a] Predicted probability of voting for Trump across ages 18 to 90, with dashed confidence limits: a nearly flat line that rises slowly from about .4 to about .5. The observed outcomes are jittered points in two bands, at 0 (Clinton) and at 1 (Trump), so the predictions and the observed values are in different metrics."}
+
+## R
+
+```{r}
+#| fig-alt: "[8.1.a] Predicted probability of voting for Trump across ages 18 to 90, with dashed confidence limits: a nearly flat line that rises slowly from about .4 to about .5. The observed outcomes are jittered points in two bands, at 0 (Clinton) and at 1 (Trump), so the predictions and the observed values are in different metrics."
+# 8.1.a - Illustrate the issue of prediction and residuals in diff metric
+pr_age <- avg_predictions(trumpmod, by = "age",
+  newdata = datagrid(age = seq(18, 90, 4), grid_type = "counterfactual"))
+
+ggplot() +
+  geom_jitter(data = pew, aes(x = age, y = trump, color = "Observed"),
+    width = .5, height = .03, size = .5) +
+  geom_line(data = pr_age, aes(x = age, y = estimate, color = "Predictions")) +
+  geom_line(data = pr_age, aes(x = age, y = conf.low, color = "Predictions"),
+    linetype = "dashed") +
+  geom_line(data = pr_age, aes(x = age, y = conf.high, color = "Predictions"),
+    linetype = "dashed") +
+  scale_color_manual(values = c(Predictions = "#D50000", Observed = "gray50"),
+    breaks = c("Predictions", "Observed")) +
+  scale_x_continuous(breaks = seq(20, 90, 10)) +
+  labs(title = "[8.1.a] Pr(Trump) across ages; predictions and observed in different metrics",
+    x = "Age of R", y = "Pr(trump)", color = NULL)
+```
+
+:::
+
+### Standardized residuals for binary outcomes
+
+- **Residuals** for a binary outcome model are
+
+$$y_{i} - \pi_{i}$$
+
+- And the variance of the residuals is
+
+$$Var\left( y_{i} - \pi_{i} \mid \mathbf{x}_{i} \right) = \pi_{i}\left( 1 - \pi_{i} \right)$$
+
+- Because predictions and observed values are in different metrics, useful to standardize. **Pearson residuals** convert residuals into standard deviation units by dividing by the standard deviation of the residuals
+
+$$r_{i} = \frac{y_{i} - {\widehat{\pi}}_{i}}{\sqrt{{\widehat{\pi}}_{i}\left( 1 - {\widehat{\pi}}_{i} \right)}}$$
+
+  - As these are standardized, we know that any residual above ≈ \|3\| is large/worth looking into
+
+### Calculating standardized residuals/influence in Stata and R
+
+- In Stata, use **[predict](https://www.stata.com/manuals/rlogitpostestimation.pdf)** and option **residuals** (Pearson) or **rstandard** (standardized Pearson residual): `predict res_std, rstandard`
+- In R, use the [**diagn**](https://cran.r-project.org/web/packages/catregs/vignettes/daign.html) function from the **catregs** package: `diagn(trumpmod)`
+  - Calculates Pearson and Standardized Pearson residuals
+
+*Below are the standardized residuals for the logit model for Trump vs Clinton in 2016*
+
+::: {.callout-note icon="false" appearance="simple"}
+Similarly, for influence statistics (discussed below):
+
+- In Stata, use **[predict](https://www.stata.com/manuals/rlogitpostestimation.pdf)** and option **dbeta**: `predict influence, dbeta`
+- In R, use the [**diagn**](https://cran.r-project.org/web/packages/catregs/vignettes/daign.html) function from the **catregs** package: `diagn(trumpmod)`
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *8.1.c - Examine standardized residuals and outliers
+. gen ID = _n
+
+. lab var ID "Observation Number"
+
+. *Standardized residuals
+. predict residstd, rs
+
+. lab var residstd "Standardized Residuals"
+
+. *Plot residuals
+. scatter residstd ID, ///
+>     ylab(-10(2)10) msym(none) mlab(ID) mlabcol(gs4) ///
+>     title("[8.1.c] Standardized Residuals from Logit Model: Pr(Trump vs. Clint
+> on)")
+
+```
+
+![](fig/cda-08_01_c-resid_std.png){width=80% fig-alt="[8.1.c] Index plot of standardized residuals against observation number (1 to 1,604), each case shown by its observation number. Most residuals sit between -2 and 2. A handful are large: observation 41 is near 8, and observation 871 is near -9."}
+
+## R
+
+```{r}
+#| fig-alt: "[8.1.c] Index plot of standardized residuals against observation number (1 to 1,604), each case shown by its observation number. Most residuals sit between -2 and 2. A handful are large: observation 41 is near 8, and observation 871 is near -9."
+# 8.1.c - Examine standardized residuals and outliers
+diags <- diagn(trumpmod)
+
+# Plot residuals
+ggplot(diags, aes(x = obs, y = stdpres)) +
+  geom_text(aes(label = obs), size = 2, color = "gray30") +
+  scale_y_continuous(breaks = seq(-10, 10, 2), limits = c(-10, 10)) +
+  labs(title = "[8.1.c] Standardized Residuals from Logit Model: Pr(Trump vs. Clinton)",
+    x = "Observation Number", y = "Standardized Residuals")
+```
+
+:::
+
+**NOTE:** Index plots show residuals against the observation/case/ID number; quick way to visually summarize the model and to identify potentially problematic cases. Remember these are standardized. Anything over ≈ \|3\| is "large"
+
+### Examine cases with very large standardized residuals
+
+*What is going on with cases 41 and 871?*
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *Examine cases with large residuals
+. list prtrump trump woman age educ race polparty3 ///
+>     religB income region if ID == 41
+
+      +------------------------------------------------------------------+
+  41. |  prtrump | trump | woman | age |         educ |  race | polpar~3 |
+      | .0149136 | Trump | Woman |  42 | Less than HS | White | Democrat |
+      |------------------------------------------------------------------|
+      |             religB      |        income      |      region       |
+      |      Not Religious      |      22.41913      |       South       |
+      +------------------------------------------------------------------+
+
+. list prtrump trump woman age educ race polparty3 ///
+>     religB income region if ID == 871
+
+      +-------------------------------------------------------------------+
+ 871. |  prtrump |   trump | woman | age |      educ |  race |  polparty3 |
+      | .9886217 | Clinton |   Man |  78 | HS Degree | White | Republican |
+      |-------------------------------------------------------------------|
+      |         religB       |       income       |          region       |
+      |      Religious       |      28.7128       |       Northeast       |
+      +-------------------------------------------------------------------+
+
+```
+
+## R
+
+```{r}
+# Examine cases with large residuals
+pew |>
+  slice(41, 871) |>
+  select(prtrump, trump, woman, age, educ, race, polparty3, religB, income, region) |>
+  as_factor() |>
+  as.data.frame()
+```
+
+:::
+
+## Influential observations
+
+- Large residuals indicate that a case does **not fit well** with the model predictions
+- **Influence** reflects the **impact** an observation has **on the** $\widehat{\boldsymbol{\beta}}\text{s}$
+  - Large residuals in middle of a distribution do not tend to have a large influence
+  - Extreme observations can influence estimates without being outliers
+- To determine influential or "high-leverage" observations, compute change in $\widehat{\boldsymbol{\beta}}$ when dropping each observation
+  - Computing influence requires estimating *N* logit models. [Pregibon's (1981)](https://projecteuclid.org/journals/annals-of-statistics/volume-9/issue-4/Logistic-Regression-Diagnostics/10.1214/aos/1176345513.pdf) Delta-Beta approximation uses a single estimate of the model
+
+$$\Delta{\widehat{\beta}}_{i} = \frac{r_{i}^{2}\, h_{i}}{\left( 1 - h_{i} \right)^{2}} = \underbrace{\frac{r_{i}^{2}}{1 - h_{i}}}_{\text{surprise}} \times \underbrace{\frac{h_{i}}{1 - h_{i}}}_{\text{pull}}$$
+
+$$h_{i} = {\widehat{\pi}}_{i}\left( 1 - {\widehat{\pi}}_{i} \right)\,\mathbf{x}_{i}\widehat{Var}\left( \widehat{\boldsymbol{\beta}} \right)\mathbf{x}_{i}'$$
+
+- Similar to [Cook's distance](https://en.wikipedia.org/wiki/Cook%27s_distance) from linear regression
+  - There is no critical value for significantly influential observations
+    - I.e., It is a diagnostic/exploratory tool; not a significance test
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *8.1.d - Influence / Leverage
+. est restore trumpmod
+(results trumpmod are active now)
+
+. predict influence, dbeta
+
+. lab var influence "Delta-Beta Influence Stat"
+
+. 
+. scatter influence ID, ///
+>     msym(none) mlab(ID) mlabcol(gs4) ///
+>     xlab(0 "0" 500 "500" 1000 "1000" 1500 "1500" 1700 " ") ///
+>     title("[8.1.d] Delta-Beta Influence Statistics from Logit Model: Pr(Trump 
+> vs. Clinton)")
+
+```
+
+![](fig/cda-08_01_d-DB_influence.png){width=80% fig-alt="[8.1.d] Index plot of delta-beta influence statistics against observation number, each case shown by its observation number. Nearly all cases are close to 0. A few stand out: observation 677 has the largest influence (about .74), followed by 1415 (about .46)."}
+
+## R
+
+```{r}
+#| fig-alt: "[8.1.d] Index plot of delta-beta influence statistics against observation number, each case shown by its observation number. Nearly all cases are close to 0. A few stand out: observation 677 has the largest influence, followed by 1415."
+# 8.1.d - Influence / Leverage
+ggplot(diags, aes(x = obs, y = deltabeta)) +
+  geom_text(aes(label = obs), size = 2, color = "gray30") +
+  scale_x_continuous(breaks = seq(0, 1500, 500)) +
+  labs(title = "[8.1.d] Delta-Beta Influence Statistics from Logit Model: Pr(Trump vs. Clinton)",
+    x = "Observation Number", y = "Delta-Beta Influence Stat")
+```
+
+::: {.callout-note icon="false" appearance="simple"}
+The delta-beta statistics from **diagn** are on a different scale than Stata's **dbeta**: they are Stata's values divided by the number of model parameters (17 here). E.g., for observation 677, 0.043 in R vs 0.737 in Stata. The pattern across observations, and which observations are most influential, are the same.
+:::
+
+:::
+
+### Examining cases with high influence
+
+*What do observations 677 and 1415 look like?*
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *Examine cases with large influence
+. list influence prtrump trump woman age educ race polparty3 ///
+>     religB income region if ID == 677
+
+      +------------------------------------------------------------------+
+ 677. | influe~e |  prtrump | trump | woman | age |         educ |  race |
+      |  .737012 | .0409637 | Trump |   Man |  18 | Less than HS | Black |
+      |------------------------------------------------------------------|
+      |     polparty3    |      religB    |     income    |    region    |
+      |   Independent    |   Religious    |   99.95538    |     South    |
+      +------------------------------------------------------------------+
+
+. list influence prtrump trump woman age educ race polparty3 ///
+>     religB income region if ID == 1415
+
+      +------------------------------------------------------------------+
+1415. | influe~e |  prtrump | trump | woman | age |         educ |  race |
+      | .4580016 | .0213048 | Trump |   Man |  49 | Less than HS | White |
+      |------------------------------------------------------------------|
+      |   polpar~3   |          religB   |     income   |      region    |
+      |   Democrat   |   Not Religious   |   13.13448   |   Northeast    |
+      +------------------------------------------------------------------+
+
+```
+
+## R
+
+```{r}
+# Examine cases with large influence
+pew$influence <- diags$deltabeta
+
+pew |>
+  slice(677, 1415) |>
+  select(influence, prtrump, trump, woman, age, educ, race, polparty3, religB,
+    income, region) |>
+  as_factor() |>
+  as.data.frame()
+```
+
+:::
+
+![](images/nyt-cohn-2016-header.png){width=50% fig-alt="Headline from The Upshot, The 2016 Race: How One 19-Year-Old Illinois Man Is Distorting National Polling Averages."}
+
+![](images/nyt-cohn-2016-graph.png){width=80% fig-alt="Line chart of the USC/LA Times poll's Clinton-Trump margin from August to October 2016, with the margin moving up and down around zero."}
+
+### Example highly influential case
+
+> *There is a 19-year-old black man in Illinois who has no idea of the role he is playing in this election.*
+>
+> *He is sure he is going to vote for Donald J. Trump.*
+>
+> *...Alone, he has been enough to put Mr. Trump in double digits of support among black voters. He can improve Mr. Trump's margin by 1 point in the survey, even though he is one of around 3,000 panelists.*
+>
+> *...the difference is attributable to the small demographic categories that lead the 19-year-old black Trump voter in Illinois to get huge weights.*
+
+Quotes from [Cohn 2016](https://www.nytimes.com/2016/10/13/upshot/how-one-19-year-old-illinois-man-is-distorting-national-polling-averages.html)\*
+
+\*Survey weights are also a big part of the story here. Read the full details in [Cohn 2016](https://www.nytimes.com/2016/10/13/upshot/how-one-19-year-old-illinois-man-is-distorting-national-polling-averages.html)
+
+### Combining information on residuals & influence
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. *8.1.e - Combine resid and influence info by sizing markers by influence
+. twoway scatter residstd ID [w=influence], mcol(gs8) || ///
+>     scatter residstd ID if abs(residstd) > 4, ///
+>     mlabel(ID) mlabpos(0) mlabsize(vsmall) mcol(none) ///
+>     mlabcol(red*1.2) legend(off) scale(1.05) ///
+>     ylab(-10(2)10) subtitle("Size of Circle Corresponds to Influence") ///
+>     xlab(-10 " " 0 "0" 500 "500" 1000 "1000" 1500 "1500" 1700 " ", notick) ///
+>     title("[8.1.e] Residuals and Influence from Logit Model: Pr(Trump vs. Clin
+> ton)") ///
+>     note("Observation number included for standardized residuals > |4|", span)
+(analytic weights assumed)
+(analytic weights assumed)
+(analytic weights assumed)
+
+```
+
+![](fig/cda-08_01_e-resid_influence.png){width=80% fig-alt="[8.1.e] Standardized residuals against observation number, with each circle sized by its influence. Most circles are small and sit between -2 and 2. Cases with residuals beyond 4 are labeled with their observation numbers; some of the largest residuals have small circles, and the biggest circles are not always the largest residuals."}
+
+## R
+
+```{r}
+#| fig-alt: "[8.1.e] Standardized residuals against observation number, with each circle sized by its influence. Most circles are small and sit between -2 and 2. Cases with residuals beyond 4 are labeled with their observation numbers; some of the largest residuals have small circles, and the biggest circles are not always the largest residuals."
+# 8.1.e - Combine resid and influence info by sizing markers by influence
+ggplot(diags, aes(x = obs, y = stdpres)) +
+  geom_point(aes(size = deltabeta), shape = 1, color = "gray50") +
+  geom_text(data = filter(diags, abs(stdpres) > 4), aes(label = obs),
+    size = 2, color = "red") +
+  scale_size_area(max_size = 12) +
+  scale_y_continuous(breaks = seq(-10, 10, 2), limits = c(-10, 10)) +
+  labs(title = "[8.1.e] Residuals and Influence from Logit Model: Pr(Trump vs. Clinton)",
+    subtitle = "Size of Circle Corresponds to Influence",
+    caption = "Observation number included for standardized residuals > |4|",
+    x = "Observation Number", y = "Standardized Residuals") +
+  theme(legend.position = "none")
+```
+
+:::
+
+## Final thoughts on outliers, residuals, & influence
+
+- Observations with large residuals are not necessarily influential observations
+  - From our example above, the correlation between an observation's standardized residual and its influence statistic is only 0.11
+
+::: {.panel-tabset group="language"}
+## Stata
+
+```{.stata-run}
+. corr residstd influence
+(obs=1,604)
+
+             | residstd influe~e
+-------------+------------------
+    residstd |   1.0000
+   influence |   0.1078   1.0000
+
+
+```
+
+## R
+
+```{r}
+cor(diags$stdpres, diags$deltabeta)
+```
+
+:::
+
+- Diagnostics can be useful for finding errors in the data
+- Outliers, residuals, and influential cases **could** suggest how the model should be modified
+  - Functional form of a variable may be misspecified
+  - Other important measures may be missing from the model
+  - Etc.
+- No statistical diagnostic can replace your own understanding of the data and the model
+  - Do not confuse cases with large residuals or influence statistics with mistakes in the data/model
+    - E.g., Is our model bad because it predicted that an older working class Republican man would vote for Trump---even though he said he planned to vote for Clinton?
