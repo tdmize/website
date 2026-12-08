@@ -1,0 +1,98 @@
+---
+title: "2.2 Kernel Density Plots"
+---
+
+- Kernel density plots provide smoothed lines showing the distribution of a variable
+  - Think of these as a smoothed histogram
+  - Rather than the height of individual bins at different values showing frequency/percent, the height of the smooth line illustrates density of the data at that value
+    - NOTE: density ≈ proportion of observations at that value
+
+![](images/kernel-density-example.png){width=70% fig-alt="A shaded kernel density curve with two peaks drawn over a row of dots marking the individual measurements along the x-axis."}
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/gss", clear
+(gss.dta | GSS 1972 - 2016 Data | DMV Workshop)
+
+. 
+. *2.2.c
+. *Overlay a kernel density plot on a histogram to illustrate what it does.
+. *NOTE: Just pedagogical, not a graph you would usually make
+. twoway ///
+>     hist wages, fcol(none) || ///
+>     kdensity wages, col(red) || ///
+>     , xlab(0(10)70) legend(order(1 "Histogram" 2 "Kernel Density")) ///
+>     ytitle("Density") xtitle("Hourly Wages ($)") ///
+>     title("[2.2.c] Distribution of Hourly Wages") ///
+>     subtitle("Comparison of histogram and kernel density plot")
+
+```
+
+![](fig/dvs-2_2_c-kdensity_vs_hist.png){width=80% fig-alt="Histogram of hourly wages with a red kernel density line over it; the smooth line follows the tops of the bars, peaking near 10 dollars and declining to the right."}
+
+## The kdensity command
+
+- In Stata: [**kdensity**](https://www.stata.com/manuals13/rkdensity.pdf) ***varname***
+  - Where *varname* is a continuous variable to be plotted
+- Kernel density plots have the advantage of being easier to read than histograms when overlaying groups because there is only one line per group (rather than a new set of bins)
+  - Kernel density plots can be effective with many groups; overlaid histograms get messy with more than two groups
+
+```{.stata-run}
+. *2.2.a
+. *Kernel density plot
+. twoway kdensity wages if college==1 || ///
+>        kdensity wages if college==0 || , ///
+>        legend(order(1 "College Degree" 2 "No College")) ///
+>        xtitle("Hourly Wages") xlab(0(10)70) ///
+>        title("[2.2.a] Kernel-Density Plots of Hourly Wages Based on Educationa
+> l Attainment") ///
+>        subtitle("Densities are group specific")
+
+```
+
+![](fig/dvs-2_2_a-kdensity.png){width=80% fig-alt="Kernel density lines of hourly wages for college graduates and those without college. The no-college line has a tall peak near 10 dollars; the college line peaks lower, near 15 dollars, and spreads further to the right."}
+
+```{.stata-run}
+. *2.2.b
+. *Kernel density plot with 5-level grouping var
+. twoway kdensity wages if degree==0 || ///
+>        kdensity wages if degree==1 || ///
+>        kdensity wages if degree==2 || ///
+>        kdensity wages if degree==3 || ///
+>        kdensity wages if degree==4 ||, ///
+>        legend(order(1 "< High School" 2 "HS Degree" 3 "Some College" ///
+>            4 "College Degree" 5 "Grad Degree")) ///
+>        xtitle("Hourly Wages") xlab(0(10)70) ///
+>        title("[2.2.b] Kernel-Density Plots of Hourly Wages Based on Educationa
+> l Attainment") ///
+>        subtitle("Densities are group specific")
+
+```
+
+![](fig/dvs-2_2_b-kdensity_5-groups.png){width=80% fig-alt="Kernel density lines of hourly wages for five education groups. Each higher degree has a lower, flatter peak at a higher wage: less than high school peaks sharply near 7 dollars, graduate degree peaks near 20 dollars with a long right tail."}
+
+## Example Stata code: overlaid kernel density plots
+
+- As with the histogram example, we are overlaying separate plots with the \|\| separator at the end of each chunk of code (see the code for [2.2.a] and [2.2.b] above)
+  - A legend( ) is helpful to distinguish between groups
+  - The option lcolor( ) can be specified if you want to change the default line colors or lpattern( ) to change the line pattern (e.g., to dash)
+
+## Published example
+
+![](images/renzulli-2023-kdensity.png){width=60% fig-alt="Four-panel figure of kernel density plots of college-going rates for traditional (solid red) and charter (dashed blue) schools in 1999, 2003, 2007, and 2011."}
+
+::: {.callout-note appearance="simple" icon="false"}
+From [Renzulli, Boylan, and Paino 2023](https://doi.org/10.1016/j.ssresearch.2022.102838)
+
+Note, to make multi-panel graphs like this use [**graph combine**](https://www.stata.com/manuals13/g-2graphcombine.pdf)
+:::
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/mcap-teaching-icon.png){fig-alt="Icon of an instructor in an MCAP cap pointing at a screen of overlapping density curves in front of three seated students."}
+:::
+::: {.column width="50%"}
+![](images/mcap-logo.png){fig-alt="The Methodology Center at Purdue University logo, which includes the teaching icon of overlapping density curves."}
+:::
+::::
+
+[Read about The Methodology Center logo](https://www.purdue.edu/research/mcap/about/About%20Our%20Logo.php)

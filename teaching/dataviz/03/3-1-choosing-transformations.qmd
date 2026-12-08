@@ -1,0 +1,94 @@
+---
+title: "3.1 Choosing the Right Transformation"
+---
+
+- There are an almost unlimited number of ways you can transform your variables to alter their distribution
+  - Why transform? Sometimes, you want a distribution approximating a normal distribution
+  - A non-normal DV is a common rationale for transformation
+    - However, note that this is not necessary
+      - Linear regression/ANOVA does not require normally distributed DVs ([Lumley et al. 2002](https://doi.org/10.1146/annurev.publhealth.23.100901.140546))
+    - But, a transformation can sometimes be helpful when the mean does not summarize the distribution well
+  - Non-normal DVs are more likely to lead to non-normal errors, which violate linear model assumptions (though robust SEs can help)
+- Non-normal IVs are not necessarily problematic---though outliers can influence effects
+  - Adding confidence intervals to prediction plots will reflect places in data with few cases
+
+## The ladder of powers
+
+- The Stata command **gladder** is helpful to quickly visualize what various transformations would look like (part of the [**ladder**](https://www.stata.com/manuals/rladder.pdf) package)
+- **gladder** is based on [Tukey's (1977) ladder of powers](http://onlinestatbook.com/2/transformations/tukey.html) which provides an empirical way to determine whether a transformation will normalize the distribution of a continuous variable
+
+| Power (p) | Transformation | Name |
+|---|---|---|
+| 2 | Y^2^ | Square |
+| **1** | **Y (No transformation)** | **Original Data** |
+| ½ | √Y | Square root |
+| "0" | log Y or log~10~(Y) | Logarithm |
+| -½ | -1 / √Y | Reciprocal Root |
+| -1 | -1 / Y | Reciprocal |
+| -2 | -1 / Y^2^ | Reciprocal Square |
+
+- There are statistical tests to determine whether a transformation normalizes a distribution or not---**ladder** implements these
+  - In my experience, with large datasets the statistical tests for this become all but meaningless (i.e., have the power to detect even trivial deviations from normality)---I prefer looking at it visually
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_ah4", clear
+(cda_ah4.dta | Add Health Wave 4 - | )
+
+. 
+. *3.1.a
+. kdensity height, ///
+>     title("[3.1.a] Distribution of height of young adults (mean age = 28)")
+
+```
+
+![](fig/dvs-3_1_a-kdensity_height.png){width=80% fig-alt="Kernel density plot of height in inches for young adults: a roughly bell-shaped curve centered in the high 60s."}
+
+```{.stata-run}
+. *3.1.b - examine possible transformations
+. gladder height, ///
+>     title("[3.1.b] Distributions of Possible Transformations of Height")
+
+```
+
+![](fig/dvs-3_1_b-gladder_height.png){width=80% fig-alt="Grid of nine histograms of height under the ladder of powers transformations (cubic, square, identity, square root, log, 1/square root, inverse, 1/square, 1/cubic), each with a normal curve overlaid; most look close to normal."}
+
+## Deciding on the right transformation
+
+- The "identity" transformation shown above is no transformation at all---that is the untransformed distribution
+- Several of the distributions above look fairly normal to my eye
+  - However, the statistical tests summarized by the **ladder** command below suggest none are normal (a significant test indicates a deviation from normality)
+  - Given the relatively large sample size (*N* = 5,114) this is not surprising
+
+```{.stata-run}
+. *Test whether any of the distributions normalize it
+. ladder height
+
+Transformation         Formula              chi2(2)  Prob > chi2
+----------------------------------------------------------------
+Cubic                  height^3              121.11        0.000
+Square                 height^2               89.75        0.000
+Identity               height                 55.04        0.000
+Square root            sqrt(height)           34.83        0.000
+Log                    log(height)            18.96        0.000
+1/(Square root)        1/sqrt(height)         17.57        0.000
+Inverse                1/height               41.95        0.000
+1/Square               1/(height^2)          199.40        0.000
+1/Cubic                1/(height^3)          527.89        0.000
+
+```
+
+## Quantile-normal plots
+
+- Quantile-normal plots visually show where a distribution deviates from the normal distribution
+- Coherence with the normal distribution indicated by the quantiles of the variable lining up on the 45-degree angle of the graph (plotted as a line in Stata)
+- **qladder** makes quantile-normal plots for all possible transformations of a variable
+
+```{.stata-run}
+. *3.1.c - quantile-normal plot
+. qladder height, ///
+>     title("[3.1.c] Quantile-Normal Plots for Possible Transformations of Heigh
+> t")
+
+```
+
+![](fig/dvs-3_1_c-qladder_height.png){width=80% fig-alt="Grid of nine quantile-normal plots of height, one for each transformation; the points follow the 45-degree line closely in every panel except at the extreme tails."}

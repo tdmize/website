@@ -1,0 +1,124 @@
+---
+title: "2.3 Box (and Whisker) Plots"
+---
+
+- Box plots are useful for comparing distributions across variables or across groups
+  - Standardized rules make comparing distributions easy
+
+![](images/box-plot-example.jpeg){width=60% fig-alt="Horizontal box plots of test scores for groups A to D, each with a colored box, a median line, and whiskers; group A has two outlier points on the left."}
+
+## Box and whisker plot rules
+
+:::: {.columns}
+::: {.column width="65%"}
+- Rules:
+  - Line break in middle of box = median
+  - Box boundaries = interquartile range (IQR)
+    - IQR: 75^th^ percentile -- 25^th^ percentile
+  - Whiskers = range of data without outliers\*
+    - I.e., Where the vast majority of the data falls
+  - Dots = outliers
+    - NOTE: Following [Tukey (1977)](https://books.google.com/books/about/Exploratory_Data_Analysis.html?id=UT9dAAAAIAAJ), the length of the whiskers (and thus, the cutoff for outliers) is:
+      - Upper cutoff: 75^th^ percentile + 1.5 \* IQR
+      - Lower cutoff: 25^th^ percentile - 1.5 \* IQR
+- **Stata**: [**graph box**](https://www.stata.com/manuals13/g-2graphbox.pdf)
+  - **graph hbox** simply flips the axis to make a "horizontal box plot"
+- Use the **over( )** option to specify a grouping variable to plot separate boxes for each category of the grouping variable
+:::
+::: {.column width="35%"}
+![](images/box-plot-adjacent-values.png){fig-alt="Diagram titled Adjacent Values and Outliers: a column of data points with dashed lines marking the lower inner fence (Q1 - 1.5 IQR), the lower adjacent value, Q1, Q3, the upper adjacent value, and the upper inner fence (Q3 + 1.5 IQR), with an arrow showing the IQR between Q1 and Q3."}
+:::
+::::
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/gss", clear
+(gss.dta | GSS 1972 - 2016 Data | DMV Workshop)
+
+. 
+. *2.3.a
+. graph box wages, ///
+>     title("[2.3.a] Box plot for hourly wages") ///
+>     ytitle("Hourly Wages")
+
+```
+
+![](fig/dvs-2_3_a-box_wages.png){width=80% fig-alt="Box plot of hourly wages: a box from about 8 to 20 dollars with the median near 13, whiskers from 0 to about 39, and a dense column of outlier points from about 40 to 70."}
+
+```{.stata-run}
+. *2.3.b - add a grouping variable in the over( ) option
+. graph box wages, over(degree) ylab(0(10)70) ///
+>     box(1, col(gs8)) marker(1, mcol(gs12)) ///
+>     title("[2.3.b] Hourly Wages Based on Educational Attainment") ///
+>     ytitle("Hourly Wages")
+
+```
+
+![](fig/dvs-2_3_b-box_degree.png){width=80% fig-alt="Gray vertical box plots of hourly wages for five education levels from less than high school to graduate degree; the median and the box move up with each higher degree, and every group has many high outliers."}
+
+```{.stata-run}
+. *2.3.c
+. graph hbox wages, over(degree) ylab(0(10)70) ///
+>     box(1, col(gs8)) marker(1, mcol(gs12)) ///
+>     title("[2.3.c] Hourly Wages Based on Educational Attainment") ///
+>     ytitle("Hourly Wages")
+
+```
+
+![](fig/dvs-2_3_c-hbox_degree.png){width=80% fig-alt="The same box plots of hourly wages by education drawn horizontally, with the education levels listed down the left side."}
+
+```{.stata-run}
+. *2.3.d
+. graph hbox wages, over(degree) over(woman) ylab(0(10)70) ///
+>     box(1, col(gs8)) marker(1, mcol(gs12)) ///
+>     title("[2.3.d] Hourly Wages Based on Educational Attainment & Gender") ///
+>     ytitle("Hourly Wages")
+
+```
+
+![](fig/dvs-2_3_d-hbox_degree_gender.png){width=80% fig-alt="Horizontal gray box plots of hourly wages by education, grouped into a block for men and a block for women; within each block the five education levels are listed in order."}
+
+```{.stata-run}
+. *2.3.e
+. graph hbox wages, over(woman) over(degree) ylab(0(10)70) ///
+>     box(1, col(gs8)) marker(1, mcol(gs12)) ///
+>     title("[2.3.e] Hourly Wages Based on Educational Attainment & Gender") ///
+>     ytitle("Hourly Wages")
+
+```
+
+![](fig/dvs-2_3_e-hbox_gender_degree.png){width=80% fig-alt="Horizontal gray box plots of hourly wages grouped by education, with a box for men and a box for women within each education level; men's boxes sit to the right of women's at every level."}
+
+```{.stata-run}
+. *2.3.f
+. graph hbox wages, over(degree) over(woman) asyvars ylab(0(10)70) ///
+>     title("[2.3.f] Hourly Wages Based on Educational Attainment & Gender") ///
+>     ytitle("Hourly Wages")
+
+```
+
+![](fig/dvs-2_3_f-hbox_degree_gender.png){width=80% fig-alt="Horizontal box plots of hourly wages for men and for women, with each education level in its own color and a legend for the five education levels."}
+
+::: {.callout-note appearance="simple" icon="false"}
+Note: Key here is the **asyvars** option to treat each grouping as a separate variable.
+:::
+
+```{.stata-run}
+. *2.3.g
+. graph hbox wages, over(woman) over(degree) asyvars ylab(0(10)70) ///
+>     title("[2.3.g] Hourly Wages Based on Educational Attainment & Gender") ///
+>     ytitle("Hourly Wages")
+
+```
+
+![](fig/dvs-2_3_g-hbox_gender_degree.png){width=80% fig-alt="Horizontal box plots of hourly wages by education, with men in red and women in light blue within each education level and a legend for men and women."}
+
+## Example Stata code: box plots over grouping vars
+
+- **graph hbox** requests a horizontal box plot (see the code for [2.3.d] above)
+  - The **over( )** option specifies the grouping variable (for separate boxes for each category of the grouping variable)
+    - Multiple **over( )** options can be specified
+      - The order you specify these affects the grouping on the plot (e.g., compare [2.3.d] and [2.3.e] above)
+  - Look and feel of the boxes is specified in the **box( )** option (e.g. the color)
+  - Look and feel of the outlier markers in the **marker( )** option
+    - With the code for [2.3.d], each box and marker are same color with a key to the left of the graph
+    - To have different color boxes, use the **asyvars** option

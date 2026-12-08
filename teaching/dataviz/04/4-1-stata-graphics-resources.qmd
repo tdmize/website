@@ -1,0 +1,296 @@
+---
+title: "4.1 Resources for Stata Graphics"
+---
+
+- Many graph options are utilized over and over again for most any type of graph. The resources below (and examples in these notes) can help you learn to master these common options. E.g.
+  - Titles, subtitles, axis titles
+  - *x* and *y* axis labels
+  - Legends
+- **Stata**: A wonderful set of visual summary "cheat sheets" of basic Stata commands and graphics options is [available here](https://www.stata.com/bookstore/statacheatsheets.pdf)
+  - The two "visualization" cheat sheets are invaluable---I still use them all the time
+  - The cheat sheet on "Plotting in Stata: Customizing Appearance" will save you many hours
+    - E.g., Do you want a **medthin**, **medium**, or **medthick** line on your graph?
+
+## Commonly used graph options: titles
+
+- Stata uses consistent graph options across almost all of their graphs
+  - E.g., Change the title on any graph using **title( )**
+  - You can change the *y*-axis title with **ytitle( )** and the *x*-axis title with **xtitle( )**
+    - You can add a subtitle with **subtitle( )**
+- I usually put my titles in quotation marks to take advantage of the Stata do-file syntax highlighting
+
+![](images/do-file-title-quotes.png){width=70% fig-alt="Screenshot of do-file code for graph 4.1.a in Stata's Do-file Editor, with the title text in quotation marks highlighted in a different color."}
+
+- Can split a title over multiple lines if each line is contained in quotation marks (see examples below)
+
+![](images/do-file-title-two-lines.png){width=70% fig-alt="Screenshot of do-file code for a two-line title: title with two quoted strings, Distribution of height and by gender."}
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_ah4", clear
+(cda_ah4.dta | Add Health Wave 4 - | )
+
+. 
+. *4.1.a
+. twoway ///
+>     kdensity height if woman == 0 || ///
+>     kdensity height if woman == 1 || ///
+>     , title("[4.1.a] Distribution of height -- by gender") ///
+>     legend(order(1 "Men" 2 "Women")) xtitle("Height in inches")
+
+```
+
+![](fig/dvs-4_1_a-kdensity_height.png){width=80% fig-alt="Kernel density lines of height in inches for men (red) and women (light blue); the women's distribution peaks near 64 inches and the men's near 70."}
+
+```{.stata-run}
+. *4.1.b - Illustrate two-line title
+. twoway ///
+>     kdensity height if woman == 0 || ///
+>     kdensity height if woman == 1 || ///
+>     , title("[4.1.b] Distribution of height" "by gender") ///
+>     legend(order(1 "Men" 2 "Women")) xtitle("Height in inches")
+
+```
+
+![](fig/dvs-4_1_b-kdensity_height-multiline_title.png){width=80% fig-alt="The same height densities with the title on two lines: Distribution of height, then by gender."}
+
+## Commonly used graph options: axis labels
+
+- Stata will try to guess a reasonable axis label
+  - This includes how many values or "ticks" to display (e.g., see the *x*-axis of [4.1.b] above: only four values of height are noted on the *x*-axis)
+  - It also includes the minimum and maximum of the axis
+  - Also includes how far apart to space the values ("ticks")
+- Often, you want to override the default and choose your own values
+  - Use **xlabel( )** and **ylabel( )**
+  - Can specify a list of values:
+    - E.g. **xlabel(50 55 60 65 70 75 80)**
+  - Or, can specify *start(gap)end*
+    - E.g., **xlabel(50(5)80)**
+      - Which means *"start at 50, end at 80, and put a tick at every 5^th^ value in between"*
+      - I.e., Both options above will produce identical axis labels
+- See more about customizing [axis labels here](https://www.stata.com/manuals/g-3axis_label_options.pdf)
+
+```{.stata-run}
+. *4.1.c - Show axis label customization
+. twoway ///
+>     kdensity height if woman == 0 || ///
+>     kdensity height if woman == 1 || ///
+>     , title("[4.1.c] Distribution of height -- by gender") ///
+>     legend(order(1 "Men" 2 "Women")) xtitle("Height in inches") ///
+>     xlabel(50(5)80)
+
+```
+
+![](fig/dvs-4_1_c-kdensity_height-xlabel.png){width=80% fig-alt="The same height densities with x-axis labels every 5 inches from 50 to 80."}
+
+## Labeling values of categorical variables on an axis
+
+- For categorical variables---and sometimes for specific values of a continuous variable---you want to label specific values of a variable with a name instead of the number value itself
+  - Try making the graph first to see if they are already labeled; depends on the command
+- E.g., Consider self-rated health status:
+
+```{.stata-run}
+. fre health
+
+health -- Health SelfAssessment
+-----------------------------------------------------------------
+                    |      Freq.    Percent      Valid       Cum.
+--------------------+--------------------------------------------
+Valid   1 Poor      |         55       1.08       1.08       1.08
+        2 Fair      |        434       8.49       8.49       9.56
+        3 Good      |       1683      32.91      32.91      42.47
+        4 Very Good |       1963      38.38      38.38      80.86
+        5 Excellent |        979      19.14      19.14     100.00
+        Total       |       5114     100.00     100.00           
+-----------------------------------------------------------------
+
+```
+
+- For this, specify the \# value and then the desired label in quotes
+  - E.g., **xlabel(1 "Poor" 2 "Fair" 3 "Good" 4 "Very Good" 5 "Excellent")**
+
+```{.stata-run}
+. *4.1.d - labeling values of a categorical variable on an axis
+. hist health, ///
+>     title("[4.1.d] Distribution of self-rated health") ///
+>     xlabel(1 "Poor" 2 "Fair" 3 "Good" 4 "Very Good" 5 "Excellent")
+(bin=37, start=1, width=.10810811)
+
+```
+
+![](fig/dvs-4_1_d-hist_health-xlabel_values.png){width=80% fig-alt="Histogram of self-rated health with five narrow bars labeled Poor, Fair, Good, Very Good, and Excellent; Very Good is the tallest and Poor the shortest."}
+
+## Mixing label types on an axis
+
+- Sometimes you want to mix names and number labels on an axis
+- E.g., For a continuous measure you may want to emphasize a few specific values as important or illustrative
+- You can mix different types of labels in a **xlabel( )** or **ylabel( )** command
+- E.g., see the **xlabel( )** option in [4.1.e] below:
+
+```{.stata-run}
+. *4.1.e - labeling only some variables of a continuous measure
+. twoway ///
+>     hist mascSS if woman == 0, lcol(red*1.2) fcol(none) percent || ///
+>     hist mascSS if woman == 1, lcol(eltblue) fcol(none) percent || ///
+>     , title("[4.1.e] Distribution of masculinity scale -- by gender identity")
+>  ///
+>     legend(order(1 "Men" 2 "Women")) ///
+>     xlabel(0 10 "Feminine" 20 30 40 50 "Androgynous" ///
+>         60 70 80 90 "Masculine" 100)
+
+```
+
+![](fig/dvs-4_1_e-hist_mascSS.png){width=80% fig-alt="Overlaid histograms of the masculinity scale from 0 to 100 for men (red) and women (light blue); women cluster at the feminine end and men at the masculine end. The x-axis shows numbers with the words Feminine at 10, Androgynous at 50, and Masculine at 90 in place of those numbers."}
+
+## Splitting axis labels on multiple lines
+
+- The graph above ([4.1.e]) looks nice but it would be nice to have the value itself in line with the other #s and the label below it
+- In Stata, to split a label across multiple lines you should:
+  - Wrap the entirety of the label in **\`" "'**
+  - Put each line of the label in quotes
+- E.g., Below I put the value itself, e.g. "10", in its own line, with additional labels placed under
+
+```{.stata-run}
+. *4.1.f - labeling only some variables of a continuous measure.
+. *        multiple lines
+. twoway ///
+>     hist mascSS if woman == 0, lcol(red*1.2) fcol(none) percent || ///
+>     hist mascSS if woman == 1, lcol(eltblue) fcol(none) percent || ///
+>     , title("[4.1.f] Distribution of masculinity scale -- by gender identity")
+>  ///
+>     legend(order(1 "Men" 2 "Women")) ///
+>     xlabel(0 10 `" "10" "Emphasized" "Femininity" "' 20 30 40 50 ///
+>         50 `" "50" "Androgynous" "' 60 70 80 ///
+>         90 `" "90" "Hegemonic" "Masculinity" "' 100)
+
+```
+
+![](fig/dvs-4_1_f-hist_mascSS-twolines.png){width=80% fig-alt="The same masculinity histograms with every number shown on the x-axis and extra label lines under 10 (Emphasized Femininity), 50 (Androgynous), and 90 (Hegemonic Masculinity)."}
+
+## Specifying how numbers are displayed / decimal places
+
+- Stata does not always use a consistent number of decimal places on axis labels
+- Some journals require specific formats (e.g., two decimal places is common)
+- The **format( )** option allows you to specify how #s look on an axis
+  - I find the "fixed" format easiest
+    - The basic syntax is **format(%*w*.*d*f)**
+      - Where the ***w*** is the total output width---including sign and decimal points
+      - Where ***d*** is the number of decimals to display
+- E.g., **format(%4.2f)** would have a single number left of the decimal place, a decimal point, and two decimals---for a total width of 4
+- Read about more [number format options here](https://www.stata.com/manuals13/dformat.pdf)
+
+```{.stata-run}
+. *4.1.g - Default axis labels has inconsistent # of decimal places
+. kdensity extraverSS, ///
+>     title("[4.1.g] Distribution of extraversion ratings") ///
+>     ylabel(0(0.05).6)
+
+```
+
+![](fig/dvs-4_1_g-kdensity_extraverSS.png){width=80% fig-alt="Kernel density of extraversion ratings from 0 to 4, peaking around 2.3; the y-axis labels run from 0 to .6 by .05 with an inconsistent number of decimal places (.05, .1, .15)."}
+
+```{.stata-run}
+. *4.1.h - Default axis labels has inconsistent # of decimal places
+. kdensity extraverSS, ///
+>     title("[4.1.h] Distribution of extraversion ratings") ///
+>     ylabel(0(0.05).6, format(%4.2f))
+
+```
+
+![](fig/dvs-4_1_h-kdensity_extraverSS-format.png){width=80% fig-alt="The same extraversion density with every y-axis label shown with two decimal places, from 0.00 to 0.60."}
+
+## Customizing legends in Stata
+
+- It is important to have well-labeled variables so that legends are maximally helpful by default in Stata
+  - I.e., Stata will usually grab the value labels on a variable for the legend
+  - E.g., Instead of labeling a legend with 0 and 1 it would label it *Men* and *Women* for the *woman* variable
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/gss", clear
+(gss.dta | GSS 1972 - 2016 Data | DMV Workshop)
+
+. fre woman
+
+woman -- Woman R
+-------------------------------------------------------------
+                |      Freq.    Percent      Valid       Cum.
+----------------+--------------------------------------------
+Valid   0 Men   |      27562      44.12      44.12      44.12
+        1 Women |      34904      55.88      55.88     100.00
+        Total   |      62466     100.00     100.00           
+-------------------------------------------------------------
+
+```
+
+### Customizing legends in Stata: position
+
+- The position of a legend is set by the graphics scheme
+  - I like the legend to the bottom right of the graph, close to the data itself
+- Change the position of a legend with **legend(pos(#))** where the **\#** refers to a clock position
+  - The default in my **cleanplots** scheme is **legend(pos(4))** so if you like it there you don't have to specify any option
+  - Most common alternative is to have the legend at the bottom of the graph (clock position 6)
+    - For some graphs I find this more useful
+
+![](images/clockposstyle.png){width=60% fig-alt="From the Stata manual: clockposstyle is used to specify a location around a central point, with the numbers 1 to 12 arranged like a clock face around 0 in the center."}
+
+- When a legend is moved to the bottom it often works better in fewer rows
+  - Specify **legend(row(#))** to change \# of rows
+- To change the legend values themselves specify a **legend(order(# "label" \# "label"))** option
+  - Where \# refers to the value of the variable and the label of your choosing is in quotations
+  - E.g., To add more detail to our gender legend: **legend(order(1 "Men = 0" 2 "Women = 1"))**
+- Use **title( )** within the legend command to add a title
+- These and more options shown in the examples below
+- Read about all [legend customization options here](https://www.stata.com/manuals13/g-3legend_options.pdf)
+
+```{.stata-run}
+. *4.1.i - default legend
+. graph hbox wages, over(woman) over(degree) asyvars ylab(0(10)70) ///
+>     title("[4.1.i] Hourly Wages Based on Educational Attainment & Gender") ///
+>     subtitle("Default legend") ytitle("Hourly Wages")
+
+```
+
+![](fig/dvs-4_1_i-hbox_gender_degree.png){width=80% fig-alt="Horizontal box plots of hourly wages by education with men in red and women in light blue, and the default legend (Men, Women) at the lower right."}
+
+```{.stata-run}
+. *4.1.j - add a title to the legend
+. graph hbox wages, over(woman) over(degree) asyvars ylab(0(10)70) ///
+>     title("[4.1.j] Hourly Wages Based on Educational Attainment & Gender") ///
+>     subtitle("Add a legend title") ytitle("Hourly Wages") ///
+>     legend(title("Gender"))
+
+```
+
+![](fig/dvs-4_1_j-hbox_gender_degree.png){width=80% fig-alt="The same box plots with the legend titled Gender."}
+
+```{.stata-run}
+. *4.1.k - Move the legend to bottom of graph; # is based on clock position
+. graph hbox wages, over(woman) over(degree) asyvars ylab(0(10)70) ///
+>     title("[4.1.k] Hourly Wages Based on Educational Attainment & Gender") ///
+>     subtitle("Move legend to bottom of graph") ytitle("Hourly Wages") ///
+>     legend(pos(6))
+
+```
+
+![](fig/dvs-4_1_k-hbox_gender_degree.png){width=80% fig-alt="The same box plots with the legend moved below the graph, with Men and Women on two rows."}
+
+```{.stata-run}
+. *4.1.l - Make legend on one row instead of default two
+. graph hbox wages, over(woman) over(degree) asyvars ylab(0(10)70) ///
+>     title("[4.1.l] Hourly Wages Based on Educational Attainment & Gender") ///
+>     subtitle("Make legend on single row") ytitle("Hourly Wages") ///
+>     legend(pos(6) row(1))
+
+```
+
+![](fig/dvs-4_1_l-hbox_gender_degree.png){width=80% fig-alt="The same box plots with the legend below the graph on a single row."}
+
+```{.stata-run}
+. *4.1.m - Change the legend labels with "order"
+. graph hbox wages, over(woman) over(degree) asyvars ylab(0(10)70) ///
+>     title("[4.1.m] Hourly Wages Based on Educational Attainment & Gender") ///
+>     subtitle("Change legend labels") ytitle("Hourly Wages") ///
+>     legend(order(1 "Men = 0" 2 "Women = 1"))
+
+```
+
+![](fig/dvs-4_1_m-hbox_gender_degree.png){width=80% fig-alt="The same box plots with the legend labels changed to Men = 0 and Women = 1."}

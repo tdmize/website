@@ -1,0 +1,150 @@
+---
+title: "2.1 Histograms"
+---
+
+- Histograms have the advantage of being intuitive and widely used
+  - Skew is easy to ascertain via a histogram
+- Histograms "bin" values within a certain range and plot the quantity within that bin as height: higher bars represent ranges that are more frequent in the data
+
+![](images/mize-2016-histogram.png){width=60% fig-alt="Figure A from Mize 2016: histogram of the log of hourly wages for all employed women in the GSS, roughly bell-shaped around 2.5 with a small spike at 0."}
+
+::: {.callout-note appearance="simple" icon="false"}
+From [Mize (2016)](https://doi.org/10.1177/0003122416674025)
+:::
+
+## The hist command
+
+- **Stata**: **[hist](https://www.stata.com/manuals13/g-2graphtwowayhistogram.pdf) *var***
+  - Where *var* is a variable to be plotted; histograms are most effective for continuous and count variables though they can also be used for ordinal variables (see below)
+- Stata defaults to the **density** as the metric being plotted (≈ proportion of observations at that value). I find two alternatives more useful:
+  - Can plot the \# of observations in each bin with the **freq** option
+  - Can instead plot the percent of the sample in each bin with the **percent** option
+- Stata's defaults for bin size and \# of bins is usually quite good; I rarely change it. But you can:
+  - Set \# of bins with **bin(#)**
+  - Alternatively, specify the size of the bins with **width(#)**
+
+## Variable measurement levels
+
+| Variable type | Specific measurement level | Definition | Examples | Notes |
+|---|---|---|---|---|
+| **Categorical** | Binary^1^ | Two categories (0 = absence; 1 = presence) | Employed (unemployed = 0; employed = 1) | Should choose variable name so it is clear how 0/1 is coded (e.g. var name should be "employed" if employed = 1) |
+| | Nominal | Three or more categories that are not ordered | Race, Religious Affiliation, Country of Origin | Ordering is arbitrary |
+| | Ordinal | Categories that are ordered where 1 < 2 < 3 < 4 < 5, etc. | Educational degree, self-rated health (1 = Poor, 2 = Fair, 3 = Good, 4 = Very Good, 5 = Excellent) | Ordering is meaningful; Space between categories is arbitrary |
+| | Count | Records how many times something has happened; must be integers and must be non-negative (i.e. 0 is smallest possible count) | \# of drinks in a week; \# of visits to doctor in last year; \# of publications | Often have a positively skewed distribution (long right tail) |
+| **Continuous** | Interval | Numeric measure that can take any value; No true zero point | IQ scores, aptitude tests (e.g. SAT, GRE), depression scale | Space between values must be meaningful |
+| | Ratio^2^ | Numeric measure that can take any value; True zero point | Age, income, weight, seconds | Space between values must be meaningful; zero must be meaningful |
+
+^1^AKA dichotomous, indicator, or dummy variables. ^2^Proportions are a special case because they are bounded between 0 and 1 and thus require special consideration.
+
+## Histograms in Stata
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/gss", clear
+(gss.dta | GSS 1972 - 2016 Data | DMV Workshop)
+
+. 
+. *2.1.a
+. *freq option to plot # of obs in each bin
+. hist wages, freq fcol(none) xlab(0(10)70) ///
+>     title("[2.1.a] Histogram of Distribution of Hourly Wages") ///
+>     subtitle("y-axis shows number of observations in bin")
+(bin=44, start=.10516854, width=1.5885189)
+
+```
+
+![](fig/dvs-2_1_a-hist_freq.png){width=80% fig-alt="Histogram of hourly wages with the number of observations in each bin on the y-axis. Wages are skewed to the right, peaking around 10 dollars, with a spike in the last bin at 70."}
+
+```{.stata-run}
+. *2.1.b
+. *percent option to plot % of obs / total sample
+. hist wages, percent fcol(none) xlab(0(10)70) ///
+>     title("[2.1.b] Histogram of Distribution of Hourly Wages") ///
+>     subtitle("y-axis shows percent of total observations in bin")
+(bin=44, start=.10516854, width=1.5885189)
+
+```
+
+![](fig/dvs-2_1_b-hist_percent.png){width=80% fig-alt="The same histogram of hourly wages with the percent of all observations in each bin on the y-axis; the tallest bins are about 8 percent."}
+
+## Overlaying histograms and other graphs
+
+- Overlaying histograms can aid in comparing distributions across groups
+  - Stata builds graphs by overlaying graphics specified later in the code *on top of* graphics specified earlier in the code
+  - In Stata, overlay graphs by using the **\|\|** operator between individual graph (e.g., **hist**) commands
+    - Specify the grouping with an **if** statement
+  - Need to specify **twoway** first in code (not needed if there is only one histogram but needed to overlay graphs)
+- Two options for whether total sample or within-group frequencies should be displayed
+  - Frequencies can be compared which reflect both distributional differences as well as accurately reflecting differences in size of the groups
+    - Use the **freq** option
+  - Percent *within a group* can compare distribution shape across groups (even groups of vastly different size)
+    - Use the **percent** option
+
+```{.stata-run}
+. *2.1.c
+. *Frequencies, which reflect difference in size of groups
+. * (y-axis is frequency)
+. twoway hist wages if college==1, fcolor(none) color(red) freq || ///
+>        hist wages if college==0, fcolor(none) lcolor(gs4) freq || , ///
+>        legend(order(1 "College Degree" 2 "No College")) xlab(0(10)70) ///
+>        title("[2.1.c] Histograms of Hourly Wages Based on Educational Attainme
+> nt") ///
+>        subtitle("Frequencies reflect differences in size of groups")
+
+```
+
+![](fig/dvs-2_1_c-hist_freq-groups.png){width=80% fig-alt="Overlaid histograms of hourly wages for college graduates (red outline) and those without college (gray outline), with frequencies on the y-axis. The no-college bars are much taller because that group is larger, and its peak is at lower wages."}
+
+```{.stata-run}
+. *2.1.d
+. *Percents, which show distributional differences more clearly
+. * (y-axis is percent within each group)
+. twoway hist wages if college==1, width(1.5) fcolor(none) color(red) percent ||
+>  ///
+>        hist wages if college==0, width(1.4) fcolor(none) color(gs4) percent ||
+> , ///
+>        legend(order(1 "College Degree" 2 "No College")) xlab(0(10)70) ///
+>        ylab(0(2)10) ytitle("Percent Within Group") ///
+>        title("[2.1.d] Histograms of Hourly Wages Based on Educational Attainme
+> nt") ///
+>        subtitle("Percent within group reflects distributional differences")
+
+```
+
+![](fig/dvs-2_1_d-hist_percent-groups.png){width=80% fig-alt="Overlaid histograms of hourly wages for college graduates and those without college, with the percent within each group on the y-axis. The college distribution is shifted to the right and more spread out; the no-college distribution peaks near 10 dollars."}
+
+## Convention for example code
+
+- The example code on these pages and in the accompanying replication do-files makes the polished plot shown, with all included options
+  - The slides and the do-files also include a shorter, simplified version of the graphics code illustrating the base commands needed to produce the plot. E.g., for [2.1.d]:
+
+    ```stata
+    twoway hist wages if college==1, fcolor(none) color(red) percent || ///
+           hist wages if college==0, fcolor(none) color(gs4) percent ||
+    ```
+
+  - This follows how I recommend making plots:
+    - **Step 1**: Write the simplest, shortest chunk of code possible to produce the basic plot
+    - **Step 2**: Only after Step 1 works, then create a second set of code that adds options and details to make the plot polished
+
+::: {.callout-note appearance="simple" icon="false"}
+Titles and axis label options here fall in the "options you will use for all graphs" category. In these notes I only include commentary and explanation for options unique to the type of plot being considered. Some common graph options are covered in [Section 04](../04/index.qmd).
+:::
+
+### Convention for graph titles
+
+- All titles in the graphics include a 3-digit title at the start (e.g., \[2.1.d\] in the last histogram)
+  - First \# (e.g., 2) indicates the Section of the notes
+    - The replication do-files are also named this way
+      - E.g., The file that accompanies this section (#2) is named: *dvs-02-distributions.do*
+  - Second \# = section in that do-file
+
+![](images/do-file-section-header.png){width=70% fig-alt="Screenshot of the do-file in Stata's Do-file Editor: a section header comment reading #2.1.a - 2.1.f - Histograms, Overlaid Histograms, Kernel Density Plots, followed by the use command loading the GSS data."}
+
+- Last letter is order in that specific section (see below)
+
+![](images/do-file-graph-code.png){width=80% fig-alt="Screenshot of the do-file code for graph 2.1.d: a comment *2.1.d, the short twoway hist code, the full code with options and the [2.1.d] title, and the graph export line."}
+
+- In sum, graph titled \[2.1.d\] is:
+  - In the 2^nd^ do-file
+  - In section 1 of that do-file
+  - Is the 4^th^ (d'th) graph in that section

@@ -1,0 +1,179 @@
+---
+title: "5.1 Pie Charts"
+---
+<<dd_version: 2>>
+
+- Pie charts present the proportion of a variable represented in each category
+  - The fundamental rule of a pie chart is it should show **parts of a whole**
+  - E.g., In the U.S. what proportion of the population identifies as a Democrat, Republican, Independent, Green Party, Libertarian, etc.?
+- Pie charts have the advantage of being intuitive to understand and widely used---so your audience is probably familiar with them
+- The downside of a pie chart is that judging area size is hard
+  - The reader receives more of a general sense of the size of different categories rather than a precise estimate
+  - There are no axis labels that can be referred to (though you can add #s directly to plot)
+- In Stata [**graph pie**](https://www.stata.com/manuals/g-2graphpie.pdf)
+
+```stata
+graph pie, over(group)
+```
+
+- Where the *group* variable determines what categories to divide into different sized slices in the pie (based on % of sample in each category)
+
+## Historical example
+
+![](images/dubois-pie-occupations.png){width=50% fig-alt="W.E.B. Du Bois's hand-drawn chart Occupations of Negroes and Whites in Georgia: two half-pies, one for each group, split into colored sectors for agriculture, domestic service, manufacturing, trade, and the professions."}
+
+::: {.callout-note appearance="simple" icon="false"}
+Read more about W.E.B. DuBois's pioneering data visualizations [here](https://www.smithsonianmag.com/history/first-time-together-and-color-book-displays-web-du-bois-visionary-infographics-180970826/) (and a whole [book here](https://www.amazon.com/W-Boiss-Data-Portraits-Visualizing/dp/1616897066))
+:::
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/gss", clear
+drop if year != 2016
+
+*5.1.a
+*Pie chart with default colors
+graph pie, over(partyid7) ///
+    title("[5.1.a] Proportion Identifying with Each Political Affiliation: 2016 GSS")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-5_1_a-pie_partyid.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-5_1_a-pie_partyid.png){width=80% fig-alt="Pie chart of the seven party identification categories from strong Democrat to strong Republican in the default colors (red, light blue, black, gray, purple, pink, dark blue), which have no logical order."}
+
+```{.stata-run}
+<<dd_do>>
+*5.1.b
+*With logical colors
+graph pie, over(partyid7) pie(1, col(blue*1.5)) ///
+    pie(2, col(blue)) pie(3, col(blue*.6)) pie(4, col(gs8)) ///
+    pie(5, col(red*.6)) pie(6, col(red)) pie(7, col(red*1.5)) ///
+    title("[5.1.b] Proportion Identifying with Each Political Affiliation: 2016 GSS")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-5_1_b-pie_partyid_blue-red.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-5_1_b-pie_partyid_blue-red.png){width=80% fig-alt="The same pie chart with the Democratic categories in shades of blue, independents in gray, and the Republican categories in shades of red."}
+
+```{.stata-run}
+<<dd_do>>
+*5.1.c
+*With an exploded slice!
+graph pie, over(partyid7) pie(1, col(blue*1.5)) ///
+    pie(2, col(blue)) pie(3, col(blue*.6)) pie(4, col(gs8) explode) ///
+    pie(5, col(red*.6)) pie(6, col(red)) pie(7, col(red*1.5)) ///
+    title("[5.1.c] Proportion Identifying with Each Political Affiliation: 2016 GSS")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-5_1_c-pie_exploded.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-5_1_c-pie_exploded.png){width=80% fig-alt="The blue-to-red pie chart with the gray Independent slice pulled out from the rest of the pie."}
+
+::: {.callout-note appearance="simple" icon="false"}
+\*You can't deny that an "exploded" pie slice sure is fun!
+:::
+
+## Arguments for pie charts
+
+- Pie charts have some pros
+  - Some arguments for them from [Musau 2022](https://doi.org/10.1177/1536867X211063414)
+    - "They are widely used and widely familiar. In many places, pie charts are taught at very early ages. Familiar beats unusual, with nothing else said."
+    - "The general idea of subdividing a total is very easy to grasp with a pie chart. Everyone can think of slices of a pie, or cake if you prefer, even small children or senior managers."
+    - "The specific logic of a pie chart is that slice (more professionally, sector) angle, area, and arc length on the circumference are all proportional to quantity shown. The exception would be if pie slices are themselves divided radially, which gets very messy very quickly."
+
+### Bad graph levity
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/pizza-toppings-pie.png){fig-alt="YouGov graphic of a pizza with each slice labeled with a topping and the percent who like it (mushrooms 65%, ham 61%, peppers 60%, and so on); the percents add to far more than 100."}
+:::
+::: {.column width="50%"}
+::: {.callout-note appearance="simple" icon="false"}
+Remember the fundamental rule of pie charts: to show parts of a whole
+
+- A pie chart's slices should never total more than 100%
+- Pie charts do not work with other types of data such as multiple outcomes because (a) they were not designed for it, and (b) audiences will expect it to show parts of a whole
+:::
+:::
+::::
+
+## Accuracy of perceptual tasks
+
+:::: {.columns}
+::: {.column width="60%"}
+![](images/perception-position-length.png){fig-alt="Icons of the first five perceptual tasks: position along a common scale (tasks 1 to 3) and length (tasks 4 and 5), shown as small bar charts and stacked bars."}
+
+![](images/perception-angle-area.png){fig-alt="Icons of tasks 6 to 9: angle (a pie chart), circular area (bubbles), and rectangular areas (squares and a treemap)."}
+:::
+::: {.column width="40%"}
+::: {.callout-note appearance="simple" icon="false"}
+Findings and figures from:
+
+[Cleveland and McGill 1984](https://www.tandfonline.com/doi/abs/10.1080/01621459.1984.10478080);
+[Heer & Bostock 2010](http://www.cs.kent.edu/~javed/class-P2P12F/papers-2012/PAPER2012-2010-MTurk-CHI.pdf);
+[Healy 2018](http://socviz.co/lookatdata.html#lookatdata)
+:::
+:::
+::::
+
+:::: {.columns}
+::: {.column width="60%"}
+![](images/perception-results.png){fig-alt="Dot plots of log error for each perceptual task. In both Cleveland and McGill's results and the crowdsourced results, position judgments (T1 to T3) have the smallest errors, length is next, and angle and area judgments (T6 to T9) have the largest."}
+:::
+::: {.column width="40%"}
+::: {.callout-note appearance="simple" icon="false"}
+Note: "crowdsourced" results refer to [Heer & Bostock (2010)](http://www.cs.kent.edu/~javed/class-P2P12F/papers-2012/PAPER2012-2010-MTurk-CHI.pdf)
+:::
+:::
+::::
+
+![](images/pie-vs-bar.png){width=70% fig-alt="Three pie charts (A, B, C) of five categories above three bar charts of the same data. The slices look almost the same size, but the bar charts clearly show the values increasing, staying flat, and decreasing."}
+
+\*Bar charts are simple but very effective for comparing amounts across groups
+
+### Misleading example: area ≠ rate
+
+![](images/graduation-rate-books.png){width=70% fig-alt="Graphic titled Under President Obama, more students are earning their high school diplomas than ever before: stacks of books for each school year whose height grows from 75 to 82 percent, so the area of the stacks exaggerates the change."}
+
+### Misleading examples: area ≠ rate or price
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/tufte-shrinking-doctor.png){fig-alt="Tufte example The Shrinking Family Doctor: drawings of doctors that shrink in both height and width as the percentage of family doctors falls from 27 percent in 1964 to 12 percent in 1990."}
+:::
+::: {.column width="50%"}
+![](images/tufte-oil-barrels.png){fig-alt="Tufte example In the Barrel: oil barrels drawn larger each year from 1973 to 1979 as the price per barrel rises from $2.41 to $14.55."}
+:::
+::::
+
+\*Examples from [Tufte (1983)](https://www.edwardtufte.com/tufte/books_vdqi)
+
+![](images/pictogram-scaling.png){width=70% fig-alt="Wikipedia figure Improper scaling of 2D pictogram in a bar graph: a person icon for B drawn three times as tall and wide as A looks nine times larger, compared with the regular version of three stacked icons."}
+
+- Look back on the figures above
+  - The vertical height of the images are changing in relation to the quantity being plotted
+    - But, our brains process the total size of each
+      - This leads to a misleading perception of quantity
+
+\*Image from [Wikipedia's "misleading graph"](https://en.wikipedia.org/wiki/Misleading_graph) collection
+
+### Bad/funny graph levity
+
+![](images/hrs-pie.png){width=70% fig-alt="Banner from the Health and Retirement Study website with a pie chart of 23%, 30%, and 47% (with the label Age: 55-64) that has no legend explaining the slices."}
+
+\*What are they trying to show? Maybe this is missing a legend?
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/office-pie-chart.png){fig-alt="Scene from The Office: Jim holds up a hand-drawn pie chart captioned How Michael spends his time."}
+:::
+::: {.column width="50%"}
+![](images/office-pie-chart-closeup.jpeg){fig-alt="Close-up of the hand-drawn pie chart: Procrastinating and Distracting others fill almost all of it, with a sliver labeled Critical thinking."}
+:::
+::::

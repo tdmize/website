@@ -1,0 +1,101 @@
+---
+title: "5.2 Stacked Bar Charts"
+---
+
+- Stacked bar charts can be used when you want a bar to fill the entire space of an axis (compare to how much space on the x-axis is covered by the bars in the bar charts at the end of 5.1)
+- Stacked bar charts are especially useful when you have categorical outcome (*y*) variables and/or when the total of multiple variables is of interest
+  - Works well for binary dependent variables
+  - Especially useful for nominal/ordinal dependent variables
+
+## Historical example: W.E.B DuBois
+
+![](images/dubois-stacked-bar-atlanta.jpeg){width=80% fig-alt="W.E.B. Du Bois's chart Income and Expenditure of 150 Negro Families in Atlanta, Ga., U.S.A.: a horizontal stacked bar for each income class, divided into the percent spent on rent, food, clothes, taxes, and other expenses."}
+
+::: {.callout-note appearance="simple" icon="false"}
+Read more about W.E.B. DuBois's pioneering data visualizations [here](https://www.smithsonianmag.com/history/first-time-together-and-color-book-displays-web-du-bois-visionary-infographics-180970826/) (and a whole [book here](https://www.amazon.com/W-Boiss-Data-Portraits-Visualizing/dp/1616897066))
+:::
+
+![](images/causes-of-death-stacked-bars.png){width=80% fig-alt="Our World in Data chart Causes of death in the US: four 100 percent stacked bars comparing the share of deaths from each cause with the share of Google searches and New York Times and Guardian coverage; heart disease and cancer dominate deaths, while homicide and terrorism dominate media coverage."}
+
+## catplot for stacked bar charts in Stata
+
+- [**catplot**](http://fmwww.bc.edu/RePEc/bocode/c/catplot.html) creates bar charts tailored to categorical *y* variables
+  - [Excellent overview of **catplot**](https://sscc.wisc.edu/sscc/pubs/stata_bar_graphs.htm) with many examples
+- To create a stacked bar chart specify *y* and *x* variables and add option **stack** and **asyvars**
+  - Default is to plot counts (frequencies) of each category of *y*
+  - Often useful to instead plot % within each category of *x* with **percent(*x_var*)** option
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_gss", clear
+(cda_gss.dta |  GSS 1972-2021 CDA - Categorical Data Analysis | date created 202
+> 3)
+
+. drop if year < 2010
+(53,043 observations deleted)
+
+. 
+. *5.2.a
+. *NOTE: percent(x_var) necessary if sample size differs across values of x.
+. *   Here different N in different years
+. catplot, over(samesexop) over(year) stack asyvars percent(year) ///
+>     ytitle("% holding that opinion") ///
+>     title("[5.2.a] Changing Attitudes About Same-Gender Relationships: 2010-20
+> 21 GSS", span)
+
+```
+
+![](fig/dvs-5_2_a-stacked_bar_chart-LGB_attitudes.png){width=80% fig-alt="Horizontal stacked bars for each GSS year from 2010 to 2021 showing the percent saying same-gender relationships are always wrong (red), almost always wrong, wrong only sometimes, and not wrong at all (black). The red segment shrinks from about 45 percent in 2010 to about 27 percent in 2021."}
+
+```{.stata-run}
+. *5.2.b Change to an ordinal color scheme
+. catplot, over(samesexop) over(year) stack asyvars percent(year) ///
+>     ytitle("% holding that opinion") ///
+>     title("[5.2.b] Changing Attitudes About Same-Gender Relationships: 2010-20
+> 21 GSS", span) ///
+>     bar(1, color(black)) ///
+>     bar(2, color(black*.7)) ///
+>     bar(3, color(black*.4)) ///
+>     bar(4, color(black*.2))
+
+```
+
+![](fig/dvs-5_2_b-stacked_bar_chart-LGB_attitudes.png){width=80% fig-alt="The same stacked bars in ordered shades from black (always wrong) to light gray (not wrong at all)."}
+
+## Problematic stacked bar charts
+
+- As with a pie chart, a stacked bar chart only really works to show parts of a whole
+  - I.e., Each section in the bar should add up to 100%
+
+```{.stata-run}
+. *5.2.c - Illustration stacks don't work unless it shows parts of a whole.
+. graph hbar spkhomo spkcom spkrac spkath spkmil spkmslm, ///
+>     stack over(degree) graphregion(margin(l+5)) ///
+>     legend(title("Free Speech Issue") ///
+>         order(1 "LGB" 2 "Communist" 3 "Racist" 4 "Atheist" 5 "Militarist" 6 "M
+> uslim")) ///
+>     ytitle("Cumulative support for free speech topics") ///
+>     title("[5.2.c] Proportion supporting free speech right across topics, by e
+> ducation")
+
+```
+
+![](fig/dvs-5_2_c-stacked_bar_chart-free_speech.png){width=80% fig-alt="Horizontal stacked bars for five education levels, each stacking the proportions supporting free speech for six groups, so the bars run from about 3 to about 5 on a cumulative axis with no meaningful total."}
+
+```{.stata-run}
+. *5.2.d - Same graph as above, but with multiple bars with same baseline
+. graph hbar spkhomo spkcom spkrac spkath spkmil spkmslm, ///
+>     over(degree) graphregion(margin(l+5)) ///
+>     legend(title("Free Speech Issue") ///
+>         order(1 "LGB" 2 "Communist" 3 "Racist" 4 "Atheist" 5 "Militarist" 6 "M
+> uslim")) ///
+>     ytitle("Pr(Support free speech)") ///
+>     title("[5.2.d] Proportion supporting free speech right across topics, by e
+> ducation")
+
+```
+
+![](fig/dvs-5_2_d-multiple_bar_chart-free_speech.png){width=80% fig-alt="The same proportions as separate horizontal bars from a common zero baseline, six bars per education level; support rises with education for every topic and is highest for LGB speech."}
+
+### Bad graph levity
+
+![](images/baby-boomers-tweet.png){width=50% fig-alt="Tweet by Maarten van Smeden reading Hi, I am here to report a dataviz crime, with a graphic How baby boomers describe themselves: a stick figure whose body parts are labeled with percentages (leaders 40%, willing to learn 61%, tech-savvy 22%, people-savvy 78%, creative 42%)."}

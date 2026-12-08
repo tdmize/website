@@ -1,0 +1,315 @@
+---
+title: "5.6 Radar/Spider Plots"
+---
+<<dd_version: 2>>
+
+- Radar plots (AKA spider plots) display the distribution of (multiple) variables simultaneously across categories of a grouping variable, aiding examinations of differences across groups and/or across different outcomes
+- Area/length is used to display amounts---with larger amounts indicated by areas that stretch further from the center of the plot
+
+![](images/radar-examples.png){width=70% fig-alt="Two example radar plots: an orange shape and a yellow star shape drawn on circular grids, with each spoke showing a value from 0 to 10."}
+
+## The spider and radar commands
+
+- In Stata, can use either the user-written command [**radar**](https://ideas.repec.org/c/boc/bocode/s456829.html) or [**spider**](https://github.com/asjadnaqvi/stata-spider)
+
+```stata
+radar group yvarlist
+```
+
+- The first *group* variable is a categorical indicator
+- The following variables are quantitative indicators of amount (within each category of the first variable)
+
+```stata
+spider varname, by(group)
+```
+
+- The *varname* is a single quantitative variable of amount
+- *group* is the categorical indicator
+- I find the **radar** command easier to use, but more limited
+  - **spider** is a little more complicated but produces a better default plot
+  - Both have quirks
+
+## Aggregating data
+
+- Radar plots are often used on aggregated data
+  - That is, data structure is often one observation per *group* category
+  - E.g., If you have responses from individuals within different states or countries, might want to display the means/medians within each state or country
+- To create datasets of aggregated summary statistics use the [**collapse**](https://www.stata.com/manuals/dcollapse.pdf) command in Stata
+  - Default statistic is the mean **by(*group*)** a *grouping* variable but other statistics are available (e.g., by specifying **(median)** as I do in the example)
+- I use the [World Values Survey](https://www.worldvaluessurvey.org/wvs.jsp) 6^th^ wave which includes 60 countries and asks about a range of issues/opinions
+  - I'm only including European countries in the examples so the plot is readable
+
+![](images/inglehart-welzel-map.png){width=80% fig-alt="The Inglehart-Welzel World Cultural Map 2022: countries placed by traditional versus secular values and survival versus self-expression values, grouped into colored cultural zones such as Protestant Europe, Catholic Europe, Orthodox Europe, Confucian, English-Speaking, Latin America, and African-Islamic."}
+
+## World Values Survey example
+
+- I include three items about perceived "justifiability" of different issues
+
+```{.stata-run}
+<<dd_do>>
+*Aggregated data example -- World Values Survey 6 of 60 countries
+use "https://tdmize.github.io/data/data/cda_wvs6", clear
+
+drop if missing(premar_sexJ, gaylesbianJ, divorceJ)
+codebook premar_sexJ gaylesbianJ divorceJ if europe, c
+fre premar_sexJ gaylesbianJ divorceJ if europe
+tabstat premar_sexJ gaylesbianJ divorceJ if europe, ///
+    by(country) stat(median)
+<</dd_do>>
+```
+
+## Create summary statistics dataset with collapse
+
+- To create a dataset of the median answers to the justifiability questions in each country use **collapse** (see the code below)
+- Now, we have a dataset with 52 observations (because there are 52 countries in which these questions were asked) and only five variables:
+  - Country indicators
+    - *country*
+    - *europe* (yes/no)
+  - Median values of each of the three items
+    - *premar_sexJ*
+    - *gaylesbianJ*
+    - *divorceJ*
+
+```{.stata-run}
+<<dd_do>>
+*Collapse command creates a dataset of summary statistics
+collapse (median) premar_sexJ gaylesbianJ divorceJ europe, ///
+    by(country)
+list if europe
+<</dd_do>>
+```
+
+## Radar plots with the radar command
+
+```{.stata-run}
+<<dd_do: nooutput>>
+*Create a new country var that is string for labeling purposes
+decode country, gen(country2)
+
+*5.6.a - basic plot with one variable
+*NOTE: With radar command need aspect(1) for a perfectly circular graph
+radar country2 divorceJ if europe, ///
+    aspect(1) labsize(small) ///
+    title("[5.6.a] Views of divorce as justifiable across countries (Europe)") ///
+    subtitle("1 = Never justifiable to 10 = Always justifiable")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-5_6_a-radar_1_var.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-5_6_a-radar_1_var.png){width=80% fig-alt="Radar plot of the median rating of divorce as justifiable in 17 European countries, one spoke per country, drawn as a red line; Sweden, the Netherlands, and Slovenia reach far out, and Armenia and Turkey stay near the center."}
+
+::: {.callout-note appearance="simple" icon="false"}
+With the **radar** command, need the **aspect(1)** option to ensure plot is circular
+:::
+
+```{.stata-run}
+<<dd_do: nooutput>>
+*5.6.b - 3 variables at a time; customized lines
+radar country2 premar_sexJ gaylesbianJ divorceJ if europe, ///
+    aspect(1) labsize(small) lp(longdash dash shortdash) ///
+    title("[5.6.b] Views of various issues as justifiable across countries (Europe)") ///
+    subtitle("1 = Never justifiable to 10 = Always justifiable") ///
+    legend(order(1 "Premarital sex" 2 "LGB relationships" 3 "Divorce"))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-5_6_b-radar_3_var.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-5_6_b-radar_3_var.png){width=80% fig-alt="Radar plot of the three justifiability items across the European countries, with long-dashed, dashed, and short-dashed lines for premarital sex, LGB relationships, and divorce; the lines overlap in many places."}
+
+::: {.callout-note appearance="simple" icon="false"}
+It is hard to distinguish overlapping lines with the default solid lines. Use **lp( )** option to specify line patterns
+:::
+
+## Creating long form data for use with spider
+
+- The **spider** command produces a nicer default plot and is more customizable
+  - It is more difficult to use, but I generally find it worth the effort
+- It is written for a single quantitative variable at a time, but with the ability to compare across many groupings
+  - But, can compare across multiple quantitative variables if you [**reshape**](https://www.stata.com/manuals/dreshape.pdf) the data to long form with each group included in multiple rows, with an indicator variable for the quantitative variables
+- First, **collapse** the data to summary statistics as we did before
+- Second, [**rename**](https://www.stata.com/manuals13/drename.pdf) the quantitative variables so they have the same *stub* but with a unique ending (ideally that will be a good label for the subsequent graphs)
+- Third, use the **reshape long** command.
+  - Specify the unique ID variable in the **i( )** option
+    - Here, the country
+  - Specify the quantitative variable *stub* in the **j( )** option
+    - This will become a single variable in the new data with this name
+
+```{.stata-run}
+<<dd_do>>
+*For spider command, needs data in long form. First, rename items so they
+*   all have same stub
+rename premar_sexJ item_Premarital_Sex
+rename gaylesbianJ item_LGB_Relations
+rename divorceJ item_Divorce
+
+reshape long item_, ///
+    i(country) j(item) string
+list in 1/20
+<</dd_do>>
+```
+
+::: {.callout-note appearance="simple" icon="false"}
+Note each country is now included in three rows (once for each item).
+:::
+
+- Finally, clean up the names and label the new variables so they are easier to understand
+
+```{.stata-run}
+<<dd_do>>
+rename item item_name
+lab var item_name "Name of item"
+rename item_ item_val
+lab var item_val "Median of item by country"
+<</dd_do>>
+```
+
+## Using the spider command
+
+- If you want to plot a single quantitative variable using the **spider** command, use an **if** statement to select only that item
+
+```stata
+spider item_val if item_name == "Divorce", ///
+    by(country)
+```
+
+- By default, it will plot all rows of the data (all items)
+  - If you want this, specify the *item_name* variable in the **over( )** option
+
+```stata
+spider item_val, ///
+    by(country) over(item_name)
+```
+
+```{.stata-run}
+<<dd_do>>
+*5.6.c - Radar plot of divorce opinions - European countries only.
+*NOTE: Because data is long form need to select which item with an if statement
+spider item_val if europe & item_name == "Divorce", ///
+    by(country) ///
+    title("[5.6.c] Views of divorce as justifiable (Europe)") ///
+    subtitle("1 = Never justifiable to 10 = Always justifiable")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-5_6_c-spider_1_var.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-5_6_c-spider_1_var.png){width=60% fig-alt="Spider plot of the median rating of divorce as justifiable in the European countries: a light blue filled shape on a circular grid, with axis labels that start at 1.2 and run past 10."}
+
+::: {.callout-note appearance="simple" icon="false"}
+This is a pretty nice default plot. But, axis labeling isn't ideal (should start at 1; there are no values larger than 10 in the data).
+
+Use the **range(*min max*)** to specify the range of values in the data and the **cuts( )** option to specify how many ticks.
+:::
+
+```{.stata-run}
+<<dd_do>>
+*5.6.d - Clean up axis label by specifying range, # of ticks, and format for #
+spider item_val if europe & item_name == "Divorce", ///
+    by(country) range(1 10) cuts(10) format(%2.0f) ///
+    title("[5.6.d] Views of divorce as justifiable (Europe)") ///
+    subtitle("1 = Never justifiable to 10 = Always justifiable")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-5_6_d-spider_1_var.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-5_6_d-spider_1_var.png){width=60% fig-alt="The same spider plot of divorce ratings with the axis labeled 1 to 10 in whole numbers."}
+
+```{.stata-run}
+<<dd_do>>
+*5.6.e - Add more quantitative variables as additional lines.
+*NOTE: Because data is in long form, specify the different vars in an over( )
+spider item_val if europe, ///
+    by(country) over(item_name) range(1 10) cuts(10) format(%2.0f) ///
+    title("[5.6.e] Views of different issues as justifiable (Europe)") ///
+    subtitle("1 = Never justifiable to 10 = Always justifiable")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-5_6_e-spider_3_var.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-5_6_e-spider_3_var.png){width=60% fig-alt="Spider plot of all three items across the European countries in the default tableau colors (blue for divorce, orange for LGB relations, green for premarital sex), with overlapping filled shapes."}
+
+::: {.callout-note appearance="simple" icon="false"}
+**spider** uses **colorpalette** to pick the colors (the default is *tableau*). See the Colors section (9.5) of these notes for details and options
+:::
+
+```{.stata-run}
+<<dd_do>>
+*5.6.f: Default palette "tableau" hard to distinguish lines. Switch to
+*   color-blind friendly "okabe" via palette( ) option
+spider item_val if europe, ///
+    by(country) over(item_name) range(1 10) cuts(10) format(%2.0f) ///
+    title("[5.6.f] Views of different issues as justifiable (Europe)") ///
+    subtitle("1 = Never justifiable to 10 = Always justifiable") ///
+    palette(okabe)
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-5_6_f-spider_3_var.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-5_6_f-spider_3_var.png){width=60% fig-alt="The same three-item spider plot in the okabe palette (black, orange, light blue)."}
+
+::: {.callout-note appearance="simple" icon="false"}
+I find the colors in the *okabe* palette easier to distinguish. But, the overlapping lines still make this hard to read in places
+:::
+
+```{.stata-run}
+<<dd_do>>
+*5.6.g: Because of overlapping lines, hard to read. Smoothing the lines helps
+*   with smooth( ) option
+spider item_val if europe, ///
+    by(country) over(item_name) range(1 10) cuts(10) format(%2.0f) ///
+    title("[5.6.g] Views of different issues as justifiable (Europe)") ///
+    subtitle("1 = Never justifiable to 10 = Always justifiable") ///
+    palette(okabe) smooth(.3)
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-5_6_g-spider_3_var_smooth.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-5_6_g-spider_3_var_smooth.png){width=60% fig-alt="The three-item spider plot in the okabe palette with smoothed, curved lines, which overlap less."}
+
+::: {.callout-note appearance="simple" icon="false"}
+Smoothing the lines with the **smooth( )** option helps prevent overlap
+:::
+
+## Potential problems with radar/spider plots
+
+- Remember all the limitations of pie charts? E.g., People being bad at judging angles and areas to indicate quantity
+  - Radar/spider plots have similar issues
+- When values overlap for a group, they can be difficult to understand
+- Radar/spider plots can also be hard to read when you have many groups
+  - E.g., See the plot below with all the countries in the World Values Survey included
+
+```{.stata-run}
+<<dd_do>>
+*5.6.h: Include all countries in the sample
+spider item_val, ///
+    by(country) over(item_name) range(1 10) cuts(10) format(%2.0f) ///
+    title("[5.6.h] Views of different issues as justifiable") ///
+    subtitle("1 = Never justifiable to 10 = Always justifiable") ///
+    palette(okabe)
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-5_6_h-spider_3_var_all_countries.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-5_6_h-spider_3_var_all_countries.png){width=60% fig-alt="Spider plot of the three items for all 52 countries: the country labels crowd and overlap around the circle and the spiky shapes are hard to read."}
+
+- You could display the information in a radar/spider plot as a bar chart or dot plot instead
+- But:
+
+> *"There is a strand of the data viz world that argues everything could be a bar chart. That's possibly true but also possibly a world without joy."* (Amanda Cox, Editor, The Upshot, quoted in [HBR 2013](https://hbr.org/2013/03/power-of-visualizations-aha-moment))
+
+> *"While bar charts sit at the top of the perceptual ranking list, let's be honest: They can be very boring... As chart creators, sometimes our challenge is to find ways to engage our audience, and deploying less common chart types from our data visualization toolbox can do just that."* ([Schwabish 2021](https://cup.columbia.edu/book/better-data-visualizations/9780231193115))

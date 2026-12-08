@@ -1,0 +1,100 @@
+---
+title: "5.4 Incorporating Measures of Uncertainty"
+---
+
+- In addition to their superiority for accurately comparing multiple groups, bar graphs also easily incorporate measures of uncertainty
+  - Confidence intervals (CIs) and standard errors (SEs) are common measures of uncertainty\*
+    - These are easily incorporated visually into bar graphs
+    - How would you visually incorporate a CI into a pie chart?
+- In general, my advice is to always include measures of uncertainty unless they make the plot unreadable / interfere with understanding the data
+  - More general advice on confidence intervals later in this course (Section 09)
+
+::: {.callout-note appearance="simple" icon="false"}
+\*Stata defaults to 95% confidence intervals with the implied **level(95)** option. You can change this---e.g., to 99% confidence intervals with **level(99)**. For ± 1 standard error use **level(68)**
+:::
+
+## Adding CIs and SEs in Stata
+
+- In Stata you cannot incorporate CIs with **graph bar** or **graph dot**
+- An easy way to calculate means (for continuous variables) or proportions (for binary/nominal/ordinal variables) along with associated confidence intervals is the **mean** or **prop** command
+- After **mean** or **prop** you can then use **marginsplot** to make an easy bar chart or dot plot
+  - This is easy but the graphs are quite limited
+- I find using **coefplot** to make the graph most effective\*
+  - This method is more cumbersome but makes a very nice and customizable graph
+
+::: {.callout-note appearance="simple" icon="false"}
+\*I omit the details here but cover them in detail in Section 11 in the context of model results; also see the code in this section's do-file
+:::
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_gss", clear
+(cda_gss.dta |  GSS 1972-2021 CDA - Categorical Data Analysis | date created 202
+> 3)
+
+. drop if year < 2010
+(53,043 observations deleted)
+
+. drop if employed != 1
+(6,811 observations deleted)
+
+. 
+. *5.4.a - easy version; not nearly as nice or customizable
+. qui prop degree
+
+. 
+. marginsplot, recast(bar) ylab(0(.1).6) ///
+>     title("[5.4.a] Proportion of US adults with each level of educational atta
+> inment") ///
+>     subtitle("Easy version with marginsplot") ytitle("Proportion")
+
+Variables that uniquely identify proportions: degree
+
+```
+
+![](fig/dvs-5_4_a-prop_degree-CIs.png){width=80% fig-alt="Bar chart made with marginsplot of the proportion with each level of education, with wide touching bars and small confidence intervals: high school is about .45, bachelor's about .24, graduate about .14, and less than high school and junior college under .10."}
+
+```{.stata-run}
+. *5.4.b - nicer, recommended version
+. *95% CIs - bar chart over one grouping var
+. coefplot, ///
+>     recast(bar) vertical barw(0.3) ciopts(recast(rcap) color(gs10)) citop ///
+>     ylab(0(.1).6) xtitle("Educational Attainment") ytitle("Proportion") ///
+>     title("[5.4.b] Proportion of US adults with each level of educational atta
+> inment")
+
+```
+
+![](fig/dvs-5_4_b-prop_degree-CIs.png){width=80% fig-alt="The same proportions as narrow red bars made with coefplot, with gray capped confidence intervals at the top of each bar."}
+
+## Add a second categorical IV
+
+- To add a second categorical IV grouping variable, calculate the estimates (using **prop**) separately for each category of the second grouping IV
+  - Use an **if** statement to select each group
+  - Save the estimates using **est store**
+  - Use **coefplot** to make the plot
+
+```{.stata-run}
+. *5.4.c
+. *To make the graph with an additional sorting nominal variable (gender here),
+. *   make the calculations separately for each group
+. qui prop degree if woman == 0
+
+. est store prmen
+
+. 
+. qui prop degree if woman == 1
+
+. est store prwom
+
+. 
+. coefplot prmen prwom, ///
+>     recast(bar) vertical barw(0.3) ciopts(recast(rcap) color(gs10)) citop ///
+>     ylab(0(.1).6) xtitle("Educational Attainment") legend(order(1 "Men" 3 "Wom
+> en")) ///
+>     title("[5.4.c] Proportion of US adults with each level of educational atta
+> inment") ///
+>     ytitle("Proportion")
+
+```
+
+![](fig/dvs-5_4_c-prop_degree_2_groups-CIs.png){width=80% fig-alt="Side-by-side red (men) and light blue (women) bars with confidence intervals for each education level; the proportions are similar for men and women, with women slightly higher at junior college and graduate degrees."}

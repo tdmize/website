@@ -1,0 +1,77 @@
+---
+title: "3.2 Additional Examples of Transformations"
+---
+
+- Height's distribution is fairly normal already so I see no reason to transform it
+- The two following examples show much less normal distributions
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_ah4", clear
+(cda_ah4.dta | Add Health Wave 4 - | )
+
+. 
+. *3.2.a
+. kdensity wages, ///
+>     title("[3.2.a] Distribution of Hourly Wages") ///
+>     xtitle("Hourly Wages")
+
+```
+
+![](fig/dvs-3_2_a-kdensity_wages.png){width=80% fig-alt="Kernel density plot of hourly wages from 0 to 500 dollars: a sharp spike near 10 dollars and an almost flat line along zero for the rest of the range, showing extreme right skew."}
+
+```{.stata-run}
+. *3.2.b - examine possible transformations
+. gladder wages, ///
+>     title("[3.2.b] Distributions of Possible Transformations of Wages")
+
+```
+
+![](fig/dvs-3_2_b-gladder_wages.png){width=80% fig-alt="Grid of nine histograms of wages under the ladder of powers transformations with normal curves overlaid; the cubic, square, and identity panels are piled up at the left, and the log panel looks closest to normal."}
+
+```{.stata-run}
+. *3.2.c - quantile-normal plot
+. qladder wages, ///
+>     title("[3.2.c] Quantile-Normal Plots for Possible Transformations of Wages
+> ")
+
+```
+
+![](fig/dvs-3_2_c-qladder_wages.png){width=80% fig-alt="Grid of nine quantile-normal plots of wages; most panels bend far away from the 45-degree line, and the log panel follows it most closely."}
+
+## Transformations with zeroes or negative values
+
+- Note that many transformations are impossible with negative values (e.g., taking the log of anything ≤ 0 undefined)
+  - Therefore, it can be a good idea to add a constant to a variable (if it includes negative values and/or zeroes) before using **gladder, ladder**, or **qladder**
+- Starting at 1 is a good rule of thumb as $ln(1) = 0$; numbers between 0 and 1 will be drawn quite far into a left tail if you take the log of them
+  - E.g. **gen wagesC = wages + 1**
+    - If *wages* contains some zeroes (but no negative values):
+      - *wagesC* can be logged
+      - *wages* will be problematic if logged because of the zeroes
+- In the next example, the count of exercise/activity (in the past week) has many zeroes so need to add 1 to distribution before trying transformations
+
+```{.stata-run}
+. *B/c of zeroes want to add a constant to start at one
+. gen exercisSS1 = exercisSS + 1
+(5 missing values generated)
+
+. 
+. *3.3.a
+. *Count variable of exercise/activity count
+. hist exercisSS, percent fcol(none) ///
+>     title("[3.3.a] Distribution of count of exercise/activity in last week")
+(bin=37, start=0, width=1.0810811)
+
+```
+
+![](fig/dvs-3_3_a-hist_exercisSS.png){width=80% fig-alt="Histogram of the number of times active in the last week, from 0 to 40: a tall bar at 0, most values below 15, and a long right tail."}
+
+```{.stata-run}
+. *3.3.b
+. *Possible transformations
+. gladder exercisSS1, ///
+>     title("[3.3.b] Distributions of Possible Transformations of Exercise Count
+> ")
+
+```
+
+![](fig/dvs-3_3_b-gladder_exercisSS.png){width=80% fig-alt="Grid of nine histograms of the exercise count plus one under the ladder of powers transformations; none of them looks normal, since the many zeroes remain a separate spike in every panel."}

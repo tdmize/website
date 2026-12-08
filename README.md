@@ -42,7 +42,7 @@ From the repository folder:
 quarto render
 ```
 
-or, in Stata, `do build.do render` (render only) / `do build.do mecompare` (rerun one package's Stata output, then render) / `do build_teaching.do cda 02` (rerun one teaching section's Stata output, then render; the Data Visualization workshop notes are `do build_teaching.do dmv notes`). Then commit and push, including `docs/`.
+or, in Stata, `do build.do render` (render only) / `do build.do mecompare` (rerun one package's Stata output, then render) / `do build_teaching.do cda 02` (rerun one teaching section's Stata output, then render; the Data Visualization workshop notes are `do build_teaching.do dmv notes`; the Data Visualization course sections are `do build_teaching.do dataviz 01 02 03 04 05`). Then commit and push, including `docs/`.
 
 When only the content of some pages changed, render just those pages; Quarto updates each page, the search index, and the sitemap. On Windows, run Quarto from Stata, in the repository folder, rather than from Git Bash, where it can hang after a page finishes. Stata runs the command in its own window, which closes when Quarto finishes, so send Quarto's messages to a log and show it in Stata:
 

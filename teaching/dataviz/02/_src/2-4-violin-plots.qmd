@@ -1,0 +1,152 @@
+---
+title: "2.4 Violin Plots"
+---
+<<dd_version: 2>>
+
+- Violin plots are a combination of box plots and kernel density plots
+  - Same rules as a box plot for those aspects (e.g., the "box" represents the interquartile range)
+- Instead of straight sides to the box, the shape of the box reflects the kernel density of the distribution
+
+![](images/violin-plot-example.png){width=50% fig-alt="Violin plots of tips by day (Thursday, Friday, Saturday, Sunday), each a colored shape whose width shows the density of tips, with a small box plot inside."}
+
+## The vioplot command
+
+- In Stata, use the user-written command [**vioplot**](https://ideas.repec.org/c/boc/bocode/s456902.html)\*: **vioplot *varname***
+  - Where *varname* is a continuous variable to be plotted
+- A benefit of a violin plot is both that it includes a lot of statistical information while simultaneously being fairly intuitive to understand despite some complicated statistics involved in making it
+
+::: {.callout-note appearance="simple" icon="false"}
+\*I generally recommend **vioplot** over the earlier **violin** command
+:::
+
+### Example data: stereotypes
+
+- Data for the following examples is stereotypes of masculinity reported for various groups
+  - Measured from 1 "not at all" to 10 "very"
+- Data is from a survey experiment by [Mize and Manago 2018](http://journals.sagepub.com/doi/full/10.1177/2329496518761999)
+
+```{.stata-run}
+<<dd_do>>
+*Load data | stereotypes of different groups
+use "https://tdmize.github.io/data/data/scs2", clear
+
+codebook masc, c
+tab sexocond gencond
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*2.4.a - Basic plot
+vioplot masc, density(col(eltblue)) ///
+    title("[2.4.a] Violin plot to show distribution of masculinity stereotypes")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-2_4_a-vioplot-masc.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-2_4_a-vioplot-masc.png){width=80% fig-alt="Vertical violin plot of the masculinity ratings from 1 to 10: a light blue shape, widest around 3 and 7, with a red box from 3 to 8 and a white dot at the median of 5."}
+
+```{.stata-run}
+<<dd_do>>
+*2.4.b - Flip the plot horizontal
+vioplot masc, horizontal density(col(eltblue)) ///
+    title("[2.4.b] Violin plot to show distribution of masculinity stereotypes")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-2_4_b-vioplot-masc-horizontal.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-2_4_b-vioplot-masc-horizontal.png){width=80% fig-alt="The same violin plot of masculinity ratings drawn horizontally across the 0 to 10 axis."}
+
+```{.stata-run}
+<<dd_do>>
+*2.4.c - Plot across sexual orientation groups
+vioplot masc, over(sexocond) horizontal density(col(eltblue)) ///
+    title("[2.4.c] Violin plot to show distribution of masculinity stereotypes") ///
+    subtitle("Across sexual orientation groups")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-2_4_c-vioplot-masc-by_sexorient.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-2_4_c-vioplot-masc-by_sexorient.png){width=80% fig-alt="Three horizontal violin plots of masculinity ratings, for gay/lesbian, bisexual, and heterosexual targets, with the group labels on the y-axis written vertically. The heterosexual ratings are spread to both ends of the scale; the bisexual ratings cluster in the middle."}
+
+## Changing orientation of axis labels
+
+- For most graphs in Stata, the orientation of the axis labels (e.g., horizontal, vertical, angled) is set by the graphics scheme (more on this in Section 09 of these notes)
+- Pre-Stata 18's default was to orient the y-axis labels vertically (Stata 18 orients them horizontally)
+  - I find vertical labels hard to read
+- The graphics scheme used in these notes (my own [**cleanplots**](/software/cleanplots/index.qmd)) orients them horizontally
+  - Some graph commands like **vioplot** override this
+    - But you can change it manually
+- Use a **ylabel( )** or **xlabel( )** option and specify the "angle" at which you want the labels to be (see more on [axis label options](https://www.stata.com/manuals/g-3axis_label_options.pdf) here)
+  - Vertical (the default in [2.4.c] above) is 90-degrees
+  - For horizontal specify angle at 0 degrees
+  - See the 45-degree example below
+
+```{.stata-run}
+<<dd_do>>
+*2.4.d - Flip the y-axis group labels horizontal as well.
+*   NOTE: Trick is to "angle" the ylabels at zero degrees
+vioplot masc, over(sexocond) horizontal ylabel(, angle(0)) density(col(eltblue)) ///
+    title("[2.4.d] Violin plot to show distribution of masculinity stereotypes") ///
+    subtitle("Across sexual orientation groups")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-2_4_d-vioplot-masc-by_sexorient-horiz_labels.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-2_4_d-vioplot-masc-by_sexorient-horiz_labels.png){width=80% fig-alt="The three horizontal violin plots by sexual orientation, now with the group labels written horizontally."}
+
+```{.stata-run}
+<<dd_do>>
+*2.4.e - Show 45 degree y-axis angled labels
+vioplot masc, over(sexocond) horizontal ylabel(, angle(45)) density(col(eltblue)) ///
+    title("[2.4.e] Violin plot to show distribution of masculinity stereotypes") ///
+    subtitle("Across sexual orientation groups")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-2_4_e-vioplot-masc-by_sexorient-45_labels.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-2_4_e-vioplot-masc-by_sexorient-45_labels.png){width=80% fig-alt="The three horizontal violin plots by sexual orientation, with the group labels angled at 45 degrees."}
+
+## Adding a second over variable
+
+- **vioplot** allows two **over( )** options which allows you to further break out the distributions over another grouping variable
+- This is easy to do but I found getting readable labels difficult with the horizontal graph (which I generally prefer)
+  - Much easier to read in the **vertical** (default) orientation if you have many groupings
+
+```{.stata-run}
+<<dd_do>>
+*2.4.f - Two different grouping variables
+vioplot masc, over(sexocond) over(gencond) density(col(eltblue)) ///
+    title("[2.4.f] Violin plot to show distribution of masculinity stereotypes") ///
+    subtitle("Across sexual orientation and gender")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-2_4_f-vioplot-masc-by_sexorient_gender.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-2_4_f-vioplot-masc-by_sexorient_gender.png){width=80% fig-alt="Six vertical violin plots of masculinity ratings: heterosexual, bisexual, and gay/lesbian targets for men, then the same three for women. Heterosexual men are rated near 9 and heterosexual women near 2; gay men are rated low (near 3) and lesbian women high (near 8)."}
+
+```{.stata-run}
+<<dd_do>>
+*2.4.g - flip the order of the grouping variables
+vioplot masc, over(gencond) over(sexocond) density(col(eltblue)) ///
+    title("[2.4.g] Violin plot to show distribution of masculinity stereotypes") ///
+    subtitle("Across sexual orientation and gender")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-2_4_g-vioplot-masc-by_sexorient_gender.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-2_4_g-vioplot-masc-by_sexorient_gender.png){width=80% fig-alt="The same six violin plots ordered as men then women within heterosexual, bisexual, and gay/lesbian, so each pair compares men and women of the same sexual orientation."}
