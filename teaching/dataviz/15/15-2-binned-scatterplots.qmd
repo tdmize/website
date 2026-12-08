@@ -1,0 +1,80 @@
+---
+title: "15.2 Binned Scatterplots"
+---
+
+- Scatterplots and scatterplot smoothing methods like lowess are less useful when you have lots of data
+  - Graphs become impossible to read (but could plot random subsample)
+- A binned scatterplot is a useful tool for these and other cases ([Stepner 2014](https://michaelstepner.com/binscatter/binscatter-StataConference2014.pdf))
+  - "bin" the *x* variable into groups (e.g., 20 age groups) and then calculate the mean of the *y* variable for each bin
+
+**Table 1:** Descriptive Statistics for 21 waves of longitudinal data of Australians (*N~2~* = 29,186; *N~1~* = 242,933)
+
+|                        |  Mean |    SD |  Min. |   Max. |
+|:-----------------------|------:|------:|------:|-------:|
+| *Physical Health Scale* | 77.37 | 21.38 |  0.00 | 100.00 |
+| *Mental Health Scale*   | 72.23 | 19.13 |  0.00 | 100.00 |
+| *Role Count*            |  4.15 |  1.33 |  0.00 |   8.00 |
+| *Age*                   | 46.57 | 17.93 | 18.00 | 101.00 |
+
+*The rest of this page uses restricted-access data (the HILDA survey), so the data file is not available to download.*
+
+```{.stata-run}
+. use "RaRc-03-analysis", clear
+(RaRc | Analysis data)
+
+. *15.2.a
+. scatter PHscale age, jitter(3) ///
+>     title("[15.2.a] Relationship between age and physical health (N = 242,933)
+> ")
+
+```
+
+![](fig/dvs-15_2_a-scatter-PHscale_age.png){width=80% fig-alt="Scatterplot of physical health by age with so many points that it is a solid red mass covering nearly the whole plot, so no relationship can be seen."}
+
+## Binned scatterplots in Stata
+
+- The Stata user-written programs [**binscatter**](https://michaelstepner.com/binscatter/binscatter-StataConference2014.pdf) and [**binscatterhist**](https://ideas.repec.org/c/boc/bocode/s458855.html) are both extremely useful
+  - Same basic syntax as **scatter**
+  - Check out the examples in the help files---they nicely display the features of each program
+
+```stata
+binscatter y x
+```
+
+- By default, a linear fit line will be included; can exclude with **line(none)** option
+  - Try a quadratic fit line instead with **line(qfit)**
+- To add histograms to show the distributions of the variables on the graph use **binscatterhist** and add a **hist(y x)** option
+
+```{.stata-run}
+. *15.2.b - Binned scatterplot
+. binscatter PHscale age, ///
+>     title("[15.2.b] Binned scatterplot for physical health by age") ///
+>     ytitle("Physical health scale") line(none)
+
+```
+
+![](fig/dvs-15_2_b-binscatter-PHscale_age.png){width=80% fig-alt="Binned scatterplot: mean physical health in 20 age bins, about 86 at the youngest ages (about 19), falling slowly through the 30s and then more steeply to about 51 at the oldest ages (about 83)."}
+
+```{.stata-run}
+. *15.2.c - Add histograms
+. binscatterhist PHscale age, hist(PHscale age) xmin(15) ymin(40) ///
+>     title("[15.2.c] Binned scatterplot for physical health by age") ///
+>     ytitle("Physical health scale")
+(242,933 real changes made)
+
+```
+
+![](fig/dvs-15_2_c-binscatter-PHscale_age.png){width=80% fig-alt="The binned scatterplot of physical health by age with a straight linear fit line, which sits above the binned means at the youngest and oldest ages and below them in the middle, plus a histogram of physical health along the left side and a histogram of age along the bottom."}
+
+```{.stata-run}
+. *15.2.d - Try a quadratic line fit
+. binscatterhist PHscale age, ///
+>     hist(PHscale age) xmin(15) ymin(40) line(qfit) ///
+>     title("[15.2.d] Binned scatterplot for physical health by age") ///
+>     subtitle("Including a quadratic line fit") ///
+>     ytitle("Physical health scale")
+(242,933 real changes made)
+
+```
+
+![](fig/dvs-15_2_d-binscatter-PHscale_age.png){width=80% fig-alt="The same binned scatterplot with histograms and a curved quadratic fit line, flat at about 86 at the youngest ages and bending down to about 53 at the oldest, which follows the binned means closely."}

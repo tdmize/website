@@ -1,0 +1,169 @@
+---
+title: "12.5 Advanced Topics in Plots of Predictions"
+---
+
+- As models become more complicated, visualizations become more and more important
+  - E.g., For a linear effect a coefficient summarizes the effect fairly well
+- What about an ordinal logit model when a DV has 5 categories? How can one coefficient for age possibly fully summarize the effect?
+  - I omit most of the details of the following models as not everyone in the course will be familiar with them
+    - See [Long and Freese's (2014)](https://www.stata.com/bookstore/regression-models-categorical-dependent-variables/) excellent book and/or my [Categorical Data Analysis course](../../cda/index.qmd)
+  - But the important point is Stata makes it easy to plot model predictions even when the model is categorical, multilevel, longitudinal, etc.
+
+## Predictions from ordinal and multinomial models
+
+- Consider a 5-category ordinal DV
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/addhealth4", clear
+(addhealth4_dmv.dta | Add Health Wave IV | DMV Workshop)
+
+. 
+. fre health
+
+health -- Health SelfAssessment
+-----------------------------------------------------------------
+                    |      Freq.    Percent      Valid       Cum.
+--------------------+--------------------------------------------
+Valid   1 Poor      |         41       0.95       0.95       0.95
+        2 Fair      |        340       7.89       7.89       8.85
+        3 Good      |       1381      32.06      32.06      40.91
+        4 Very Good |       1722      39.98      39.98      80.89
+        5 Excellent |        823      19.11      19.11     100.00
+        Total       |       4307     100.00     100.00           
+-----------------------------------------------------------------
+
+```
+
+- And an ordinal logit model predicting health self-assessment
+- Predictions and plots with **margins** and **marginsplot** are easy (exact same syntax as with linear regression and **regress**)
+
+```{.stata-run}
+. qui ologit health role i.woman age income i.race i.educ
+
+. 
+. qui margins, at(role=(0(1)10))
+
+. 
+. *12.5.a - Dashed line for CIs
+. marginsplot, recastci(rline) ciopts(lpat(dash) col(gs12)) ylab(0(.1).5) ///
+>     legend(order(6 "Poor" 7 "Fair" 8 "Good" 9 "Very Good" 10 "Excellent")) ///
+>     ytitle("Pr(Self-Rated Health)") xtitle("Social Roles Count") ///
+>     title("[12.5.a] Predicted Health Status Based on Number of Social Roles He
+> ld", ///
+>         size(medium))
+
+Variables that uniquely identify margins: role
+
+```
+
+![](fig/dvs-12_5_a-ologit_health.png){width=80% fig-alt="Predicted probabilities of each of five self-rated health categories by number of social roles held, 0 to 10, lines with markers and gray dashed confidence intervals: very good (black squares) rises from 0.35 to 0.42; good (gray hollow squares) falls from 0.39 to 0.27; excellent (teal triangles) rises from 0.13 to 0.25; fair (light blue) falls from 0.12 to 0.06; poor (red) stays near 0.01."}
+
+## Comparing predictions across models
+
+- Often, you may want to compare the predictions of two different models
+  - E.g., A "sensitivity analysis" to see how different the results would be if you uses a different model
+- E.g., Ordinal models make strict assumptions which are relaxed in the more flexible---but also less efficient---nominal model
+  - Useful to check predictions in both; if the same---prefer the more parsimonious ordinal model
+- Consider a 5-category political party identification variable which could plausibly be treated as ordinal or nominal
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/gss", clear
+(gss.dta | GSS 1972 - 2016 Data | DMV Workshop)
+
+. drop if year < 2010
+(53,043 observations deleted)
+
+. drop if partyid5 >= .
+(325 observations deleted)
+
+. 
+. fre partyid5
+
+partyid5 -- Political Party Affiliation
+--------------------------------------------------------------------
+                       |      Freq.    Percent      Valid       Cum.
+-----------------------+--------------------------------------------
+Valid   1 Strong Dem   |       1586      17.43      17.43      17.43
+        2 Dem          |       2835      31.16      31.16      48.59
+        3 Independent  |       1708      18.77      18.77      67.37
+        4 Republican   |       2078      22.84      22.84      90.21
+        5 Strong Repub |        891       9.79       9.79     100.00
+        Total          |       9098     100.00     100.00           
+--------------------------------------------------------------------
+
+```
+
+This example from [Mize, Doan, and Long 2019](https://doi.org/10.1177/0081175019852763)
+
+- Fit both an ordinal and a nominal model and save the estimates
+
+```{.stata-run}
+. qui ologit partyid5 c.age##c.age i.woman c.edyrs i.parent i.married ///
+>     i.race c.faminc i.employed i.region4 i.year, or
+
+. est store oparty
+
+. 
+. qui mlogit partyid5 c.age##c.age i.woman c.edyrs i.parent i.married ///
+>     i.race c.faminc i.employed i.region4 i.year, rrr
+
+. est store mparty
+
+```
+
+- Create plots of predictions using **margins** and **marginsplot** in each
+  - Save the graphs in memory using the **name( )** option so you can then combine the plots into a single graph with two panels using **graph combine** for comparison
+
+```{.stata-run}
+. *12.5.b - Effect of Age - Ologit
+. est restore oparty
+(results oparty are active now)
+
+. qui margins, at(age=(18(4)82))
+
+. marginsplot, noci ylab(0(.1).4) xlab(20(10)80) ///
+>     legend(order(1 "Strong Dem" 2 "Democrat" 3 "Independent" ///
+>         4 " Republican" 5 "Strong Repub") size(medsmall) position(6) rows(3)) 
+> ///
+>     plot1opts(lcolor(blue*1.2) lpat(solid) msym(O) mcol(blue*1.2)) ///
+>     plot2opts(lcolor(ltblue) lpat(dash) msym(Oh) mcol(ltblue)) ///
+>     plot3opts(lcolor(gs9) lpat(solid) msym(none)) ///
+>     plot4opts(lcolor(red*.4) lpat(dash) msym(Sh) mcol(red*.4)) ///
+>     plot5opts(lcolor(red*.9) lpat(solid) msym(S) mcol(red*.9)) ///
+>     plotopts(lwidth(medthick)) ///
+>     xtitle("Age in Years", size(medium)) ytitle("Pr(Party Affiliation)") ///
+>     title("[12.5.b] Ordinal Logit", size(large)) name(oage, replace)
+
+Variables that uniquely identify margins: age
+
+. 
+. *Effect of Age - Mlogit
+. est restore mparty
+(results mparty are active now)
+
+. qui margins, at(age=(18(4)82))
+
+. marginsplot, noci ylab(0(.1).4) xlab(20(10)80) ///
+>     legend(order(1 "Strong Dem" 2 "Democrat" 3 "Independent" ///
+>         4 " Republican" 5 "Strong Repub") size(medsmall) position(6) rows(3)) 
+> ///
+>     plot1opts(lcolor(blue*1.2) lpat(solid) msym(O) mcol(blue*1.2)) ///
+>     plot2opts(lcolor(ltblue) lpat(dash) msym(Oh) mcol(ltblue)) ///
+>     plot3opts(lcolor(gs9) lpat(solid) msym(none)) ///
+>     plot4opts(lcolor(red*.4) lpat(dash) msym(Sh) mcol(red*.4)) ///
+>     plot5opts(lcolor(red*.9) lpat(solid) msym(S) mcol(red*.9)) ///
+>     plotopts(lwidth(medthick)) ///
+>     xtitle("Age in Years", size(medium)) ytitle("Pr(Party Affiliation)") ///
+>     title("[12.5.b] Multinomial Logit", size(large)) name(mage, replace)
+
+Variables that uniquely identify margins: age
+
+. 
+. graph combine oage mage
+
+```
+
+![](fig/dvs-12_5_b-ologit_mlogit_age.png){width=80% fig-alt="Two panels of predicted probabilities of five party affiliations by age, 18 to 82. Ordinal logit (left): the curves change little with age; Democrat stays near 0.3, Republican near 0.22 to 0.27, Strong Dem near 0.14 to 0.19, Independent near 0.18, and Strong Repub near 0.09 to 0.12. Multinomial logit (right): the curves change much more; Strong Dem rises from about 0.08 to 0.27, Independent falls from 0.23 to 0.08, Democrat falls from 0.36 to 0.26, and Strong Repub rises from 0.05 to 0.15."}
+
+
+The graph replicates Figure 6 from [Mize, Doan, and Long 2019](https://doi.org/10.1177/0081175019852763)

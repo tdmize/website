@@ -1,0 +1,385 @@
+---
+title: "10.2–10.7 Choropleth Maps"
+---
+<<dd_version: 2>>
+
+- Choropleth maps use color fills to encode quantitative information onto maps
+  - Different colors can represent different values of nominal variables
+  - Different shades of a color can represent the value of an ordinal variable or a percentile/bin of a continuous variable
+- Election maps are a common use of choropleth maps
+- Maps are helpful when geography/distance is important
+  - Maps are also intuitive to those familiar with the locale being displayed
+- But maps present many of the same issues discussed for area plots
+  - Plus, the size of a geographic area is almost never perfectly correlated with the quantitative value being displayed
+  - And, only effective if audience knows the geography being displayed
+
+## New York Times -- 1896 US Presidential Election
+
+![](images/nyt-1896-election-map.png){width=80% fig-alt="New York Times map of the 1896 presidential election: states that cast their electoral votes for McKinley in white and states for Bryan in black, with most of the South and West in black."}
+
+![](images/election-2020-map.png){width=70% fig-alt="Map of the 2020 presidential election results by state, with Biden's states (306 electoral votes) in blue and Trump's states (232) in red, each labeled with its electoral votes."}
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/pew-europe-gay-marriage-map.png){fig-alt="Pew Research Center map titled Young adults in Central and Eastern Europe largely oppose gay marriage: countries shaded from light blue (under 20 percent of 18 to 34 year olds opposed) to dark blue (80 percent or more), with Western Europe light and Russia, Ukraine, Belarus, Georgia, and Armenia dark."}
+:::
+::: {.column width="50%"}
+![](images/potato-tomato-europe.jpeg){fig-alt="Joke map titled How to divide Europe? with a dashed line splitting the continent into Potato Europe in the north and Tomato Europe in the south."}
+:::
+::::
+
+## Making choropleth maps in Stata with spmap
+
+- Stata has no built in command to make maps. However, choropleth maps are simply:
+  - A series of xy-coordinates (to draw the boundaries of a county/state/country)
+  - Plus quantitative information about what color to shade the area of interest
+- **spmap** can build the map and color areas based on variables in the data
+  - **spmap** needs both a dataset with information to be plotted (e.g., presidential vote outcome) and a coordinates "shape" file (e.g., U.S. state boundaries)
+
+```stata
+spmap yvar using "shape_file.dta"
+```
+
+- A great [beginner's guide to using **spmap** here](https://www.stata.com/support/faqs/graphics/spmap-and-maps/) (start with this)
+  - Then, a fantastic guide to making maps using **spmap** with tons of examples from [Naqvi](https://medium.com/the-stata-guide/covid-19-visualizations-with-stata-part-4-maps-fbd4fe2642f6)
+
+## Example Stata code: spmap
+
+- The **id( )** option is required and is the common identifier for the geographic area (e.g., which U.S. state?) across the dataset and the coordinates file
+- **spmap** comes with many color schemes built in; specify with **fcolor( )**
+  - Custom colors can be specified by listing them in **fcolor( )**
+  - Many different options exist for how to group the quantitative information encoded as colors on the plot (see the help file)
+    - **clnumber(#)** specifies how many color groupings
+    - Example [10.2.e] below uses **clmethod(custom)** and specifies the groupings in the **clbreaks( )** option
+
+```{.stata-run}
+<<dd_do>>
+*Download the coordinate files used below to your working directory
+foreach f in state_albers county_albers_conus county_mercator ///
+    worldcoor worldcoor_merc {
+    copy "https://tdmize.github.io/data/data/`f'.dta" "`f'.dta", replace
+}
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*State level US data
+use "https://tdmize.github.io/data/data/usstates", clear
+
+*10.2.a
+*LGB Policy: Map excluding Alaska and Hawaii
+spmap lgbpolicy using "state_albers.dta" ///
+    if NAME != "Alaska" & NAME != "Hawaii", ///
+    id(_ID) fcolor(white pink) clmethod(unique) ///
+    title("[10.2.a] LGB Employment Discrimination Policies by State") ///
+    legend(order(1 "No Policy" 3 "LGB Discrimination Policy") ///
+    size(medsmall))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_2_a-us_lgb_policy.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_2_a-us_lgb_policy.png){width=80% fig-alt="Map of the contiguous US states with states that had an LGB employment discrimination policy in pink and states with no policy in white; the pink states are on the West Coast, in the Mountain West (Nevada, Utah, Colorado, New Mexico), the Upper Midwest (Minnesota, Iowa, Wisconsin, Illinois), and the Northeast."}
+
+\*Map shows policies as of 2018; [2020 Supreme Court](https://www.npr.org/2020/06/15/863498848/supreme-court-delivers-major-victory-to-lgbtq-employees) ruling supersedes these policies for most employment considerations
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/uscounty", clear
+
+*10.5.a
+spmap pct_college using county_mercator if state == "IN", ///
+    id(_ID) clmethod(custom) clbreaks(5 12.5 20 27.5 35 42.5 100) ///
+    title("[10.5.a] % Adults in County with College Degree - 2016", size(medlarge)) ///
+    legend(order(7 "42.5 +" 6 "35 - 42.5%" 5 "27.5 - 35%" 4 "20 - 27.5% " ///
+    3 "12.5 - 20% " 2 "0 - 12.5%") pos(4) size(small))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_5_a-indiana_college.png", replace width(1400)
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*Recode population into 1000s
+replace popu2016 = popu2016 / 1000
+lab var popu2016 "County Population in 1000s"
+
+*10.5.b
+spmap popu2016 using county_mercator if state == "IN", ///
+    id(_ID) clmethod(custom) clbreaks(0 10 25 50 100 200 1000) ///
+    title("[10.5.b] Population Size per County - 2016", size(medlarge)) ///
+    legend(order(7 "200k+" 6 "100 - 200k" 5 "50 - 100k" 4 "25 - 50k" ///
+    3 "10 - 25k" 2 "0 - 10k") pos(4) size(small))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_5_b-indiana_popu.png", replace width(1400)
+<</dd_do>>
+```
+
+:::: {.columns}
+::: {.column width="50%"}
+![](fig/dvs-10_5_a-indiana_college.png){fig-alt="Map of Indiana counties shaded in grays by the percent of adults with a college degree in 2016, from white (0 to 12.5 percent) to black (42.5 percent or more); the darkest counties are around Indianapolis and the university counties of Monroe and Tippecanoe."}
+:::
+::: {.column width="50%"}
+![](fig/dvs-10_5_b-indiana_popu.png){fig-alt="Map of Indiana counties shaded in grays by population in 2016, from white (under 10,000) to black (200,000 or more); the darkest counties include Marion (Indianapolis) and Hamilton in the center, Lake and St. Joseph in the north, and Allen in the northeast."}
+:::
+::::
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/world", clear
+
+*10.6.a
+*5 Income Groups
+spmap income_grp using "worldcoor_merc.dta" if NAME != "Antarctica", id(_ID) ///
+    clmethod(unique) fcolor(green*1.9 green*1.1 green*.7 green*.4 green*.1) ///
+    title("[10.6.a]")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_6_a-world_gdp_categorical.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_6_a-world_gdp_categorical.png){width=80% fig-alt="World map with the Mercator projection with countries shaded in five greens by income group, from dark green for high income OECD countries (e.g., the United States, Canada, Western Europe, Australia) to very light green for low income countries (mostly in Africa)."}
+
+```{.stata-run}
+<<dd_do>>
+*10.6.b switch to xy coordinates shape file
+spmap income_grp using "worldcoor.dta" if NAME != "Antarctica", id(_ID) ///
+    clmethod(unique) fcolor(green*1.9 green*1.1 green*.7 green*.4 green*.1) ///
+    title("[10.6.b] Using xy coordinates with no projection")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_6_b-world_gdp_categorical.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_6_b-world_gdp_categorical.png){width=80% fig-alt="The same income group map drawn from unprojected xy coordinates: wider and flatter, with a much smaller Greenland and Russia."}
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/usstates", clear
+
+*10.2.b
+*2016 US Election - Mapping Who Won Each State (Binary)
+spmap clintonwon using "state_albers.dta" ///
+    if NAME != "Alaska" & NAME != "Hawaii", ///
+    id(_ID) fcolor(red blue) clmethod(unique) ///
+    title("[10.2.b] 2016 US Presidential Election Results") ///
+    legend(order(2 "Trump" 3 "Clinton") size(medsmall))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_2_b-us_2016_election.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_2_b-us_2016_election.png){width=80% fig-alt="Map of the 2016 presidential election winner in each contiguous state, red for Trump and blue for Clinton; most of the map's area is red, with blue on the West Coast, in Nevada, Colorado, New Mexico, Minnesota, Illinois, Virginia, and the Northeast."}
+
+```{.stata-run}
+<<dd_do>>
+*10.2.c
+*Red for % Republican: Map excluding Alaska, Hawaii, & DC
+spmap pcttrump using "state_albers.dta" ///
+    if NAME != "Alaska" & NAME != "Hawaii" & NAME != "District of Columbia", ///
+    id(_ID) clmethod(custom) clbreaks(.2 .25 .3 .35 .4 .45 .5 .55 .6 .65 .7) ///
+    fcolor(red*.05 red*.1 red*.2 red*.3 red*.4 red*.5 red*1.5 red*2 red*2.5 red*3) ///
+    title("[10.2.c] Percent of Votes Cast for Trump - 2016 US Election", size(medlarge)) ///
+    legend(order(11 "65 - 70%" 10 "60 - 65%" 9 "55 - 60%" 8 "50 - 55%" 7 "45 - 50%" ///
+    6 "40 - 45%" 5 "35 - 40%" 4 "30 - 35% " 3 "25 - 30% " 2 "20 - 25%"))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_2_c-us_trump_reds.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_2_c-us_trump_reds.png){width=80% fig-alt="Map of the percent of votes cast for Trump in each contiguous state, shaded from very light pink (20 to 25 percent) to very dark red (65 to 70 percent); the darkest states are in the Plains and the South, such as Wyoming, Oklahoma, and West Virginia, and the lightest are California, Vermont, and Massachusetts."}
+
+```{.stata-run}
+<<dd_do>>
+*10.2.e
+*Blue to Red for % Democrat -> Repub: Map excluding Alaska, Hawaii, & DC
+spmap propclint using "state_albers.dta" ///
+    if NAME != "Alaska" & NAME != "Hawaii" & NAME != "District of Columbia", ///
+    id(_ID) clmethod(custom) ///
+    clbreaks(.2 .3 .375 .425 .475 .525 .575 .625 .7 .8) ///
+    fcolor(red*2 red*1.5 red red*.5 white blue*.5 blue blue*1.5 blue*2) ///
+    title("[10.2.e] Percent of Votes Cast for Clinton - 2016 US Election", size(medlarge)) ///
+    legend(title("% Vote for Clinton", size(small)) ///
+    order(10 "70 - 80%" 9 "62.5 - 70%" 8 "57.5 - 62.5%" 7 "52.5 - 57.5%" ///
+    6 "47.5 - 52.5%" 5 "42.5 - 47.5%" 4 "37.5 - 42.5%" 3 "30 - 37.5% " 2 "20 - 30%"))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_2_e-us_election-blue_to_red.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_2_e-us_election-blue_to_red.png){width=80% fig-alt="Map of the percent of the two-party vote for Clinton in each contiguous state on a diverging scale: dark red for 20 to 30 percent, through white for close states (47.5 to 52.5 percent, e.g., Michigan, Pennsylvania, Wisconsin, Florida), to dark blue for 62.5 to 80 percent (e.g., California, New York, Massachusetts)."}
+
+```{.stata-run}
+<<dd_do>>
+*10.2.f
+*Shift in Turnout 2012 to 2016
+spmap shift_pct using "state_albers.dta" ///
+    if NAME != "Alaska" & NAME != "Hawaii" & NAME != "District of Columbia", ///
+    id(_ID) clmethod(eqint) eirange(-.05 .05) clnumber(10) ///
+    fcolor(gold*1.5 gold gold*.7 gold*.4 gold*.15 purple*.15 purple*.4 purple*.7 purple purple*2) ///
+    title("[10.2.f] Percent Change in Voter Turnout from 2012 to 2016 US Election", size(medlarge)) ///
+    legend(order(11 "+4 to +5%" 10 "+3 to +4%" 9 "+2 to +3%" 8 "+1 to +2%" ///
+    7 "0 to +1%" 6 "0 to -1%" 5 "-1 to -2%" 4 "-2 to -3% " ///
+    3 "-3 to -4% " 2 "-4 to -5%"))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_2_f-us_shift_turnout.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_2_f-us_shift_turnout.png){width=80% fig-alt="Map of the percent change in voter turnout from 2012 to 2016 in each contiguous state on a diverging scale from dark gold (a 4 to 5 percent decrease) to dark purple (a 4 to 5 percent increase); most states are light purple, with gold for decreases in states such as Wisconsin, Mississippi, Minnesota, Iowa, and Ohio."}
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/uscounty", clear
+
+*10.3.a
+spmap propclint using county_albers_conus if state != "AK" ///
+    & state != "HI" & state != "DC", ///
+    id(_ID) clmethod(custom) ///
+    clbreaks(0 .2 .35 .45 .55 .65 .8 1) ///
+    fcolor(red*2 red red*.5 white blue*.5 blue blue*2) ///
+    title("[10.3.a] Percent of Votes Cast for Clinton/Trump - 2016 US Election", size(medlarge)) ///
+    legend(title("% Vote for Clinton", size(small)) ///
+    order(8 "80 - 100%" 7 "65 - 80%" 6 "55 - 65%" 5 "45 - 55%" ///
+    4 "35 - 45%" 3 "20 - 35% " 2 "0 - 20%")) name(county_pres, replace)
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_3_a-uscounty-2016_election.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_3_a-uscounty-2016_election.png){width=80% fig-alt="County map of the percent of votes cast for Clinton in 2016 on a red-white-blue scale: the map is overwhelmingly red, especially dark red in the Plains, with scattered blue counties in cities, along the coasts, the Black Belt of the South, and the Southwest border."}
+
+```{.stata-run}
+<<dd_do>>
+*10.3.b
+spmap total_votes_2016 using county_albers_conus, ///
+    id(_ID) clmethod(custom) ///
+    clbreaks(0 25000 50000 100000 150000 200000 300000 500000 1000000 2000000 3000000) ///
+    title("[10.3.b] Total Number of Votes in Presidential Election - 2016", size(medlarge)) ///
+    fcolor(gs16 gs14 gs12 gs11 gs10 gs9 gs8 gs6 gs4 gs2) ///
+    legend(title("Number of Votes", size(small)) ///
+    order(11 "2 - 3 mil" 10 "1 - 2 mil" 9 "500 - 1 mil" 8 "300 - 500k" ///
+    7 "200 - 300k" 6 "150 - 200k" 5 "100 - 150k" 4 "50 - 100k" ///
+    3 "25 - 50k" 2 "0 - 25k") size(vsmall))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_3_b-uscounty-num_voters.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_3_b-uscounty-num_voters.png){width=80% fig-alt="County map of the total number of votes cast in 2016 in grays from white (under 25,000) to near black (2 to 3 million): most of the map is white, with dark counties only in large metro areas such as Los Angeles, Chicago, Phoenix, and the Northeast."}
+
+```{.stata-run}
+<<dd_do>>
+*10.3.c
+spmap shiftgop using county_albers_conus, ///
+    id(_ID) fcolor(BuRd) clmethod(eqint) eirange(-.25 .25) clnumber(10) ///
+    title("[10.3.c] Shift in Percent of Vote for GOP: 2012 to 2016", size(medlarge)) ///
+    legend(order(11 "20 to 25%" 10 "15 to 20%" 9 "10 to 15%" 8 "5 to 10%" ///
+    7 "0 to 5%" 6 "-5 to 0%" 5 "-5 to -10%" 4 "-10 to -15%" ///
+    3 "-15 to -20%" 2 "- 20 to -25%") size(vsmall))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_3_c-uscounty-shift_gop.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_3_c-uscounty-shift_gop.png){width=80% fig-alt="County map of the shift in the percent of the vote for the GOP from 2012 to 2016 on a blue-to-red scale: most counties are light to medium red (a 0 to 15 point gain), darkest in the Upper Midwest and northern New England, with light blue counties (shifts toward Democrats) mainly in the West, Texas, and some cities."}
+
+## Combating the size ≠ vote problem
+
+- The maps above make clear that relying on maps to understand quantitative values can be problematic because geographic size does not necessarily correlate directly with the quantitative metric being plotted
+  - Re-examine the county election map coded blue/red for presidential vote
+    - Is there any way you would conclude from the maps shown so far that Clinton won the popular vote by about 3 million votes in 2016?
+- Maps are effective for displaying geographic information
+  - This can be important!
+  - Maps are bad at displaying totals/sums
+    - One solution: combine the geographic power of maps with the quantitative power of bar graphs or dot plots
+
+```{.stata-run}
+<<dd_do>>
+*NOTE: The combined graph below combines map 10.3.a (saved as county_pres)
+*   above with the bar chart created below
+
+*input matrix of overall results
+matrix clint16 = (48.18)
+matrix trump16 = (46.09)
+
+*10.4.a
+coefplot (matrix(clint16[,1]), col(blue)) (matrix(trump16[,1]), col(red)), ///
+    recast(bar) barw(.2) xlab(0(10)60) ///
+    title("[10.4.a] Percent of Vote") ylab("") xline(50) fysize(20) ///
+    legend(order(2 "Clinton" 4 "Trump")) name(bar_pres, replace)
+
+graph combine bar_pres county_pres, row(2)
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_4_a-election-map_bar.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_4_a-election-map_bar.png){width=80% fig-alt="Combined graph with a short bar chart on top showing Clinton's 48.2 percent of the vote (blue) just ahead of Trump's 46.1 percent (red), with a reference line at 50, above the mostly red county map of the 2016 vote."}
+
+```{.stata-run}
+<<dd_do>>
+// Dot plot of State level election results //
+use "https://tdmize.github.io/data/data/usstates", clear
+drop if state == 9 // drop DC
+
+*Get estimates of the means
+qui reg propclint ibn.state, nocon
+est store presmod
+
+qui margins state if clintonwon == 1, post
+est store clintstates
+est restore presmod
+qui margins state if clintonwon == 0, post
+est store trumpstates
+
+*10.4.b
+coefplot (clintstates, msym(o) col(blue)) (trumpstates, msym(o) col(red)), ///
+    sort xline(.5) ylab(, labsize(vsmall)) xlab(.2(.1).8) ///
+    xtitle("[10.4.b] Percent of Two Party Vote for Clinton", size(small)) ///
+    legend(order(2 "States Clinton Won" 4 "States Trump Won"))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_4_b-dotplot-2016_election.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_4_b-dotplot-2016_election.png){width=80% fig-alt="Dot plot of Clinton's share of the two-party vote in each of the 50 states, sorted from Wyoming (about .24) at the top to Hawaii (about .67) at the bottom, with red dots for states Trump won and blue dots for states Clinton won, and a vertical line at .5."}
+
+### Combating the size ≠ vote problem: alternatives
+
+- Political scientists and political journalists have proposed many creative solutions for these problems
+- Some fun solutions are illustrated below
+  - There is no code for these---only for illustration
+    - Some you can do in Stata (e.g., [see some **maptile** examples](https://nariyoo.com/stata-how-to-create-the-map-maptile-package/))
+    - Some you may be able to do in Stata with much effort (e.g., [Naqvi 2021](https://medium.com/the-stata-guide/stata-graphs-tilemaps-part-i-africa-9c0b28c30066) shows how to make some of these shape files from scratch)
+    - Some you probably can't do in Stata
+
+![](images/daily-kos-district-cartogram.jpeg){width=80% fig-alt="Daily Kos Elections cartogram titled 2020 Presidential Winner and House Incumbent Party by District: every congressional district drawn with the same area, so states are distorted, colored by whether Biden or Trump won the district and the incumbent's party."}
+
+![](images/district-tile-cartogram.png){width=70% fig-alt="Tile cartogram with one square per congressional district grouped by state, colored blue or red by party, with hatching for seats that flipped."}
+
+![](images/electoral-cartogram-2016.png){width=70% fig-alt="Cartogram of the 2016 electoral vote in which each state's size is proportional to its electoral votes, red for Trump and blue for Clinton, with a pie chart of 304 Trump and 227 Clinton votes."}
+
+![](images/fivethirtyeight-2016-hex-map.png){width=70% fig-alt="FiveThirtyEight's final 2016 forecast drawn as a hexagon map with one hexagon per electoral vote, shaded from light to dark blue or red by Clinton's or Trump's chances of winning each state."}
+
+- [538's final prediction map](https://projects.fivethirtyeight.com/2016-election-forecast/) for 2016 US Presidential Election.
+- The user-written command [**heatplot**](https://www.stata.com/meeting/germany19/slides/germany19_Jann.pdf) can make similar hexagon plots in Stata
+
+![](images/one-vote-one-dot-map.jpeg){width=80% fig-alt="Dot density map of the 2016 US presidential vote with one dot per vote, blue for Clinton and red for Trump: blue dots concentrate in cities and red dots spread across rural areas, so the map shows where people live rather than land area."}
+
+\*One vote = one dot on map. Map from [Kenneth Field](http://cartonerd.com/)

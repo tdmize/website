@@ -1,0 +1,558 @@
+---
+title: "15.4 Ordinal Independent Variables"
+---
+
+- Independent variables can be entered into a regression model one of two ways:
+  - Continuous
+  - Nominal (n.b., binary is nominal but with only 2 categories)
+- For an ordinal IV, you must choose how to enter it (ordinal is not an option)
+  - Continuous is simpler
+    - E.g., For a 5-category ordinal IV only need to estimate 1 coefficient
+  - Nominal is more complicated but always more accurate\*
+    - If entering as nominal, need 4 coefficients (representing 4 categories and one omitted reference category)
+    - 4 coefficients will always provide a somewhat better fit\* than 1
+- Which should you choose? Try both:
+  - If inferences are very similar, choose the simpler specification (continuous)
+  - If inferences diverge, choose the more complicated but more accurate specification (nominal)
+
+\*You can get a significance test of this. But R^2^ will always be the same or higher in nominal specification (even if not significantly different)
+
+## Ordinal independent variables
+
+- The strategy for assessing the linearity of the effects of ordinal IVs is the same as the strategy for treating a continuous variable as nominal
+- Here, do not want to bin---want to keep all values and enter ordinal IV as **c.var** in one model and **i.var** in the next model
+- Then, make predictions with **margins** and plot as usual with **marginsplot**
+- First, examine the nominal specification:
+
+```{.stata-run}
+. *2020 US Election Data
+. use "https://tdmize.github.io/data/data/cda_anes", clear
+(American National Election Study 2020 - Pre-election | CDA | 2021-09-26)
+
+. 
+. drop if missing(vote_trump, age, hhincome, woman, lgb, race4, ///
+>     educ, relimport, wrongtrack)
+(1,423 observations deleted)
+
+. fre vote_trump educ relimport
+
+vote_trump -- Voting for Trump
+----------------------------------------------------------------------------
+                               |      Freq.    Percent      Valid       Cum.
+-------------------------------+--------------------------------------------
+Valid   0 Not voting for Trump |       3995      58.26      58.26      58.26
+        1 Voting for Trump     |       2862      41.74      41.74     100.00
+        Total                  |       6857     100.00     100.00           
+----------------------------------------------------------------------------
+
+educ -- Educational attainment
+-----------------------------------------------------------------------------
+                                |      Freq.    Percent      Valid       Cum.
+--------------------------------+--------------------------------------------
+Valid   1 1. Less than high     |        277       4.04       4.04       4.04
+          school credential     |                                            
+        2 2. High school        |       1079      15.74      15.74      19.78
+          credential            |                                            
+        3 3. Some post-high     |       2364      34.48      34.48      54.25
+          school, no bachelor's |                                            
+          degree                |                                            
+        4 4. Bachelor's degree  |       1774      25.87      25.87      80.12
+        5 5. Graduate degree    |       1363      19.88      19.88     100.00
+        Total                   |       6857     100.00     100.00           
+-----------------------------------------------------------------------------
+
+relimport -- Importance of religion to R
+-------------------------------------------------------------------------------
+                                  |      Freq.    Percent      Valid       Cum.
+----------------------------------+--------------------------------------------
+Valid   1 1. Extremely important  |       1835      26.76      26.76      26.76
+        2 2. Very important       |       1310      19.10      19.10      45.87
+        3 3. Moderately important |       1326      19.34      19.34      65.20
+        4 4. A little important   |        904      13.18      13.18      78.39
+        5 5. Not important at all |       1482      21.61      21.61     100.00
+        Total                     |       6857     100.00     100.00           
+-------------------------------------------------------------------------------
+
+. 
+. *Compare continuous vs nominal specification of relimport
+. logit vote_trump i.educ i.relimport age hhincome i.woman ///
+>     i.lgb i.race4 i.wrongtrack
+
+Iteration 0:  Log likelihood = -4658.8753  
+Iteration 1:  Log likelihood =  -2882.077  
+Iteration 2:  Log likelihood = -2855.8931  
+Iteration 3:  Log likelihood = -2855.6181  
+Iteration 4:  Log likelihood = -2855.6178  
+
+Logistic regression                                    Number of obs =   6,857
+                                                       LR chi2(16)   = 3606.52
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -2855.6178                            Pseudo R2     =  0.3871
+
+-------------------------------------------------------------------------------
+   vote_trump | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+--------------+----------------------------------------------------------------
+         educ |
+2. High sc..  |      0.277      0.189    1.467   0.142       -0.093       0.646
+3. Some po..  |      0.121      0.179    0.674   0.500       -0.230       0.472
+4. Bachelo..  |     -0.267      0.185   -1.444   0.149       -0.629       0.095
+5. Graduat..  |     -0.800      0.193   -4.155   0.000       -1.178      -0.423
+              |
+    relimport |
+2. Very im..  |     -0.601      0.097   -6.193   0.000       -0.791      -0.411
+3. Moderat..  |     -0.945      0.097   -9.756   0.000       -1.135      -0.755
+4. A littl..  |     -1.201      0.111  -10.839   0.000       -1.418      -0.983
+5. Not imp..  |     -1.960      0.107  -18.347   0.000       -2.170      -1.751
+              |
+          age |     -0.004      0.002   -2.063   0.039       -0.008      -0.000
+     hhincome |     -0.000      0.001   -0.485   0.628       -0.001       0.001
+              |
+        woman |
+       Woman  |     -0.354      0.067   -5.274   0.000       -0.486      -0.223
+              |
+          lgb |
+         LGB  |     -1.156      0.175   -6.588   0.000       -1.500      -0.812
+              |
+        race4 |
+       Black  |     -2.899      0.189  -15.376   0.000       -3.268      -2.529
+    Hispanic  |     -1.164      0.126   -9.224   0.000       -1.411      -0.916
+       Other  |     -0.632      0.119   -5.296   0.000       -0.866      -0.398
+              |
+   wrongtrack |
+ Wrong track  |     -3.321      0.098  -33.798   0.000       -3.513      -3.128
+        _cons |      4.044      0.241   16.759   0.000        3.571       4.517
+-------------------------------------------------------------------------------
+
+. est store nom_rel
+
+. qui fitstat, save
+
+. 
+. *15.4.a - ordinal IV as nominal
+. margins, at(relimport=(1(1)5)) saving(pr_rel_nom, replace)
+
+Predictive margins                                       Number of obs = 6,857
+Model VCE: OIM
+
+Expression: Pr(vote_trump), predict()
+1._at: relimport = 1
+2._at: relimport = 2
+3._at: relimport = 3
+4._at: relimport = 4
+5._at: relimport = 5
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |     Margin   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+         _at |
+          1  |      0.556      0.011   52.435   0.000        0.536       0.577
+          2  |      0.460      0.011   40.246   0.000        0.437       0.482
+          3  |      0.408      0.010   39.333   0.000        0.388       0.429
+          4  |      0.373      0.012   31.464   0.000        0.350       0.396
+          5  |      0.282      0.009   30.911   0.000        0.264       0.300
+------------------------------------------------------------------------------
+
+. marginsplot, ///
+>     xlab(1 "Ext. Important" 2 "Very Important" 3 "Moderately Important" ///
+>         4 "A Little Important" 5 "Not Important") graphregion(margin(r+5)) ///
+>     title("[15.4.a] Pr(support trump) by importance of religion -- Nominal spe
+> cification of religiosity")
+
+Variables that uniquely identify margins: relimport
+
+```
+
+![](fig/dvs-15_4_a-ordinal_IV-relimport.png){width=80% fig-alt="Predicted probability of voting for Trump by importance of religion, with religion entered as nominal: a red line with markers and capped confidence intervals falling from about 0.56 for extremely important to 0.46 for very important, 0.41 for moderately important, 0.37 for a little important, and 0.28 for not important."}
+
+## Statistics to aid decision
+
+- In addition to plots, which are a very helpful but informal diagnostic, can also consult fit statistics
+- Save the first estimates with **fitstat, save**
+  - Then, compare model fit statistics using **fitstat, diff** after the second model
+- **lrtest** gives a likelihood ratio test of whether the nominal specification fits significantly better
+
+```{.stata-run}
+. *ordinal IV as continuous
+. logit vote_trump c.relimport i.educ age hhincome i.woman ///
+>     i.lgb i.race4 i.wrongtrack
+
+Iteration 0:  Log likelihood = -4658.8753  
+Iteration 1:  Log likelihood = -2885.8123  
+Iteration 2:  Log likelihood =   -2860.53  
+Iteration 3:  Log likelihood = -2860.2619  
+Iteration 4:  Log likelihood = -2860.2617  
+
+Logistic regression                                    Number of obs =   6,857
+                                                       LR chi2(13)   = 3597.23
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -2860.2617                            Pseudo R2     =  0.3861
+
+-------------------------------------------------------------------------------
+   vote_trump | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+--------------+----------------------------------------------------------------
+    relimport |     -0.459      0.024  -18.957   0.000       -0.506      -0.411
+              |
+         educ |
+2. High sc..  |      0.268      0.188    1.423   0.155       -0.101       0.638
+3. Some po..  |      0.110      0.179    0.615   0.539       -0.241       0.461
+4. Bachelo..  |     -0.277      0.185   -1.500   0.134       -0.639       0.085
+5. Graduat..  |     -0.805      0.192   -4.185   0.000       -1.182      -0.428
+              |
+          age |     -0.004      0.002   -2.160   0.031       -0.008      -0.000
+     hhincome |     -0.000      0.001   -0.421   0.674       -0.001       0.001
+              |
+        woman |
+       Woman  |     -0.353      0.067   -5.255   0.000       -0.485      -0.221
+              |
+          lgb |
+         LGB  |     -1.167      0.175   -6.662   0.000       -1.510      -0.823
+              |
+        race4 |
+       Black  |     -2.898      0.188  -15.385   0.000       -3.267      -2.528
+    Hispanic  |     -1.170      0.126   -9.275   0.000       -1.417      -0.923
+       Other  |     -0.638      0.119   -5.348   0.000       -0.872      -0.404
+              |
+   wrongtrack |
+ Wrong track  |     -3.316      0.098  -33.818   0.000       -3.508      -3.123
+        _cons |      4.482      0.248   18.102   0.000        3.996       4.967
+-------------------------------------------------------------------------------
+
+. est store con_rel
+
+. 
+. lrtest nom_rel con_rel
+
+Likelihood-ratio test
+Assumption: con_rel nested within nom_rel
+
+ LR chi2(3) =   9.29
+Prob > chi2 = 0.0257
+
+. fitstat, diff
+
+                         |     Current        Saved   Difference 
+-------------------------+--------------------------------------
+Log-likelihood           |                                      
+                   Model |   -2860.262    -2855.618       -4.644 
+          Intercept-only |   -4658.875    -4658.875        0.000 
+-------------------------+--------------------------------------
+Chi-square               |                                      
+       D(df=6843/6840/3) |    5720.523     5711.236        9.288 
+         LR(df=13/16/-3) |    3597.227     3606.515       -9.288 
+                 p-value |       0.000        0.000        0.026 
+-------------------------+--------------------------------------
+R2                       |                                      
+                McFadden |       0.386        0.387       -0.001 
+      McFadden(adjusted) |       0.383        0.383       -0.000 
+      McKelvey & Zavoina |       0.576        0.578       -0.002 
+            Cox-Snell/ML |       0.408        0.409       -0.001 
+  Cragg-Uhler/Nagelkerke |       0.549        0.550       -0.001 
+                   Efron |       0.457        0.458       -0.001 
+                Tjur's D |       0.454        0.455       -0.001 
+                   Count |       0.812        0.814       -0.002 
+         Count(adjusted) |       0.549        0.555       -0.006 
+-------------------------+--------------------------------------
+IC                       |                                      
+                     AIC |    5748.523     5745.236        3.288 
+        AIC divided by N |       0.838        0.838        0.000 
+        BIC(df=14/17/-3) |    5844.186     5861.397      -17.211 
+-------------------------+--------------------------------------
+Variance of              |                                      
+                       e |       3.290        3.290        0.000 
+                  y-star |       7.768        7.801       -0.034 
+
+Note: Likelihood-ratio test assumes current model nested in saved model.
+
+Difference of   17.211 in BIC provides very strong support for current model.
+
+```
+
+### Testing for difference in model fit
+
+- For this type of question I find an information criterion statistic that considers both model fit and parsimony most useful
+  - Unfamiliar with information criterion like the BIC and AIC? See [details in my notes here](https://drive.google.com/file/d/1WxvmrZM-EdfynIblqq_ly6ekoHrSJybO/view?usp=sharing)
+- The "current" model is the continuous specification; the "saved" the nominal specification
+  - The BIC strongly favors the simpler continuous specification of religious importance
+
+## Combining both specifications in a single graph
+
+- To combine the plot of predictions from the nominal and continuous IV specifications, save the predictions with the **saving( )** option on **margins** and then combine into one graph using **combomarginsplot**
+
+```{.stata-run}
+. *save predictions as continuous IV for comparison graph
+. margins, at(relimport=(1(1)5)) saving(pr_rel_con, replace)
+
+Predictive margins                                       Number of obs = 6,857
+Model VCE: OIM
+
+Expression: Pr(vote_trump), predict()
+1._at: relimport = 1
+2._at: relimport = 2
+3._at: relimport = 3
+4._at: relimport = 4
+5._at: relimport = 5
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |     Margin   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+         _at |
+          1  |      0.551      0.009   62.227   0.000        0.534       0.568
+          2  |      0.477      0.006   79.879   0.000        0.465       0.488
+          3  |      0.408      0.005   84.411   0.000        0.398       0.417
+          4  |      0.346      0.006   60.516   0.000        0.335       0.357
+          5  |      0.292      0.007   40.184   0.000        0.278       0.306
+------------------------------------------------------------------------------
+
+. 
+. *15.4.b - combine two sets of predictions into one graph
+. combomarginsplot pr_rel_nom pr_rel_con, ///
+>     labels("Nominal spec." "Continuous spec.") ytitle("Pr(support Trump)") ///
+>     xlab(1 "E. Important" 2 "V. Important" 3 "Mod. Important" ///
+>         4 "Little Important" 5 "Not Important") graphregion(margin(r+5)) ///
+>     title("[15.4.b] Pr(support Trump) by importance of religion - comparing IV
+>  specifications")
+
+  Variables that uniquely identify margins: relimport _filenumber
+
+```
+
+![](fig/dvs-15_4_b-ordinal_IV-relimport.png){width=80% fig-alt="The predictions from the nominal (red) and continuous (light blue) specifications of religious importance overlaid: both fall from about 0.56 to 0.28 across the five categories, with the continuous specification a straight line that sits within or near the nominal specification's confidence intervals at every category."}
+
+## Example 2: Education
+
+```{.stata-run}
+. // Compare continuous vs nominal specification of educ //
+. logit vote_trump i.educ i.relimport age hhincome i.woman ///
+>     i.lgb i.race4 i.wrongtrack
+
+Iteration 0:  Log likelihood = -4658.8753  
+Iteration 1:  Log likelihood =  -2882.077  
+Iteration 2:  Log likelihood = -2855.8931  
+Iteration 3:  Log likelihood = -2855.6181  
+Iteration 4:  Log likelihood = -2855.6178  
+
+Logistic regression                                    Number of obs =   6,857
+                                                       LR chi2(16)   = 3606.52
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -2855.6178                            Pseudo R2     =  0.3871
+
+-------------------------------------------------------------------------------
+   vote_trump | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+--------------+----------------------------------------------------------------
+         educ |
+2. High sc..  |      0.277      0.189    1.467   0.142       -0.093       0.646
+3. Some po..  |      0.121      0.179    0.674   0.500       -0.230       0.472
+4. Bachelo..  |     -0.267      0.185   -1.444   0.149       -0.629       0.095
+5. Graduat..  |     -0.800      0.193   -4.155   0.000       -1.178      -0.423
+              |
+    relimport |
+2. Very im..  |     -0.601      0.097   -6.193   0.000       -0.791      -0.411
+3. Moderat..  |     -0.945      0.097   -9.756   0.000       -1.135      -0.755
+4. A littl..  |     -1.201      0.111  -10.839   0.000       -1.418      -0.983
+5. Not imp..  |     -1.960      0.107  -18.347   0.000       -2.170      -1.751
+              |
+          age |     -0.004      0.002   -2.063   0.039       -0.008      -0.000
+     hhincome |     -0.000      0.001   -0.485   0.628       -0.001       0.001
+              |
+        woman |
+       Woman  |     -0.354      0.067   -5.274   0.000       -0.486      -0.223
+              |
+          lgb |
+         LGB  |     -1.156      0.175   -6.588   0.000       -1.500      -0.812
+              |
+        race4 |
+       Black  |     -2.899      0.189  -15.376   0.000       -3.268      -2.529
+    Hispanic  |     -1.164      0.126   -9.224   0.000       -1.411      -0.916
+       Other  |     -0.632      0.119   -5.296   0.000       -0.866      -0.398
+              |
+   wrongtrack |
+ Wrong track  |     -3.321      0.098  -33.798   0.000       -3.513      -3.128
+        _cons |      4.044      0.241   16.759   0.000        3.571       4.517
+-------------------------------------------------------------------------------
+
+. est store nom_educ
+
+. qui fitstat, save
+
+. 
+. *15.4.c - ordinal IV as nominal
+. margins, at(educ=(1(1)5)) saving(pr_ed_nom, replace)
+
+Predictive margins                                       Number of obs = 6,857
+Model VCE: OIM
+
+Expression: Pr(vote_trump), predict()
+1._at: educ = 1
+2._at: educ = 2
+3._at: educ = 3
+4._at: educ = 4
+5._at: educ = 5
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |     Margin   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+         _at |
+          1  |      0.437      0.024   18.054   0.000        0.390       0.485
+          2  |      0.477      0.012   38.439   0.000        0.453       0.501
+          3  |      0.454      0.008   56.061   0.000        0.438       0.470
+          4  |      0.400      0.009   46.487   0.000        0.384       0.417
+          5  |      0.334      0.009   35.273   0.000        0.316       0.353
+------------------------------------------------------------------------------
+
+. marginsplot, ///
+>     xlab(1 "< High School" 2 "High School" 3 "Some College" 4 "College Degree"
+>  5 "Grad+") ///
+>     title("[15.4.c] Pr(support trump) by educational attainment -- Nominal spe
+> cification of education")
+
+Variables that uniquely identify margins: educ
+
+```
+
+![](fig/dvs-15_4_c-ordinal_IV-educ.png){width=80% fig-alt="Predicted probability of voting for Trump by education, with education entered as nominal: a red line with markers and capped confidence intervals rising from about 0.44 for less than high school (wide interval) to 0.48 for high school, then falling to 0.45 for some college, 0.40 for a college degree, and 0.33 for a graduate degree."}
+
+```{.stata-run}
+. *ordinal IV as continuous
+. logit vote_trump c.educ i.relimport age hhincome i.woman ///
+>     i.lgb i.race4 i.wrongtrack
+
+Iteration 0:  Log likelihood = -4658.8753  
+Iteration 1:  Log likelihood = -2893.3738  
+Iteration 2:  Log likelihood = -2867.9485  
+Iteration 3:  Log likelihood = -2867.6825  
+Iteration 4:  Log likelihood = -2867.6823  
+
+Logistic regression                                    Number of obs =   6,857
+                                                       LR chi2(13)   = 3582.39
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -2867.6823                            Pseudo R2     =  0.3845
+
+-------------------------------------------------------------------------------
+   vote_trump | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+--------------+----------------------------------------------------------------
+         educ |     -0.305      0.033   -9.249   0.000       -0.369      -0.240
+              |
+    relimport |
+2. Very im..  |     -0.591      0.097   -6.114   0.000       -0.781      -0.402
+3. Moderat..  |     -0.942      0.097   -9.746   0.000       -1.132      -0.753
+4. A littl..  |     -1.201      0.111  -10.868   0.000       -1.418      -0.984
+5. Not imp..  |     -1.947      0.107  -18.282   0.000       -2.156      -1.738
+              |
+          age |     -0.005      0.002   -2.284   0.022       -0.009      -0.001
+     hhincome |     -0.000      0.001   -0.761   0.447       -0.001       0.001
+              |
+        woman |
+       Woman  |     -0.347      0.067   -5.176   0.000       -0.478      -0.215
+              |
+          lgb |
+         LGB  |     -1.179      0.177   -6.680   0.000       -1.525      -0.833
+              |
+        race4 |
+       Black  |     -2.906      0.188  -15.467   0.000       -3.274      -2.537
+    Hispanic  |     -1.190      0.126   -9.416   0.000       -1.437      -0.942
+       Other  |     -0.649      0.120   -5.429   0.000       -0.883      -0.415
+              |
+   wrongtrack |
+ Wrong track  |     -3.310      0.098  -33.820   0.000       -3.501      -3.118
+        _cons |      4.969      0.205   24.285   0.000        4.568       5.370
+-------------------------------------------------------------------------------
+
+. est store con_educ
+
+. 
+. lrtest nom_educ con_educ
+
+Likelihood-ratio test
+Assumption: con_educ nested within nom_educ
+
+ LR chi2(3) =  24.13
+Prob > chi2 = 0.0000
+
+. fitstat, diff
+
+                         |     Current        Saved   Difference 
+-------------------------+--------------------------------------
+Log-likelihood           |                                      
+                   Model |   -2867.682    -2855.618      -12.065 
+          Intercept-only |   -4658.875    -4658.875        0.000 
+-------------------------+--------------------------------------
+Chi-square               |                                      
+       D(df=6843/6840/3) |    5735.365     5711.236       24.129 
+         LR(df=13/16/-3) |    3582.386     3606.515      -24.129 
+                 p-value |       0.000        0.000        0.000 
+-------------------------+--------------------------------------
+R2                       |                                      
+                McFadden |       0.384        0.387       -0.003 
+      McFadden(adjusted) |       0.381        0.383       -0.002 
+      McKelvey & Zavoina |       0.575        0.578       -0.004 
+            Cox-Snell/ML |       0.407        0.409       -0.002 
+  Cragg-Uhler/Nagelkerke |       0.548        0.550       -0.003 
+                   Efron |       0.455        0.458       -0.003 
+                Tjur's D |       0.453        0.455       -0.002 
+                   Count |       0.813        0.814       -0.001 
+         Count(adjusted) |       0.553        0.555       -0.002 
+-------------------------+--------------------------------------
+IC                       |                                      
+                     AIC |    5763.365     5745.236       18.129 
+        AIC divided by N |       0.841        0.838        0.003 
+        BIC(df=14/17/-3) |    5859.027     5861.397       -2.370 
+-------------------------+--------------------------------------
+Variance of              |                                      
+                       e |       3.290        3.290        0.000 
+                  y-star |       7.737        7.801       -0.065 
+
+Note: Likelihood-ratio test assumes current model nested in saved model.
+
+Difference of    2.370 in BIC provides positive support for current model.
+
+```
+
+### Testing difference in model fit
+
+- Model fit statistics are equivocal
+  - Likelihood ratio test shows nominal model fits significantly better
+  - AIC supports nominal model; BIC only weakly favors the continuous model
+
+```{.stata-run}
+. *save predictions as continuous IV for comparison graph
+. margins, at(educ=(1(1)5)) saving(pr_ed_con, replace)
+
+Predictive margins                                       Number of obs = 6,857
+Model VCE: OIM
+
+Expression: Pr(vote_trump), predict()
+1._at: educ = 1
+2._at: educ = 2
+3._at: educ = 3
+4._at: educ = 4
+5._at: educ = 5
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |     Margin   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+         _at |
+          1  |      0.526      0.013   39.684   0.000        0.500       0.552
+          2  |      0.480      0.008   56.550   0.000        0.463       0.496
+          3  |      0.436      0.005   86.624   0.000        0.426       0.445
+          4  |      0.394      0.005   77.869   0.000        0.384       0.404
+          5  |      0.356      0.008   46.809   0.000        0.341       0.370
+------------------------------------------------------------------------------
+
+. 
+. *15.4.d - combine two sets of predictions into one graph
+. combomarginsplot pr_ed_nom pr_ed_con, ///
+>     labels("Nominal spec." "Continuous spec.") ytitle("Pr(support Trump)") ///
+>     xlab(1 "< High School" 2 "High School" 3 "Some College" 4 "College Degree"
+>  5 "Grad+") ///
+>     title("[15.4.d] Pr(support Trump) by educational attainment - comparing IV
+>  specifications")
+
+  Variables that uniquely identify margins: educ _filenumber
+
+```
+
+![](fig/dvs-15_4_d-ordinal_IV-educ.png){width=80% fig-alt="The predictions from the nominal (red) and continuous (light blue) specifications of education overlaid: the continuous specification is a straight line falling from about 0.53 for less than high school to 0.36 for a graduate degree, while the nominal specification rises from 0.44 to 0.48 before falling; the two differ most for less than high school, where the continuous prediction falls outside the nominal model's confidence interval."}

@@ -1,0 +1,107 @@
+---
+title: "Centered vs Uncentered Changes for MEs"
+---
+<<dd_version: 2>>
+
+- Categorical DV models are inherently nonlinear; linear regression models are often nonlinear (e.g. with polynomial IVs)
+- With nonlinear effects, the ME size will depend on whether you center the change or not
+  - Because MEs are often the main summary finding reported this decision can be very important
+
+## Example: Pr(Diabetes) based on age
+
+- Consider the probability of having diabetes for older adults based on their age
+- **Data**: Health and Retirement Study
+  - DV: Has diabetes? (Yes/no)
+  - Focal IV: Age in years
+  - Controls for other demographic characteristics
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/hrs06", clear
+tabstat age, stat(mean sd min max) format(%4.2f)
+
+*Pr(Diabetes)
+logit diabetes c.bmi##c.bmi c.age##c.age i.black i.female i.ed4cat, or
+est store diabmod
+<</dd_do>>
+```
+
+## Uncentered changes
+
+- Consider the marginal effect at the mean (MEM):
+
+$$MEM = \eta\left( x_{k} = end,\ \mathbf{x}_{- k} = \overline{\mathbf{x}} \right) - \eta\left( x_{k} = start,\ \mathbf{x}_{- k} = \overline{\mathbf{x}} \right)$$
+
+- The most common starting value is the mean of the continuous IV
+  - Ending value can be mean + 1, mean + SD, mean + δ, etc.
+- These are all **uncentered** changes
+  - Our starting value is exactly at the starting value of interest; the δ amount is then added to the starting value
+  - See the graph below
+
+```{.stata-run}
+<<dd_do>>
+mtable, at(age=(63.28 68.81 74.34 79.87)) atmeans
+qui margins, at(age=(50(1)105)) atmeans
+
+*13.3.a
+*Uncentered Change
+marginsplot, recastci(rline) ciopts(lpat(dash) col(gs12)) ///
+    ylab(0(0.1).4) xlab(50(10)105) ///
+    title("[13.3.a] MEM Using Uncentered Change: (Mean + SD) - (Mean)", size(medium)) ///
+    xline(68.81 79.87) text(.32 71.5 "Mean" .32 84 "Mean + SD")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-13_3_a-MEMs_uncentered.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-13_3_a-MEMs_uncentered.png){width=80% fig-alt="Predicted probability of diabetes by age (50 to 105) with dashed confidence intervals, an inverted U rising from about 0.09 at age 50 to a peak of about 0.23 near age 78 and falling to about 0.10 at 105; vertical lines mark the mean age (about 69) and the mean plus one standard deviation (about 80), both on the rising or flat part of the curve near its peak."}
+
+## Centered changes
+
+- **Centered** changes, in contrast center the amount δ around the starting value
+  - Start = starting value -- δ/2
+  - End = starting value + δ/2
+- There is more potential for uncentered and centered changes to produce differing results the larger δ is
+
+```{.stata-run}
+<<dd_do>>
+di 68.81 - 11.06/2 // start: mean - SD/2
+di 68.81 + 11.06/2 // end: mean + SD/2
+
+*13.3.b
+*Centered Change
+marginsplot, recastci(rline) ciopts(lpat(dash) col(gs12)) ///
+    ylab(0(0.1).4) xlab(50(10)105) ///
+    title("[13.3.b] MEM Using Centered Change: (Mean + SD/2) - (Mean - SD/2)", size(medium)) ///
+    xline(63.28 74.34) text(.32 68.5 "Mean - SD/2" .32 79.5 "Mean + SD/2")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-13_3_b-MEMs_centered.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-13_3_b-MEMs_centered.png){width=80% fig-alt="The same predicted probability curve with vertical lines at the mean minus half a standard deviation (about 63) and the mean plus half a standard deviation (about 74), both on the rising part of the curve, so the change between them is larger than the uncentered change."}
+
+### Comparing centered and uncentered changes
+
+```{.stata-run}
+<<dd_do>>
+*Show difference in uncentered vs centered change
+mchange age, amount(sd) atmeans // Uncentered
+mchange age, amount(sd) atmeans center // Centered
+<</dd_do>>
+```
+
+- To be technically precise, your interpretation should change:
+  - *A standard deviation increase in age (centered around the mean) is associated with*...
+- However, I prefer to just mention this in a Methods/Analytic Strategy section once rather than saying "centered around the mean" twenty different times
+  - *"All of the reported marginal effects for continuous variables are centered on the mean (see [Long and Freese 2014](https://www.stata.com/bookstore/regression-models-categorical-dependent-variables/))"*
+
+## Should I use centered or uncentered changes?
+
+- For effect summaries, such as AMEs or MEMs centered changes better represent effects around the middle of the distribution of the IV
+  - For this reason, I use centered changes as the default
+    - But if effects are relatively linear, unlikely to see large discrepancy between a centered and uncentered change
+- For MEs calculated at specific values of interest---just use those values
+  - E.g. If you want to know how aging from 40 to 50 affects something: calculate the predictions at 40 and 50

@@ -1,0 +1,192 @@
+---
+title: "7.2 Adding Fitted Lines to Scatterplots in Stata"
+---
+
+:::: {.columns}
+::: {.column width="60%"}
+- Stata: [**twoway scatter**](https://www.stata.com/manuals13/g-2graphtwowayscatter.pdf) for scatterplots
+  - [**twoway lfit**](https://www.stata.com/manuals13/g-2graphtwowaylfit.pdf) for a linear fit line
+  - [**twoway qfit**](https://www.stata.com/manuals13/g-2graphtwowayqfit.pdf) for a quadratic fit line
+  - [**lowess**](https://www.stata.com/manuals13/rlowess.pdf) for a lowess smoothed line
+  - [**lpoly**](https://www.stata.com/manuals13/rlpoly.pdf) for a polynomial smoothed line
+  - [**lpolyci**](https://www.stata.com/manuals/g-2graphtwowaylpolyci.pdf) for a polynomial smoothed line and confidence intervals
+- Stata will automatically overlay lowess and polynomial smoothed lines on a scatterplot via the **lowess** and **lpoly** commands
+  - That is, for these two commands you don't need the **scatter** part of the example code below as the scatterplot is automatically included
+  - For **lfit** and **qfit**, you need to first make the scatterplot and then overlay the fitted lines (see below)
+:::
+::: {.column width="40%"}
+![](images/correlation-strengths.jpeg){fig-alt="Six schematic scatterplots with fitted lines labeled Strong Positive, Weak Positive, Strong Negative, Weak Negative, Moderate Negative, and No Correlation."}
+:::
+::::
+
+## Example Stata code: scatterplots with fitted lines
+
+- For linear or quadratic lines, you can overlay the trend lines by building the scatterplot first and then the line second
+  - **scatter** builds the scatterplot
+    - **lfit** will overlay a linear fit; **qfit** a quadratic fit
+
+```stata
+twoway scatter wages age || ///
+    qfit wages age, legend(off)
+```
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/gss", clear
+(gss.dta | GSS 1972 - 2016 Data | DMV Workshop)
+
+. drop if year != 2016
+(59,599 observations deleted)
+
+. drop if employed != 1
+(1,201 observations deleted)
+
+. drop if edyrs < 5
+(7 observations deleted)
+
+. 
+. *7.2.a
+. *Linear regression line overlaid on scatterplot
+. twoway scatter wages age, msize(vsmall) jitter(3) || ///
+>     lfit wages age, xlab(20(10)80) legend(off) ///
+>     title("[7.2.a] Scatterplot of Hourly Wages and Age") ///
+>     subtitle("Including Linear Fitted Line") ytitle("Hourly wages")
+
+```
+
+![](fig/dvs-7_2_a-scatter_lfit.png){width=80% fig-alt="Jittered scatterplot of hourly wages against age with a straight light blue fitted line rising gently from about 11 dollars at age 18 to about 27 at age 83."}
+
+```{.stata-run}
+. *7.2.b
+. *Quadratic regression line (x and x*2) overlaid on scatterplot
+. twoway scatter wages age, msize(vsmall) jitter(3) || ///
+>     qfit wages age, xlab(20(10)80) legend(off) ///
+>     title("[7.2.b] Scatterplot of Hourly Wages and Age") ///
+>     subtitle("Including Quadratic Fitted Line") ytitle("Hourly wages")
+
+```
+
+![](fig/dvs-7_2_b-scatter_qfit.png){width=80% fig-alt="The same scatterplot with a curved quadratic fitted line that rises from about 5 dollars at age 18 to a peak near 21 dollars around age 55 and then declines to about 13 at age 83."}
+
+## LOWESS: locally weighted scatterplot smoothing
+
+- The fitted lines shown above are parametric techniques (i.e., they are the predictions you would obtain from a regression model)
+- Lowess is an alternative that performs "local" regressions on a subset of your data, showing how one continuous IV relates to a DV across the range of your data
+  - This is primarily an exploratory technique---you can plot the smoothed regression line but you do not get parameter estimates to test for statistical significance
+- It can be a helpful way to quickly assess nonlinearity and often suggests possible parametric modeling solutions for the nonlinearity (e.g., need both *age* and *age^2^* in model)
+- Since a *lowess* plot is non-parametric it does not constrain the shape of the relationship between an IV and the DV
+
+### Options for lowess plots
+
+- With **lowess** and **lpoly** can specify a bandwidth in **bwidth( )** option to determine how much to smooth (0 to 1 as a proportion of your data)
+  - Smaller bandwidths provide more local but less smooth lines
+- A bandwidth of 0.4 means you want the 40% of the data closest to a given point used to calculate the regression line for that point (data points closer to the middle of the bandwidth are given more weight)
+  - Smaller bandwidths will let you find more nonlinearities but are more susceptible to outliers and other quirks of your data
+- For **lowess**, I find 0.3 or 0.4 good starting places
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/regjob3", clear
+(Long's data on academic jobs of biochemists \ 2009-03-13)
+
+. 
+. lowess job phd, bwidth(0.8)
+
+. lowess job phd, bwidth(0.2)
+
+```
+
+:::: {.columns}
+::: {.column width="50%"}
+![](fig/dvs-7_2-lowess-bwidth08.png){fig-alt="Lowess smoother of prestige of first job (1 to 5) against PhD prestige (1 to 5) with bandwidth 0.8: the light blue line rises smoothly and almost linearly from about 1.2 to 3.1."}
+:::
+::: {.column width="50%"}
+![](fig/dvs-7_2-lowess-bwidth02.png){fig-alt="The same lowess smoother with bandwidth 0.2: the light blue line is wiggly, with small bumps and dips around PhD prestige 3 to 4 and a sharp upturn to about 4.2 at the highest PhD prestige."}
+:::
+::::
+
+- Bandwidth of 0.8 too wide to be informative (left panel above)
+- Bandwidth of 0.2 is too small: it picks up on too many quirks of the data that we don't want to model (right panel above)
+
+```{.stata-run}
+. lowess job phd, bwidth(0.4)
+
+```
+
+![](fig/dvs-7_2-lowess-bwidth04.png){width=80% fig-alt="The same lowess smoother with bandwidth 0.4: the line rises steadily from about 1.2 to 2.4 by PhD prestige 3.5, levels off, and then turns up steeply at the highest PhD prestige values."}
+
+- Bandwidth of 0.4 works well here
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/gss", clear
+(gss.dta | GSS 1972 - 2016 Data | DMV Workshop)
+
+. drop if year != 2016
+(59,599 observations deleted)
+
+. drop if employed != 1
+(1,201 observations deleted)
+
+. drop if edyrs < 5
+(7 observations deleted)
+
+. 
+. *7.2.c
+. lowess wages age, jitter(2) msize(vsmall) bwidth(0.4) xlab(20(10)80) ///
+>     title("[7.2.c] Scatterplot of Hourly Wages and Age") ///
+>     subtitle("Including Lowess Smoothed Line") ytitle("Hourly wages")
+
+```
+
+![](fig/dvs-7_2_c-scatter_lowess.png){width=80% fig-alt="Jittered scatterplot of hourly wages against age with a lowess line (bandwidth 0.4) that rises from about 4 dollars at age 18 to about 19 by age 40, stays near 20 to 21 until about age 70, and then dips toward 16 at the oldest ages."}
+
+```{.stata-run}
+. *7.2.d
+. lpoly wages age, jitter(2) msize(vsmall) xlab(20(10)80) ///
+>     title("[7.2.d] Scatterplot of Hourly Wages and Age") ///
+>     subtitle("Including Local Polynomial Smoothed Line") ytitle("Hourly wages"
+> )
+
+```
+
+![](fig/dvs-7_2_d-scatter_lpoly.png){width=80% fig-alt="Jittered scatterplot of hourly wages against age with a local polynomial smoothed line that rises from about 6 dollars at age 18 to about 20 by age 45, stays level until about 70, and then swings down to about 10 and back up at the oldest ages, where there are few data points."}
+
+```{.stata-run}
+. *7.2.e - add CIs
+. twoway scatter wages age, jitter(2) msize(vsmall) || ///
+>     lpolyci wages age, fcol(none) ///
+>     xlab(20(10)80) ///
+>     title("[7.2.e] Scatterplot of Hourly Wages and Age") ///
+>     subtitle("Including Local Polynomial Smoothed Line") ///
+>     ytitle("Hourly wages") xtitle("Age") legend(off)
+
+```
+
+![](fig/dvs-7_2_e-scatter_lpolyCI.png){width=80% fig-alt="The same local polynomial line with light gray confidence interval lines around it; the interval is narrow from age 20 to 65 and widens greatly after age 70, where the line swings up and down."}
+
+### Published example ([Weisshaar 2014](https://doi.org/10.1093/sf/sou065))
+
+![](images/weisshaar-2014-lowess.png){width=60% fig-alt="Published figure: lowess regressions predicting the proportion of couples with equal earnings by relationship length (0 to 40 years), bandwidth 0.8; the line for heterosexual couples falls from about .16 to .10 within 15 years and stays flat, while the line for same-sex couples rises from about .10 to .19."}
+
+```{.stata-run}
+. *7.2.f - Small multiples ex
+. *NOTE: To get an overall title, include it as an option within the by( ) optio
+> n
+. lowess wages age, ///
+>     by(degree, subtitle("Including Lowess Smoothed Line") ///
+>     title("[7.2.f] Scatterplot of Hourly Wages and Age, by Education")) ///
+>     jitter(2) msize(vsmall) bwidth(0.4) xlab(20(10)80) ytitle("Hourly wages")
+
+```
+
+![](fig/dvs-7_2_f-scatter_by_degree.png){width=80% fig-alt="Five small panels of hourly wages against age with a lowess line in each, one per degree (lt high school, high school, junior college, bachelor, graduate); the lines are low and fairly flat for less than high school and high school and higher for bachelor and graduate degrees, rising until about age 50."}
+
+- Small multiples can help emphasize a common (or diverging) trend across groups
+
+### Published example ([Financial Times 2025](https://www.ft.com/content/19cea1e0-4b8f-4623-bf6b-fe8af2acd3e5))
+
+![](images/ft-2025-fertility.png){width=60% fig-alt="Financial Times small multiples titled Fertility rates have plunged across the world's largest economies: one small line chart per economy (Australia, China, EU28, France, Germany, Italy, Japan, South Korea, Spain, UK, US) of the total fertility rate from 1950 to 2024, each line falling over time."}
+
+### Fun graph levity
+
+![](images/money-and-problems.png){width=40% fig-alt="Line chart titled Relationship Between Money and Problems: problems rise in a straight line as money increases from 1 to 14."}
+
+\*[Notorious B.I.G. music video](https://www.youtube.com/watch?v=gUhRKVIjJtw)

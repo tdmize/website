@@ -1,0 +1,54 @@
+---
+title: "7.8 Population/Age Pyramids"
+---
+<<dd_version: 2>>
+
+- A population pyramid uses bar charts to compare across population distributions
+  - Often used to show distribution of age across groups
+    - E.g., Across genders, countries, etc.
+
+![](images/population-pyramids-us-nigeria.jpeg){width=80% fig-alt="Two population pyramids for 2017 with horizontal bars for 5-year age groups from 0-4 at the bottom to 100+ at the top, males in blue on the left and females in pink on the right: the United States (population 326,474,013) has bars of similar length (about 3 percent) up to age 60 and then narrows, while Nigeria (population 191,835,936) is a wide-based triangle with about 8 percent in the youngest group and bars shrinking steadily with age."}
+
+## The pyramid_chart command
+
+- The user-written Stata command [**pyramid_chart**](https://github.com/masud90/pyramid_chart) can make population pyramids
+
+```stata
+pyramid_chart var, over(overvar) by(byvar)
+```
+
+- Where *var* is the population counts
+- *overvar* is the groupings that are separated in rows (often age)
+- *byvar* shows multiple populations (e.g., genders)
+- The data needs to be aggregated to the level of the *overvar* (e.g., counts for each age group)
+  - If starting from individual level data, can use the [**collapse**](https://www.stata.com/manuals/dcollapse.pdf) command to get aggregate level data
+
+```{.stata-run}
+<<dd_do>>
+sysuse pop2000, clear
+
+*Reshape data to long with counts by age group
+rename maletotal population1
+rename femtotal population2
+reshape long population, i(agegrp) j(sex)
+label define sexlbl 1 "Male" 2 "Female"
+label values sex sexlbl
+label variable population "Population"
+label variable sex "Sex"
+list agegrp sex population in 1/10
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*7.8.a - basic population pyramid
+pyramid_chart population, over(agegrp) by(sex) dec(1) ///
+    title("[7.8.a] Population Pyramid for U.S. Population in 2000") ///
+    xtitle("% of Population") ytitle("Age groups")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_8_a-population_pyramid.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_8_a-population_pyramid.png){width=80% fig-alt="Population pyramid for the U.S. population in 2000 with red bars for males on the left and light blue bars for females on the right, labeled with percents, for 17 age groups from Under 5 to 80 to 84; the bars are about 7 to 8 percent for ages under 50, largest at 35 to 44 (about 8.1 to 8.3), and shrink above 50 to 1.3 percent of males and 2.2 percent of females at 80 to 84."}

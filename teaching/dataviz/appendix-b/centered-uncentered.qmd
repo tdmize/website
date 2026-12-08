@@ -1,0 +1,229 @@
+---
+title: "Centered vs Uncentered Changes for MEs"
+---
+
+- Categorical DV models are inherently nonlinear; linear regression models are often nonlinear (e.g. with polynomial IVs)
+- With nonlinear effects, the ME size will depend on whether you center the change or not
+  - Because MEs are often the main summary finding reported this decision can be very important
+
+## Example: Pr(Diabetes) based on age
+
+- Consider the probability of having diabetes for older adults based on their age
+- **Data**: Health and Retirement Study
+  - DV: Has diabetes? (Yes/no)
+  - Focal IV: Age in years
+  - Controls for other demographic characteristics
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/hrs06", clear
+(hrs06_dmv.dta | Health & Retirement Study 2006 | DMV Workshop)
+
+. tabstat age, stat(mean sd min max) format(%4.2f)
+
+    Variable |      Mean        SD       Min       Max
+-------------+----------------------------------------
+         age |     68.81     11.06     26.00    105.00
+------------------------------------------------------
+
+. 
+. *Pr(Diabetes)
+. logit diabetes c.bmi##c.bmi c.age##c.age i.black i.female i.ed4cat, or
+
+Iteration 0:  Log likelihood = -8471.9299  
+Iteration 1:  Log likelihood = -7785.1868  
+Iteration 2:  Log likelihood = -7737.7511  
+Iteration 3:  Log likelihood = -7736.6473  
+Iteration 4:  Log likelihood = -7736.6471  
+
+Logistic regression                                    Number of obs =  17,012
+                                                       LR chi2(9)    = 1470.57
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -7736.6471                            Pseudo R2     =  0.0868
+
+------------------------------------------------------------------------------
+    diabetes | Odds ratio   Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+         bmi |      1.232      0.024   10.823   0.000        1.186       1.279
+             |
+ c.bmi#c.bmi |      0.998      0.000   -5.870   0.000        0.998       0.999
+             |
+         age |      1.250      0.028    9.837   0.000        1.196       1.307
+             |
+ c.age#c.age |      0.999      0.000   -8.884   0.000        0.998       0.999
+             |
+       black |
+      Black  |      1.656      0.086    9.681   0.000        1.495       1.834
+             |
+      female |
+     female  |      0.778      0.032   -6.083   0.000        0.718       0.844
+             |
+      ed4cat |
+   12 years  |      0.744      0.038   -5.735   0.000        0.673       0.823
+13-15 years  |      0.628      0.038   -7.670   0.000        0.558       0.707
+  16+ years  |      0.547      0.034   -9.570   0.000        0.483       0.619
+             |
+       _cons |      0.000      0.000  -16.760   0.000        0.000       0.000
+------------------------------------------------------------------------------
+Note: _cons estimates baseline odds.
+
+. est store diabmod
+
+```
+
+## Uncentered changes
+
+- Consider the marginal effect at the mean (MEM):
+
+$$MEM = \eta\left( x_{k} = end,\ \mathbf{x}_{- k} = \overline{\mathbf{x}} \right) - \eta\left( x_{k} = start,\ \mathbf{x}_{- k} = \overline{\mathbf{x}} \right)$$
+
+- The most common starting value is the mean of the continuous IV
+  - Ending value can be mean + 1, mean + SD, mean + δ, etc.
+- These are all **uncentered** changes
+  - Our starting value is exactly at the starting value of interest; the δ amount is then added to the starting value
+  - See the graph below
+
+```{.stata-run}
+. mtable, at(age=(63.28 68.81 74.34 79.87)) atmeans
+
+Expression: Pr(diabetes), predict()
+
+           |      age     Pr(y)
+ ----------+-------------------
+         1 |     63.3     0.178
+         2 |     68.8     0.208
+         3 |     74.3     0.225
+         4 |     79.9     0.228
+
+Specified values of covariates
+
+           |                  1.        1.          2.        3.        4.
+           |      bmi     black    female      ed4cat    ed4cat    ed4cat
+ ----------+-------------------------------------------------------------
+   Current |     27.8      .148      .583        .341      .212      .217
+
+. qui margins, at(age=(50(1)105)) atmeans
+
+. 
+. *13.3.a
+. *Uncentered Change
+. marginsplot, recastci(rline) ciopts(lpat(dash) col(gs12)) ///
+>     ylab(0(0.1).4) xlab(50(10)105) ///
+>     title("[13.3.a] MEM Using Uncentered Change: (Mean + SD) - (Mean)", size(m
+> edium)) ///
+>     xline(68.81 79.87) text(.32 71.5 "Mean" .32 84 "Mean + SD")
+
+Variables that uniquely identify margins: age
+
+```
+
+![](fig/dvs-13_3_a-MEMs_uncentered.png){width=80% fig-alt="Predicted probability of diabetes by age (50 to 105) with dashed confidence intervals, an inverted U rising from about 0.09 at age 50 to a peak of about 0.23 near age 78 and falling to about 0.10 at 105; vertical lines mark the mean age (about 69) and the mean plus one standard deviation (about 80), both on the rising or flat part of the curve near its peak."}
+
+## Centered changes
+
+- **Centered** changes, in contrast center the amount δ around the starting value
+  - Start = starting value -- δ/2
+  - End = starting value + δ/2
+- There is more potential for uncentered and centered changes to produce differing results the larger δ is
+
+```{.stata-run}
+. di 68.81 - 11.06/2 // start: mean - SD/2
+63.28
+
+. di 68.81 + 11.06/2 // end: mean + SD/2
+74.34
+
+. 
+. *13.3.b
+. *Centered Change
+. marginsplot, recastci(rline) ciopts(lpat(dash) col(gs12)) ///
+>     ylab(0(0.1).4) xlab(50(10)105) ///
+>     title("[13.3.b] MEM Using Centered Change: (Mean + SD/2) - (Mean - SD/2)",
+>  size(medium)) ///
+>     xline(63.28 74.34) text(.32 68.5 "Mean - SD/2" .32 79.5 "Mean + SD/2")
+
+Variables that uniquely identify margins: age
+
+```
+
+![](fig/dvs-13_3_b-MEMs_centered.png){width=80% fig-alt="The same predicted probability curve with vertical lines at the mean minus half a standard deviation (about 63) and the mean plus half a standard deviation (about 74), both on the rising part of the curve, so the change between them is larger than the uncentered change."}
+
+### Comparing centered and uncentered changes
+
+```{.stata-run}
+. *Show difference in uncentered vs centered change
+. mchange age, amount(sd) atmeans // Uncentered
+
+logit: Changes in Pr(y) | Number of obs = 17012
+
+Expression: Pr(diabetes), predict(pr)
+
+             |    Change    p-value 
+-------------+---------------------
+age          |                     
+         +SD |     0.021      0.000 
+
+Predictions at base value
+
+             |        no   diabetes 
+-------------+---------------------
+  Pr(y|base) |     0.792      0.208 
+
+Base values of regressors
+
+             |                               1.         1.         2.
+             |       bmi        age      black     female     ed4cat 
+-------------+-------------------------------------------------------
+          at |      27.8       68.8       .148       .583       .341 
+
+             |         3.         4.
+             |    ed4cat     ed4cat 
+-------------+---------------------
+          at |      .212       .217 
+
+1: Estimates with margins option atmeans.
+
+. mchange age, amount(sd) atmeans center // Centered
+
+logit: Changes in Pr(y) | Number of obs = 17012
+
+Expression: Pr(diabetes), predict(pr)
+
+             |    Change    p-value 
+-------------+---------------------
+age          |                     
++SD centered |     0.047      0.000 
+
+Predictions at base value
+
+             |        no   diabetes 
+-------------+---------------------
+  Pr(y|base) |     0.792      0.208 
+
+Base values of regressors
+
+             |                               1.         1.         2.
+             |       bmi        age      black     female     ed4cat 
+-------------+-------------------------------------------------------
+          at |      27.8       68.8       .148       .583       .341 
+
+             |         3.         4.
+             |    ed4cat     ed4cat 
+-------------+---------------------
+          at |      .212       .217 
+
+1: Estimates with margins option atmeans.
+
+```
+
+- To be technically precise, your interpretation should change:
+  - *A standard deviation increase in age (centered around the mean) is associated with*...
+- However, I prefer to just mention this in a Methods/Analytic Strategy section once rather than saying "centered around the mean" twenty different times
+  - *"All of the reported marginal effects for continuous variables are centered on the mean (see [Long and Freese 2014](https://www.stata.com/bookstore/regression-models-categorical-dependent-variables/))"*
+
+## Should I use centered or uncentered changes?
+
+- For effect summaries, such as AMEs or MEMs centered changes better represent effects around the middle of the distribution of the IV
+  - For this reason, I use centered changes as the default
+    - But if effects are relatively linear, unlikely to see large discrepancy between a centered and uncentered change
+- For MEs calculated at specific values of interest---just use those values
+  - E.g. If you want to know how aging from 40 to 50 affects something: calculate the predictions at 40 and 50

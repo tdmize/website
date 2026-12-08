@@ -1,0 +1,84 @@
+---
+title: "7.3 Incorporating Control Variables with Lowess"
+---
+<<dd_version: 2>>
+
+- The **lowess** command in Stata smooths the bivariate relationship
+  - But often, we want to account for other factors---e.g., by adding control variables
+- The [**mlowess**](http://fmwww.bc.edu/RePEc/bocode/m/mlowess.html) command is specifically for this purpose
+  - Focus is still on a specific bivariate relationship (e.g., focal IV and DV)
+  - But relationship plotted is the conditional relationship after controlling for other factors
+- Syntax for **mlowess**
+
+```stata
+mlowess dv focal_iv varlist
+```
+
+- Where the *DV* is usually continuous---but also can be binary
+- Where the *focal_IV* should be continuous
+- Where the *varlist* is a list of control variables (of any type)
+- By default **mlowess** will present graphs for the *focal_IV* and the *varlist* control variables
+  - Ask for only the focal_IV with the **draw(1)** option
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/gss", clear
+drop if year != 2016
+drop if employed != 1
+drop if edyrs < 5
+
+*7.3.a - default lowess plot (no controls)
+lowess wages edyrs, ///
+    jitter(3) bwidth(0.5) ///
+    title("[7.3.a] Scatterplot Wages and Years of Education (With Lowess Smoothed Line)")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_3_a-lowess-wages_edyrs.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_3_a-lowess-wages_edyrs.png){width=80% fig-alt="Jittered scatterplot of wages against years of education (5 to 20) with a lowess line (bandwidth 0.5) that rises slowly from about 8 dollars at 5 years to about 14 at 14 years and then more steeply to about 26 at 18 to 20 years."}
+
+```{.stata-run}
+<<dd_do>>
+*7.3.b - Add controls using mlowess; default graph shows all IVs
+mlowess wages edyrs age numchild woman, ///
+    lowess(bwidth(.5)) scatter(msymbol(oh) jitter(3)) ///
+    title("[7.3.b] Predicted Wages - mlowess")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_3_b-mlowess-wages_edyrs_controls.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_3_b-mlowess-wages_edyrs_controls.png){width=80% fig-alt="Four panels from mlowess, each titled [7.3.b] Predicted Wages - mlowess, plotting wages against one predictor with the others controlled: education in years (line rising), age (line rising and then falling slightly), number of children (nearly flat line), and the woman indicator (two clusters of points at 0 and 1 with a nearly flat line)."}
+
+```{.stata-run}
+<<dd_do>>
+*7.3.c - Use draw() option to specify which IVs to plot (by order in list)
+mlowess wages edyrs age numchild woman, ///
+    draw(1) lowess(bwidth(.5)) scatter(msymbol(oh) jitter(3)) ///
+    title("[7.3.c] Lowess for Wages and Years of Education") ///
+    subtitle("Controlling for Age, Gender, and # of Children")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_3_c-mlowess-wages_edyrs_controls.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_3_c-mlowess-wages_edyrs_controls.png){width=80% fig-alt="Only the education panel from mlowess: wages against years of education controlling for age, gender, and number of children, with hollow markers and a lowess line rising from about 7 dollars at 5 years to about 26 at 18 years and flat after that."}
+
+## Other promising commands for scatterplot smoothing
+
+:::: {.columns}
+::: {.column width="55%"}
+- The **mlowess** command has some wonky aspects; it also doesn't allow factor syntax (but can make indicator variables yourself for nominal IVs)
+  - But, I use it as an exploratory tool and find it suffices for my purposes
+- The **[scatterfit](https://github.com/leojahrens/scatterfit)** command has more options and makes a very good default plot
+  - However, you cannot combine a lowess (or local polynomial) fit with control variables
+  - I have also found it a little wonky---but worth trying
+:::
+::: {.column width="45%"}
+![](images/scatterfit-cubic-fit.png){fig-alt="Example scatterfit graph titled Cubic fit: blue dots for binned means of net income in thousands by age (20 to 90) with a red cubic fit line rising steeply to about 2.2 around age 45, falling to about 1.6 at 78, and turning up again."}
+:::
+::::

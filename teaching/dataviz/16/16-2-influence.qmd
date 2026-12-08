@@ -1,0 +1,109 @@
+---
+title: "16.2 Examining Influence"
+---
+
+- The plots in [16.1](16-1-internal-fit.qmd) all focus on the residuals (errors)
+- Large residuals are not necessarily influential
+
+## Calculating and visualizing influence
+
+- Step 1: estimate your model (e.g., via **regress** or **logit**)
+- Step 2: calculate predictions, residuals, and influence statistics via **predict**
+  - E.g., For **regress**, option **rstandard** calculates standardized residuals; option **cooksd** calculates influence statistics
+  - E.g., For **logit**, option **rs** calculates standardized residuals; option **dbeta** calculates influence statistics
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/gss", clear
+(gss.dta | GSS 1972 - 2016 Data | DMV Workshop)
+
+. drop if year != 2016
+(59,599 observations deleted)
+
+. keep if employed == 1
+(1,201 observations deleted)
+
+. 
+. *Polynomial Model
+. qui regress wages c.age##c.age i.woman i.degree i.married i.parent ///
+>     i.region4 if year == 2016
+
+. 
+. *index var is just a # that marks each observation; could use ID # if availabl
+> e
+. gen index = _n
+
+. predict yhat // predicted value
+(option xb assumed; fitted values)
+(10 missing values generated)
+
+. predict residstd, rstandard // standardized residual
+(292 missing values generated)
+
+. predict influence, cooksd // influence stat
+(292 missing values generated)
+
+. 
+. *16.2.a
+. twoway scatter residstd age, jitter(2) yline(0) ///
+>     xlab(20(10)80) ylab(-5(1)5) ///
+>     title("[16.2.a] Model Diagnostics: Predicting Wages") ///
+>     subtitle("Standardized Residuals Over the Range of Age")
+
+```
+
+![](fig/dvs-16_2_a-residstd.png){width=80% fig-alt="Scatterplot of standardized residuals by age (18 to 82): most residuals are between -2 and 1 at every age, with a scattering of large positive residuals of 2 to 4.4 among workers aged about 25 to 70."}
+
+## Sizing markers by influence
+
+- One solution I like to show influence is to add it as a 3^rd^ dimension: size of the marker
+- Step 3: build graph as a scatterplot
+  - Incorporate influence information as a weight with **\[w = *infl_var*\]**
+  - Overlay value of a substantive or ID variable for those with large standardized residuals
+
+```{.stata-run}
+. *16.2.b
+. *Scale marker size by influence statistic
+. twoway scatter residstd age [w=influence], jitter(2) yline(0) ///
+>     xlab(20(10)80) ylab(-5(1)5) ///
+>     title("[16.2.b] Model Diagnostics: Predicting Wages") ///
+>     subtitle("Standardized Residuals: Sized by Influence of Observation")
+(analytic weights assumed)
+(analytic weights assumed)
+(analytic weights assumed)
+
+```
+
+![](fig/dvs-16_2_b-residstd_influence.png){width=80% fig-alt="The same plot of standardized residuals by age with each hollow marker sized by its influence (Cook's distance): the observations with large positive residuals of 3 to 4.4 have the largest markers, and a few large markers also appear among the negative residuals near -2."}
+
+```{.stata-run}
+. *16.2.c
+. twoway scatter residstd yhat [w=influence], jitter(2) yline(0) ///
+>     xlab(0(5)35) ylab(-5(1)5) xtitle("Fitted Values (Predictions)") ///
+>     title("[16.2.c] Model Diagnostics: Residual vs Fitted Values Plot") ///
+>     subtitle("Standardized Residuals: Sized by Influence of Observation")
+(analytic weights assumed)
+(analytic weights assumed)
+(analytic weights assumed)
+
+```
+
+![](fig/dvs-16_2_c-residstd_vs_fitted.png){width=80% fig-alt="Standardized residuals by fitted values (0 to 35) with markers sized by influence: the residuals fan out as the fitted values increase, and the largest, most influential markers are the large positive residuals of about 2.5 to 4.4 at fitted values above 12."}
+
+```{.stata-run}
+. *16.2.d
+. *Plot the value of a variable (age) inside the marker for large residuals
+. twoway scatter residstd yhat [w=influence], jitter(2) yline(0) || ///
+>     scatter residstd yhat if abs(residstd) > 4, mlabel(age) ///
+>     mlabpos(0) mlabsize(vsmall) mcol(none) mlabcol(black) || ///
+>     , xlab(0(5)35) ylab(-5(1)5) xtitle("Fitted Values (Predictions)") ///
+>     title("[16.2.d] Model Diagnostics: Residual vs Fitted Values Plot") ///
+>     subtitle("Standardized Residuals: Sized by Influence of Observation") ///
+>     legend(off) note("Observed age of large standardized residuals (>4) shown 
+> inside marker")
+(analytic weights assumed)
+(analytic weights assumed)
+(analytic weights assumed)
+
+```
+
+![](fig/dvs-16_2_d-residstd_vs_fitted.png){width=80% fig-alt="The same influence-sized residual vs fitted values plot with the age of the worker printed inside the markers of the few observations with standardized residuals above 4 (ages 57, 43, and 65, at fitted values of about 13 to 16)."}

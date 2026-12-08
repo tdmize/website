@@ -1,0 +1,259 @@
+---
+title: "14.5 Three-Way Interactions"
+---
+
+- All interactions discussed so far have been "two-way" interactions; i.e. interactions between two IVs
+  - Higher-order interactions are possible; e.g., a "three-way" interaction is simply an interaction between three IVs
+    - Three-way interactions require visualizations
+      - Otherwise, it is almost impossible to understand the patterns
+- With nonlinear effects, tests of three-way interactions are carried out much the same as two-way interactions:
+  - First, plot predictions
+  - Second, estimate MEs (AKA first differences)
+  - Next, estimate second differences: test of the equality of MEs
+  - Lastly, estimate third differences: test the equality of the second differences
+  - **The 3^rd^ difference is simply the equality of the 2^nd^ differences**
+- For linear models and effects, can use coefficients to test for interaction
+  - In this case, the coefficient on 3-way interaction = 3^rd^ difference
+
+## Theoretically motivating 3-way interactions
+
+- Three-way interactions are tricky to work with and interpret and really stretch your data
+  - In general, you have very low statistical power to test a three-way interaction
+- These can also be difficult to justify theoretically
+  - [Di Stasio and Larsen 2020](https://doi.org/10.1177/0190272520902994) provide a great example of a theoretically motivated and well-justified test of a three-way interaction
+
+![](images/di-stasio-larsen-2020-three-way.png){width=80% fig-alt="Figure 1 from Di Stasio and Larsen 2020: five panels (reference majority, Asian minority, Black minority, MENA+P minority, and White minority) of predicted probabilities with 95 percent prediction intervals by proportion female in the occupation, for male (red) and female (teal) applicants; in the reference majority and White minority panels the lines cross, while in the other minority panels the lines run roughly parallel."}
+
+- Figure from [Di Stasio and Larsen 2020](https://doi.org/10.1177/0190272520902994)
+- They observe the predicted 2-way interaction of gender X % female in occupation for Whites
+  - But, not for minorities
+
+## Three-way interaction example
+
+- Let's revisit the example of support for same-sex relationships from 1976 to 2016 (GSS)
+  - DV: Think same-sex relationships are acceptable (=1)
+  - Focal IVs:
+    - Year of survey (1976 to 2016)
+    - Race (white=1)
+    - Conservative political views (=1)
+  - Plus controls
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/nli_gss", clear
+(GSS 1972-2016 | NLI NonLinear Interaction Effects | 2018-12-17)
+
+. 
+. *Drop any missing data on model vars
+. drop if missing(sameokB, year1976, conviewSS, age, white, ///
+>     male, income, married, college, conserv)
+(43,258 observations deleted)
+
+. 
+. lab def conslab 0"Not Conserv" 1"Conservative"
+
+. lab val conserv conslab
+
+. fre conserv
+
+conserv -- Conservative R
+--------------------------------------------------------------------
+                       |      Freq.    Percent      Valid       Cum.
+-----------------------+--------------------------------------------
+Valid   0 Not Conserv  |      12594      66.22      66.22      66.22
+        1 Conservative |       6425      33.78      33.78     100.00
+        Total          |      19019     100.00     100.00           
+--------------------------------------------------------------------
+
+. 
+. *Continuous X Binary X Binary Ex
+. qui logit sameokB c.year1976##c.year1976##i.white##i.conserv c.age ///
+>     i.male c.income i.married i.college, nolog or
+
+. est store samemod
+
+```
+
+- Stata's factor syntax makes specifying a three-way interaction easy: Simply add **\##** between each variable that is a part of the interaction. Stata will add coefficients for the main effects, two-way interaction terms, and three-way interaction terms
+  - Here, the polynomial term for year is also easily incorporated
+
+## Graphing three-way interactions
+
+- How to visualize a three-way interaction effectively will depend on the measurement level of the focal IVs
+  - For this example, we have a **continuous X binary X binary** interaction
+    - Treat this like you would a continuous X binary interaction but specify the four combinations of the binary X binary part, e.g., as separate lines on a plot
+      - Specify the combinations with **margins *var*\#*var***
+        - Specify the continuous variable in an **at( )** statement
+
+```{.stata-run}
+. *14.5.a - Plots of ideal types
+. qui margins white#conserv, at(year1976=(0(2)40))
+
+. marginsplot, ///
+>     x(year1976) recastci(rline) ciopt(lpat(dash) col(*.4)) ///
+>     ylab(0(0.2)1, format(%2.1f)) xlab(0(4)40, labsize(2.5)) ///
+>     legend(pos(6) row(1)) ///
+>     title("[14.5.a] Probability of thinking same-sex relationships are accepta
+> ble", size(medlarge))
+
+Variables that uniquely identify margins: year1976 white conserv
+
+```
+
+![](fig/dvs-14_5_a-3_way_interaction.png){width=80% fig-alt="Predicted probability of thinking same-sex relationships are acceptable by year, 1976 to 2016, for four groups, lines with markers and dashed confidence intervals in lighter shades: White not conservative (gray) rises from about 0.21 to 0.75; Black not conservative (red) and White conservative (black) both rise from about 0.13 to 0.41; Black conservative (light blue) rises from about 0.04 to 0.29. The lines and intervals overlap."}
+
+## Using small multiples
+
+- The prior graph is hard to read because the lines and CIs overlap
+- An alternative is to use the small multiple approach and separate each line into its own panel
+- Make predictions using margins specifying the race \* conservative grouping in an **at( )** statement
+  - Make a **marginsplot** using a unique color for each group and adding a title to denote the group
+  - Save the graph in memory using the **name( )** option
+- Repeat the above for each group
+  - Combine graphs into one using **graph combine**
+
+```{.stata-run}
+. *14.5.b - small multiples graph
+. qui margins, at(white=(0) conserv=(0) year1976=(0(2)40))
+
+. marginsplot, ///
+>     x(year1976) recastci(rline) ciopt(lpat(dash) col(red)) ///
+>     plotop(lcol(red*1.2) msym(none)) ///
+>     ylab(0(0.2)1, format(%2.1f)) xlab(0(4)40, labsize(2.5)) ///
+>     legend(pos(6) row(1)) ///
+>     title("Non-white Non-conservatives", size(medlarge)) name(nw_con, replace)
+
+Variables that uniquely identify margins: year1976
+
+. 
+. qui margins, at(white=(1) conserv=(0) year1976=(0(2)40))
+
+. marginsplot, ///
+>     x(year1976) recastci(rline) ciopt(lpat(dash) col(eltblue)) ///
+>     plotop(lcol(eltblue) msym(none)) ///
+>     ylab(0(0.2)1, format(%2.1f)) xlab(0(4)40, labsize(2.5)) ///
+>     legend(pos(6) row(1)) ///
+>     title("White Non-conservatives", size(medlarge)) name(w_ncon, replace)
+
+Variables that uniquely identify margins: year1976
+
+. 
+. qui margins, at(white=(0) conserv=(1) year1976=(0(2)40))
+
+. marginsplot, ///
+>     x(year1976) recastci(rline) ciopt(lpat(dash) col(gray)) ///
+>     plotop(lcol(gray) msym(none)) ///
+>     ylab(0(0.2)1, format(%2.1f)) xlab(0(4)40, labsize(2.5)) ///
+>     legend(pos(6) row(1)) ///
+>     title("Non-white Conservatives", size(medlarge)) name(nw_ncon, replace)
+
+Variables that uniquely identify margins: year1976
+
+. 
+. qui margins, at(white=(1) conserv=(1) year1976=(0(2)40))
+
+. marginsplot, ///
+>     x(year1976) recastci(rline) ciopt(lpat(dash) col(black)) ///
+>     plotop(lcol(black*1.2) msym(none)) ///
+>     ylab(0(0.2)1, format(%2.1f)) xlab(0(4)40, labsize(2.5)) ///
+>     legend(pos(6) row(1)) ///
+>     title("White Conservatives", size(medlarge)) name(w_con, replace)
+
+Variables that uniquely identify margins: year1976
+
+. 
+. graph combine nw_con w_ncon nw_ncon w_con, ///
+>     title("[14.5.b] Views of same-sex relationships as acceptable: year * race
+>  * conservative")
+
+```
+
+![](fig/dvs-14_5_b-3_way_interaction-multiple.png){width=80% fig-alt="Four panels, one per group, each with a prediction line by year and dashed confidence intervals: non-white non-conservatives (red) rise from about 0.13 to 0.41; white non-conservatives (light blue) from about 0.21 to 0.75; non-white conservatives (gray) from about 0.04 to 0.29 with wide intervals; white conservatives (black) from about 0.13 to 0.41."}
+
+## Binary X binary X binary example
+
+- Consider a case of three binary variables in a three-way interaction:
+
+```{.stata-run}
+. qui logit sameokB i.white##i.woman##i.conserv c.year1976##c.year1976 ///
+>     c.age c.income i.married i.college, nolog or
+
+. est store samemod2
+
+. 
+. *See all 8 combinations pred prob
+. mtable, at(white=(0 1) woman=(0 1) conserv=(0 1))
+
+Expression: Pr(sameokB), predict()
+
+           |    white     woman   conserv     Pr(y)
+ ----------+---------------------------------------
+         1 |        0         0         0     0.190
+         2 |        0         0         1     0.113
+         3 |        0         1         0     0.218
+         4 |        0         1         1     0.149
+         5 |        1         0         0     0.330
+         6 |        1         0         1     0.169
+         7 |        1         1         0     0.427
+         8 |        1         1         1     0.218
+
+Specified values where .n indicates no values specified with at()
+
+           |  No at()
+ ----------+---------
+   Current |       .n
+
+```
+
+## Using coefplot for three-way interactions of nominal vars
+
+- In much the same way as with a two-way interaction we can use **coefplot** to make a nice bar or dot plot of predictions with CIs
+  - Make predictions using **margins** for combinations of two of the variables (combinations of *gender* \* *race* here), letting third variable vary \[all specified in an **at( )** statement\]
+  - Make plot with **coefplot**, with separate panels using **\|\|**
+    - Choose one variable to be represented as a grouping variable sorted into two sides of the graph (*race* in this example)
+
+```{.stata-run}
+. *Save predictions for a coefplot bar chart
+. est restore samemod2
+(results samemod2 are active now)
+
+. qui margins, at(woman=(0) white=(0) conserv=(0 1)) post
+
+. est store black_men
+
+. est restore samemod2
+(results samemod2 are active now)
+
+. qui margins, at(woman=(0) white=(1) conserv=(0 1)) post
+
+. est store white_men
+
+. est restore samemod2
+(results samemod2 are active now)
+
+. qui margins, at(woman=(1) white=(0) conserv=(0 1)) post
+
+. est store black_women
+
+. est restore samemod2
+(results samemod2 are active now)
+
+. qui margins, at(woman=(1) white=(1) conserv=(0 1)) post
+
+. est store white_women
+
+. 
+. *14.5.c - separate panels for each racial group using ||
+. *NOTE: For a single overall title, use the byop( ) feature
+. coefplot black_men black_women, bylabel("Black") || ///
+>     white_men white_women, bylabel("White") || ///
+>     , byop(title("[14.5.c] Probability of thinking same-sex relationships are 
+> acceptable")) ///
+>     vertical recast(bar) barw(0.15) ///
+>     citop ciopts(recast(rcap) color(gs8)) ytitle("Pr(Same-sex relationships OK
+> )") ///
+>     ylab(0(.1).5) xlab(1 "Not Conservative" 2 "Conservative") ///
+>     legend(order(1 "Men" 3 "Women") row(1))
+
+```
+
+![](fig/dvs-14_5_c-3_way_interaction-coefplot_bar.png){width=80% fig-alt="Two-panel bar chart (Black and White) of the predicted probability of thinking same-sex relationships are acceptable for men (red) and women (light blue) who are not conservative or conservative, with capped confidence intervals. Black: not conservative 0.19 and 0.22, conservative 0.11 and 0.15. White: not conservative 0.33 and 0.43, conservative 0.17 and 0.22."}

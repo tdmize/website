@@ -1,0 +1,241 @@
+---
+title: "12.1 Plotting Predictions with marginsplot"
+---
+<<dd_version: 2>>
+
+- The easiest way to plot predictions is to make them with **margins** and then plot them with **marginsplot**
+  - Note that **margins** gives you the same output as **mtable**, just in more cumbersome format. Therefore, I am running it **quietly** so I don't see the table of predictions again
+  - To ensure the plotted line is "smooth" (especially for nonlinear relationships) it is useful to make predictions at relatively fine-grained intervals
+    - E.g., Generally **at(age=(20(2)90))** will lead to a better looking graph than **at(age=(20(10)90))**
+- **marginsplot** makes the plot of the predictions
+  - I always recommend letting **marginsplot** make its default plot first before fiddling with options
+  - *Literally*: you should just type **marginsplot** and nothing else and see what you get as the first step
+  - It is helpful to see the default and then edit from there
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/gss", clear
+drop if year < 2000
+drop if employed != 1
+
+qui regress wages c.age i.woman i.college i.race
+qui margins, at(age=(18(2)90))
+
+*12.1.a - basic marginsplot with no options
+marginsplot, ///
+    title("[12.1.a] Predicted Hourly Wages Based on Worker Age")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_1_a-wages_age.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_1_a-wages_age.png){width=80% fig-alt="Default marginsplot: predicted hourly wages (linear prediction) by age of respondent from 18 to 90, a red line with a marker and capped confidence interval at every second year, rising in a straight line from about 12 to about 27."}
+
+## Customizing a marginsplot graph
+
+- The graph above is a pretty nice plot given all we had to type was **marginsplot**
+  - However, some options make it more informative
+- As always, add an informative **title( )** and customize the **ytitle( )** and **xtitle( )** if needed
+  - Customize the **xlabel( )** and **ylabel( )** to adjust axis ranges, labels, etc.
+- Customize the confidence intervals for a continuous IV (see more options below)
+  - I dislike the default confidence intervals (**rcap**) that **marginsplot** uses by default for a line plot (these are more appropriate for a categorical IV)
+  - I make them dashed lines via **recastci(rline)** and **ciopts(lpat(dash))** to easily distinguish them from the prediction line
+- If I only have one line or few enough that color can easily distinguish between multiple lines I generally like to omit the markers on the line (i.e., the circles on the graph above)
+  - Specify option **msymbol(none)**
+
+```{.stata-run}
+<<dd_do>>
+*12.1.b - Add basic options to make graph nicer
+marginsplot, ///
+    plotopts(msym(none)) xlab(20(10)90) ylab(0(5)35) ///
+    recastci(rline) ciopts(lpat(dash)) ///
+    ytitle("Hourly Wages") xtitle("Age in Years") ///
+    title("[12.1.b] Predicted Hourly Wages Based on Age of Worker")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_1_b-wages_age.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_1_b-wages_age.png){width=80% fig-alt="The same predictions as a solid red line without markers, with red dashed confidence interval lines, a y-axis for hourly wages from 0 to 35, and an x-axis for age in years from 20 to 90."}
+
+## Confidence interval options with marginsplot
+
+- It is up to personal preference, but I don't usually like the CIs being the **exact** same color as the respective line
+  - Two effective alternatives:
+    - Make the CIs a lighter shade of the same color as the corresponding prediction line
+    - Make all CIs light grey
+- To change the color of the CIs, use the **ciopts( )** option and then specify the color. For grey I like a mid-grayscale color: **gs12**
+
+```stata
+marginsplot, recastci(rarea) ciopts(col(gs12))
+```
+
+- To make the CIs a lighter shade of the same color as the corresponding prediction line reduce the intensity of the color by specifying **\*#** where the **\#** corresponds to the proportion of intensity of the original color (e.g., 0.5 is original color \* 0.5 or half as intense)
+  - If you don't specify a color it will apply to whatever color is defaulted to (same as the prediction line)
+  - Trial and error shows **\*.4** works well
+
+```stata
+marginsplot, recastci(rarea) ciopts(col(*.4))
+```
+
+```{.stata-run}
+<<dd_do>>
+*12.1.c - Change CIs to grey
+marginsplot, ///
+    plotopts(msym(none)) xlab(20(10)90) ylab(0(5)35) ///
+    recastci(rline) ciopts(lpat(dash) col(gs12)) ///
+    ytitle("Hourly Wages") xtitle("Age in Years") ///
+    title("[12.1.c] Predicted Hourly Wages Based on Age of Worker")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_1_c-wages_age.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_1_c-wages_age.png){width=80% fig-alt="The same prediction line in red with light gray dashed confidence interval lines."}
+
+```{.stata-run}
+<<dd_do>>
+*12.1.d - Make CIs a lighter shade of prediction line
+marginsplot, ///
+    plotopts(msym(none)) xlab(20(10)90) ylab(0(5)35) ///
+    recastci(rline) ciopts(lpat(dash) col(*.4)) ///
+    ytitle("Hourly Wages") xtitle("Age in Years") ///
+    title("[12.1.d] Predicted Hourly Wages Based on Age of Worker")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_1_d-wages_age.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_1_d-wages_age.png){width=80% fig-alt="The same prediction line in red with light red (pink) dashed confidence interval lines."}
+
+```{.stata-run}
+<<dd_do>>
+*12.1.e - Light grey area CIs
+marginsplot, ///
+    plotopts(msym(none)) xlab(20(10)90) ylab(0(5)35) ///
+    recastci(rarea) ciopts(col(gs12)) ///
+    ytitle("Hourly Wages") xtitle("Age in Years") ///
+    title("[12.1.e] Predicted Hourly Wages Based on Age of Worker")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_1_e-wages_age.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_1_e-wages_age.png){width=80% fig-alt="The same prediction line in red with the confidence interval as a gray shaded area around it, narrowest in the middle ages and widest at age 90."}
+
+```{.stata-run}
+<<dd_do>>
+*12.1.f - Area CIs that are lighter shade of prediction line
+marginsplot, ///
+    plotopts(msym(none)) xlab(20(10)90) ylab(0(5)35) ///
+    recastci(rarea) ciopts(col(*.2)) ///
+    ytitle("Hourly Wages") xtitle("Age in Years") ///
+    title("[12.1.f] Predicted Hourly Wages Based on Age of Worker")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_1_f-wages_age.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_1_f-wages_age.png){width=80% fig-alt="The same prediction line in red with the confidence interval as a light pink shaded area."}
+
+## Plotting prediction lines for multiple groups
+
+- **margins** and **marginsplot** makes it easy to plot predictions for multiple groups
+- E.g., We have gender (2 categories) and race-ethnicity (3 categories) in our model already
+  - We can plot the effects of age separately for each group
+- With margins the easiest way to do so is to specify the group before the comma
+
+```stata
+margins woman, at(age=(18(2)90))
+```
+
+- Which means to make predictions from *age* 18 to 90 separately for each group of the variable *woman*
+- No tweaks to **marginsplot** code needed
+- For plots with multiple lines grey CIs still work---though I find CIs that are a lighter shade of the prediction line most helpful
+
+```{.stata-run}
+<<dd_do>>
+qui margins woman, at(age=(18(2)90))
+
+*12.1.g - prediction line for age, separate lines for men and women
+marginsplot, ///
+    plotopts(msym(none)) xlab(20(10)90) ylab(0(5)35) ///
+    recastci(rline) ciopts(lpat(dash) col(*.4)) ///
+    ytitle("Hourly Wages") xtitle("Age in Years") ///
+    title("[12.1.g] Predicted Hourly Wages Based on Worker Age and Gender")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_1_g-wages_age.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_1_g-wages_age.png){width=80% fig-alt="Two parallel straight prediction lines by age with dashed confidence intervals in lighter shades: men in red, rising from about 14.5 at age 18 to 29 at age 90, and women in light blue, about 4.5 lower at every age, rising from about 10 to 25."}
+
+## Nonlinear effects
+
+- In applied statistics, we usually distinguish nonlinear and interactive effects:
+  - When **effects of an IV are not constant we say the effect is nonlinear**
+    - This simply means the prediction line is not perfectly straight
+  - When **the effect of one IV is contingent on the effects of another IV**, we say the effects are **interactive** (AKA moderation)
+- Note everything above is in terms of ***effects***
+  - Linear regression **models** can---and often do---produce **nonlinear effects**
+  - They often produce **interactive effects**
+  - They can even produce **nonlinear interactive effects**
+- Visualizations become especially helpful when we have nonlinear and/or interactive effects---where any single number summary (e.g., a coefficient) is unlikely to sufficiently show the nature of the effect
+
+## Polynomial IVs with factor syntax
+
+- Stata makes it easy to put in quadratic transformations of your IVs
+  - Make sure to use the "**c.**" prefix so Stata knows it is a continuous variable, then add **\##** between the variable---this tells Stata to estimate a linear term (*age*) **and** a quadratic term (*age^2^*)
+    - Note you need both the linear and quadratic term in the model
+      - Using the double pound sign **\##** ensures both terms are in the model
+
+```{.stata-run}
+<<dd_do>>
+regress wages c.age##c.age i.woman i.college i.race
+<</dd_do>>
+```
+
+## Plotting predictions with polynomial IVs
+
+- The code for making predictions when you have a quadratic term in the model is the **exact same** as before in the linear case if you use the proper **c.** and **i.** prefixes and specify quadratics using **\##**
+
+```{.stata-run}
+<<dd_do>>
+qui margins, at(age=(18(2)90))
+
+*12.1.h - Plot predictions for age
+marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
+    recastci(rline) ciopts(lpat(dash) col(gs12)) ///
+    ytitle("Hourly Wages") xtitle("Age in Years") ///
+    title("[12.1.h] Predicted Hourly Wages Based on Age of Worker")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_1_h-wages_age2.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_1_h-wages_age2.png){width=80% fig-alt="A curved red prediction line with light gray dashed confidence intervals: predicted hourly wages rise from about 8 at age 18 to a peak of about 20 in the mid-50s, then fall to about 10.5 at age 90, where the confidence interval is widest."}
+
+```{.stata-run}
+<<dd_do>>
+*12.1.i - Separate lines by gender
+qui margins woman, at(age=(18(2)90))
+
+marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
+    recastci(rline) ciopts(lpat(dash) col(gs12)) ///
+    ytitle("Hourly Wages") xtitle("Age in Years") ///
+    title("[12.1.i] Predicted Hourly Wages Based on Age of Worker")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_1_i-wages_age2.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_1_i-wages_age2.png){width=80% fig-alt="Two curved prediction lines with gray dashed confidence intervals: men in red, rising from about 10 at age 18 to a peak of about 22.5 in the mid-50s and falling to 13 at age 90; women in light blue with the same shape about 4.5 lower, peaking near 18."}

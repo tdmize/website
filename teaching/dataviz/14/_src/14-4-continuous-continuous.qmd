@@ -1,0 +1,271 @@
+---
+title: "14.4 Continuous X Continuous Interactions"
+---
+<<dd_version: 2>>
+
+- Interactions with two continuous variables are the most difficult to interpret and present. However, there are visual tools that greatly simplify interpretation
+  - Figures are ***always*** necessary to convey the needed information. Three options:
+    - Choose "ideal types" of one continuous IV and plot as you would for a continuous X nominal interaction
+    - Plot marginal effect of one continuous IV over the range of the other IV
+    - Three-dimensions in 2D via contour plots
+- Following examples from GSS 1976 -- 2016:
+  - Pr(Think Same-Sex Relationships are Acceptable) tracked over time, and based on political views (a standardized scale of conservative political views) + controls
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/nli_gss", clear
+
+*Drop any missing data on model vars
+drop if missing(sameokB, year1976, conviewSS, age, white, ///
+    male, income, married, college)
+
+fre sameokB
+sum conviewSS year1976
+
+qui logit sameokB c.year1976##c.year1976##c.conviewSS c.age i.white ///
+    i.male c.income i.married i.college, nolog or
+est store samemod
+<</dd_do>>
+```
+
+- I chose -1 SD (liberal) and +1 SD (conservative) on the political views scale as **ideal types**---but any theoretically interesting values could be used
+
+```{.stata-run}
+<<dd_do>>
+*14.4.a - Plots of ideal types
+qui margins, at(conviewSS=(-1 1) year1976=(0(2)40))
+marginsplot, ///
+    x(year1976) recastci(rline) ciopts(lpat(dash) col(gs12)) ylab(0(0.2)1, format(%2.1f)) ///
+    plot1opts(lcolor(blue*1.4) mcolor(blue*1.4)) ///
+    plot2opts(lcolor(red*.8) mcolor(red*.8)) ///
+    xlabel(0(4)40, labsize(2.5)) ///
+    xtitle("GSS Survey Year") ytitle("Pr(Same-Sex Relationships OK)") ///
+    title("[14.4.a] Probability of thinking same-sex relationships are acceptable") ///
+    legend(order(3 "Liberal" 4 "Conservative"))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-14_4_a-cont_cont-ideal_type.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-14_4_a-cont_cont-ideal_type.png){width=80% fig-alt="Predicted probability of thinking same-sex relationships are acceptable by GSS survey year, 1976 to 2016, for liberals (blue) and conservatives (red), lines with markers and gray dashed confidence intervals: liberals rise from about 0.22 to 0.76; conservatives stay near 0.12 until the early 1990s and then rise to about 0.44."}
+
+## Example ideal type interpretation + ME tests
+
+*"First, both variables have a clear effect: Conservatives are less likely to view same-sex relationships as acceptable (AME~conservative_views~ + SD = -0.078; p \< 0.01); U.S. residents have become more accepting of same-sex relationships over time (AME~year~ + SD = 0.150; p \< 0.01). Second, the gap between liberals and conservatives appears to have grown over time. Third, the change in opinion appears slightly larger for liberals than for conservatives." ([Mize 2019 p.108](https://sociologicalscience.com/articles-v6-4-81/))*
+
+- *"Although I find \[the ideal type figure\] a clear, intuitive, and helpful way to summarize these effects, it is also important to substantiate these intuitions with additional analyses and tests of statistical significance." ([Mize 2019 p.108-109](https://sociologicalscience.com/articles-v6-4-81/))*
+- The interaction effect is not directly tested in the ideal type figure
+  - Marginal effects plots are an effective way to present a more direct test of the interaction
+  - Plot the ME of one continuous IV across the range of the other IV
+    - Make two plots; one for each IV's ME
+
+```{.stata-run}
+<<dd_do>>
+*14.4.b - Marginal effect of Political Views across range of year
+qui margins, dydx(conviewSS) at(year1976=(0(.5)40))
+marginsplot, recastci(rline) ciopts(lpat(dash) col(gs12)) ///
+    plotopts(lcolor(black) mcolor(black) msym(none) lwid(medthick)) ///
+    ylabel(-0.25(0.05)0.05, format(%3.2f)) yline(0) ///
+    xlabel(0(4)40, labsize(2.5)) xtitle("GSS Survey Year") ///
+    ytitle("AME of Conservative Political Views") ///
+    title("[14.4.b] Marginal effect of political views, across survey year") ///
+    subtitle("DV = probability of thinking same-sex relationships are acceptable") ///
+    note("NOTE: Negative effects indicate conservatives are less supportive of same-sex relationships", span)
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-14_4_b-cont_cont-ME_conviewSS.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-14_4_b-cont_cont-ME_conviewSS.png){width=80% fig-alt="Average marginal effect of conservative political views on the probability of thinking same-sex relationships are acceptable by survey year, a thick black line with gray dashed confidence intervals and a dashed line at zero: about -0.045 in 1976, becoming more negative to about -0.17 around 2012, and -0.16 in 2016; the whole interval stays below zero."}
+
+## Continuous X continuous interactions -- testing effects
+
+- The marginal effect plot above suggests that the effect of political views is significant across all of the survey years
+  - Further, it shows that more liberal individuals show higher support for same-sex relationships than more conservative individuals
+- However, it does not directly test the second difference---that is, does the effect of political views vary over time?
+  - With continuous variables, there is no one clear place to test this
+    - Ideal types are reasonable here too: E.g. We might be interested in the effect of political views in 1980 vs 2016
+    - Absent any theoretically interesting value, 75^th^ vs 25^th^ percentile or 90^th^ vs 10^th^ percentile is reasonable
+
+```{.stata-run}
+<<dd_do>>
+*test the 2nd diff
+est restore samemod
+mtable, dydx(conviewSS) at(year1976=(4 40)) post
+mlincom 2 - 1, stat(est se p)
+<</dd_do>>
+```
+
+::: {.callout-note appearance="simple" icon="false"}
+*Political views in 2016 have a stronger effect on support for same-sex relationships than political views in 1980 (second difference p \< 0.001)*
+:::
+
+```{.stata-run}
+<<dd_do>>
+*14.4.c - Marginal effect of Year (time) across range of political views
+est restore samemod
+qui margins, dydx(year) at(conviewSS=(-2(.1)2))
+marginsplot, recastci(rline) ciopts(lpat(dash) col(gs12)) ///
+    plotopts(lcolor(black) mcolor(black) lwid(medthick) msym(none)) ///
+    yline(0) ylabel(-.02 -.01 0 .01 .02, format(%3.2f)) title("") ///
+    xlabel(-1.9 `" "-2 SDs" " " "Very" "Liberal" "' -1 `" "-1 SD" " " "Liberal" "' ///
+        0 `" "0" " " "Moderate" "' 1 `" "+1 SD" " " "Conservative" "' ///
+        1.9 `" "+2 SDs" " " "Very" "Conservative" "') ///
+    xtitle("") ytitle("AME of Survey Year (Time)") ///
+    title("[14.4.c] Marginal effect of time, across political views") ///
+    subtitle("DV = probability of thinking same-sex relationships are acceptable") ///
+    note(" " ///
+"NOTE: Positive effects = group has become more supportive of same-sex relationships over time", span)
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-14_4_c-cont_cont-ME_year.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-14_4_c-cont_cont-ME_year.png){width=80% fig-alt="Average marginal effect of survey year on the probability of thinking same-sex relationships are acceptable across political views from very liberal (-2 SDs) to very conservative (+2 SDs), a thick black line with gray dashed confidence intervals: about 0.014 for very liberal, declining steadily to about 0.004 for very conservative; all effects are above zero."}
+
+### Example write-up: ME plots
+
+> *"Here, the effect that time has had on opinions is presented across the range of political views. All effects are positive and significant; that is, individuals of all political stripes have become more likely over time to state that they view same-sex relationships as acceptable. However, it is clear that this change is larger for more-liberal individuals than for more-conservative individuals." ([Mize 2019 p.110](https://sociologicalscience.com/articles-v6-4-81/))*
+
+## Contour plots
+
+- One of the primary difficulties of interpreting continuous X continuous interactions is thinking in two continuous dimensions (intersections of two continuous IVs)
+- Contour plots present the Pr(*y* = 1) at the intersection of the two continuous variables included in the interaction
+  - Each IV makes up an axis (one on x; one on y)
+  - Color is used to present the information on the Pr(*y* = 1)
+- These work best when you can use color so you can easily distinguish the different Pr(*y* = 1)
+  - So, works well in a talk or a journal that allows color
+
+\*See an example of a contour plot in [Stata News](https://www.stata.com/stata-news/news32-1/spotlight/) here which inspired my examples here
+
+## Making contour plots in Stata
+
+- Making the plots is a little different than a **marginsplot**
+  - First, make the predictions with **margins** and save the predictions as a new dataset with the **saving( )** option
+  - **margins** will calculate all of the combinations of each level of your IVs
+
+```{.stata-run}
+<<dd_do>>
+*Make predictions at all combinations of both variables
+est restore samemod
+qui margins, at(conview=(-2(.1)2) year1976=(0(2)40)) ///
+    saving(preds, replace)
+<</dd_do>>
+```
+
+- The predictions are saved with unhelpful names for the new variables such as **\_at1** and **\_at2**---but they are given helpful variable labels
+  - The easiest way to know for sure what these are is to look at them when you load the new dataset of predictions
+  - Note that **margins** names these based on the order of the IVs in the original regression model; it sets the values to missing for the other IVs in the model that were not specified in the **margins** command
+
+### Continuous X continuous interactions -- contour plots
+
+- Load the dataset of predictions
+  - Run **codebook, compact** immediately after loading the dataset of predictions
+- Double-check the variables you will plot by looking at them with **list**
+- Rename the variables to prevent mistakes when plotting
+
+```{.stata-run}
+<<dd_do>>
+*Load dataset of predictions
+use preds, clear
+
+*Examine variables; rename vars to be plotted
+codebook, c
+list _at1 _at2 _margin in 1/10
+
+rename _at1 year1976
+rename _at2 conview
+rename _margin pr_sameok
+<</dd_do>>
+```
+
+- Make the plot using **twoway contour**
+  - Syntax: (1) variable with the predictions comes first, (2) followed by the IV you want on the y-axis, then (3) the IV you want on the x-axis
+    - This is the base of the command:
+
+```stata
+twoway (contour pr_sameok conview year1976, ccuts(0(0.05)1.0)) … options …
+```
+
+### Customizing contour plots in Stata
+
+- **scolor( )** specifies what the starting color should be; **ecolor( )** the ending color; all colors between the two are plotted
+  - The default is to plot each color between the two with **crule(hue)**
+    - To get gradations instead, use **crule(linear)**
+  - For rainbow plots, use **scolor(red) ecolor(purple)** \[or **scolor(purple) ecolor(red)**\] and the default **crule(hue)**
+  - For grayscale plots use **scolor(gs16) ecolor(black)** \[or **scolor(black) ecolor(gs16)**\] and **crule(linear)**
+- **ccuts(start(gap)end)** specifies what levels of the predicted probabilities to show as different colors
+  - Alternatively, you can specify the number of levels to divide evenly among the range of probabilities in the data with **levels(#)** where the max \# of levels is 500
+    - Especially useful for a smoothed rainbow plot
+
+```{.stata-run}
+<<dd_do>>
+*14.4.f - Grayscale version of graph -- starting color scolor(gs16)
+*   ending color ecolor(black) and crule(linear)
+twoway (contour pr_sameok conview year1976, ccuts(0(0.05)1.0) ///
+    scolor(gs16) ecolor(black) crule(linear)), ///
+    xlabel(0 "1976" 4 "1980" 8 "1984" 12 "1988" 16 "1992" 20 "1996" ///
+        24 "2000" 28 "2004" 32 "2008" 36 "2012" 40 "2016", labsize(2.5) nogrid) ///
+    ylabel(-1.9 `" "(-2 SD)" "Very" "Liberal" "' -1 `" "(-1 SD)" "Liberal" "' ///
+        0 `" "(0 SD)" "Moderate" "' 1 `" "(+1 SD)" "Conservative" "' ///
+        1.9 `" "(+2 SD)" "Very" "Conservative" "', nogrid) ///
+    zlabel(0(0.1)1, format(%2.1f)) ztitle("Pr(Same-Sex Relationships OK)") ///
+    xtitle("") ytitle("") ysize(4) xsize(6) ///
+    title("[14.4.f] Predicted probability of thinking same-sex relationships are acceptable") ///
+    subtitle("Interaction: Political beliefs X survey year")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-14_4_f-cont_cont-contour_grayscale.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-14_4_f-cont_cont-contour_grayscale.png){width=80% fig-alt="Grayscale contour plot of the predicted probability of thinking same-sex relationships are acceptable, with survey year (1976 to 2016) on the x-axis and political views (very liberal at the bottom to very conservative at the top) on the y-axis: light gray (low probabilities, about 0.1) covers the top left and the conservative side, and the shading darkens toward the bottom right, reaching black (about 0.85) for very liberal respondents in 2016."}
+
+```{.stata-run}
+<<dd_do>>
+*14.4.d - Rainbow colors version -- starting color scolor(red)
+*   ending color ecolor(purple) and crule(hue)
+twoway (contour pr_sameok conview year1976, ccuts(0(0.05)1.0) ///
+    scolor(red) ecolor(purple) crule(hue)), ///
+    xlabel(0 "1976" 4 "1980" 8 "1984" 12 "1988" 16 "1992" 20 "1996" ///
+        24 "2000" 28 "2004" 32 "2008" 36 "2012" 40 "2016", labsize(2.5) nogrid) ///
+    ylabel(-1.9 `" "(-2 SD)" "Very" "Liberal" "' -1 `" "(-1 SD)" "Liberal" "' ///
+        0 `" "(0 SD)" "Moderate" "' 1 `" "(+1 SD)" "Conservative" "' ///
+        1.9 `" "(+2 SD)" "Very" "Conservative" "', nogrid) ///
+    zlabel(0(0.1)1, format(%2.1f)) ztitle("Pr(Same-Sex Relationships OK)") ///
+    xtitle("") ytitle("") ysize(4) xsize(6) ///
+    title("[14.4.d] Predicted probability of thinking same-sex relationships are acceptable") ///
+    subtitle("Interaction: Political beliefs X survey year")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-14_4_d-cont_cont-contour.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-14_4_d-cont_cont-contour.png){width=80% fig-alt="The same contour plot in rainbow colors with bands of 0.05: orange and yellow (probabilities about 0.1 to 0.3) across the top and left, then green, cyan, and blue toward the bottom right, where very liberal respondents in 2016 reach about 0.85."}
+
+```{.stata-run}
+<<dd_do>>
+*14.4.e - A continuous rainbow color version: scolor(red), ecolor(purple),
+*   crule(hue), and levels(#) instead of ccuts(). Note max levels is 500
+twoway (contour pr_sameok conview year1976, levels(500) ///
+    scolor(red) ecolor(purple) crule(hue)), ///
+    xlabel(0 "1976" 4 "1980" 8 "1984" 12 "1988" 16 "1992" 20 "1996" ///
+        24 "2000" 28 "2004" 32 "2008" 36 "2012" 40 "2016", labsize(2.5) nogrid) ///
+    ylabel(-1.9 `" "(-2 SD)" "Very" "Liberal" "' -1 `" "(-1 SD)" "Liberal" "' ///
+        0 `" "(0 SD)" "Moderate" "' 1 `" "(+1 SD)" "Conservative" "' ///
+        1.9 `" "(+2 SD)" "Very" "Conservative" "', nogrid) ///
+    zlabel(0(0.1)1, format(%2.1f)) ztitle("Pr(Same-Sex Relationships OK)") ///
+    xtitle("") ytitle("") ysize(4) xsize(6) ///
+    title("[14.4.e] Predicted probability of thinking same-sex relationships are acceptable") ///
+    subtitle("Interaction: Political beliefs X survey year")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-14_4_e-cont_cont-contour_rainbow.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-14_4_e-cont_cont-contour_rainbow.png){width=80% fig-alt="The same contour plot with a smooth rainbow gradient instead of bands: red at the top left (low probabilities) blending through orange, yellow, green, cyan, and blue to purple at the bottom right (very liberal respondents in 2016)."}

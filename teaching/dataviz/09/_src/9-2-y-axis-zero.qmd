@@ -1,0 +1,269 @@
+---
+title: "9.2 Should Your Y-Axis Always Start at Zero?"
+---
+<<dd_version: 2>>
+
+![](images/headline-y-axis-zero-fundamentalists.png){width=60% fig-alt="Headline: The Rise of the Y-Axis-Zero Fundamentalists, December 14, 2014."}
+
+![](images/headline-quartz.png){width=60% fig-alt="Quartz headline: It's OK not to start your y-axis at zero."}
+
+![](images/headline-vox.png){width=60% fig-alt="Vox headline: Shut up about the y-axis. It shouldn't always start at zero."}
+
+![](images/headline-axis-group.png){width=60% fig-alt="Headline: Your axis doesn't always have to start at zero."}
+
+\*Headlines above from: (1) [Justin Fox](https://byjustinfox.com/2014/12/14/the-rise-of-the-y-axis-zero-fundamentalists/), (2) [Quartz](https://qz.com/418083/its-ok-not-to-start-your-y-axis-at-zero/), (3) [Vox](https://www.vox.com/2015/11/19/9758062/y-axis-zero-chart), and (4) [Axis](http://www.axisgroup.com/your-axis-doesnt-always-have-to-start-at-zero/).
+
+## Are the "y-axis zero fundamentalists" right?
+
+*"Charts should convey information and make a point. We make charts to illustrate ideas that have context beyond their x- and y-axes. Forcing the y-axis to start at zero can do just as much to obscure and confuse the point as the opposite." [(Yanofsky 2015 in Quartz)](https://qz.com/418083/its-ok-not-to-start-your-y-axis-at-zero/)*
+
+:::: {.columns}
+::: {.column width="65%"}
+- Graphs are tools for *showing the data*
+  - The data should always be *accurately and honestly* represented
+  - Including zero points on axes does not guarantee accuracy---in fact, it may be less accurate and honest than excluding it!
+:::
+::: {.column width="35%"}
+![](images/shocked-emoji.jpeg){fig-alt="Shocked emoji face with wide eyes and an open mouth."}
+:::
+::::
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/nro-climate-chart.png){fig-alt="National Review post, The only #climatechange chart you need to see, with a chart of average annual global temperature in Fahrenheit from 1880 to 2015 whose y-axis runs from -10 to 110 degrees, so the temperature line looks flat."}
+:::
+::: {.column width="50%"}
+![](images/nro-graphics-year-chart.png){fig-alt="Bloomberg Graphics parody reply titled #NROgraphics: a chart of the year from 1900 to 2040 plotted on a y-axis from 0 to 4000, so the steadily increasing year also looks like a flat line."}
+:::
+::::
+
+### Bad graph levity
+
+![](images/average-male-height.png){width=50% fig-alt="Graphic titled Average male height per country: silhouettes of men for the Netherlands, UK, USA, India, and Indonesia on a height axis from 5 feet to 6 feet, so the silhouettes shrink far more than the small differences in average height."}
+
+## Why the y-axis doesn't have to cover the range of the data
+
+*"... there is a lot to be said in favor of showing the data over the range we observe it, rather than forcing every scale to encompass its lowest and highest theoretical value. Many otherwise informative visualizations would become useless if it was mandatory to include a zero point on the x- or y-axis." ([Healy 2018](https://socviz.co/))*
+
+- The most popular (sometimes misguided) rule is to always include zero on your axis
+  - The second most popular (sometimes misguided) rule is to have your axis cover the entire observed range in your data
+- But consider the following examples predicting hourly wages based on educational attainment
+  - Which axis range do you think is most **"truthful"** to represent the story in the data?
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/addhealth4", clear
+drop if employed != 1
+
+sum wages, d
+reg wages ibn.educ if employed, nocon
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*9.2.a
+coefplot, noci vertical ylab(0(50)500) ///
+    title("[9.2.a] Predicted Hourly Wages Based on Educational Attainment") ///
+    subtitle("y-axis range = range of observed values in data") ///
+    ytitle("Hourly Wages in $") ///
+    xlab(1 `" "No High" "School Degree" "' 2 `" "High School" "Degree" "' ///
+    3 `" "Some" "College" "' 4 `" "College" "Degree" "' 5 `" "Graduate" "Degree" "')
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_2_a-yaxis_range.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_2_a-yaxis_range.png){width=80% fig-alt="Dot plot of predicted hourly wages by education level on a y-axis from 0 to 500, the full range of observed wages: the five dots (about 11 to 27 dollars) all sit in a flat row just above zero."}
+
+```{.stata-run}
+<<dd_do>>
+*9.2.b
+coefplot, vertical ylab(5(5)30) ///
+    title("[9.2.b] Predicted Hourly Wages Based on Educational Attainment") ///
+    subtitle("y-axis range = 10th to 90th percentile of observed values in data") ///
+    ytitle("Hourly Wages in $") ///
+    xlab(1 `" "No High" "School Degree" "' 2 `" "High School" "Degree" "' ///
+    3 `" "Some" "College" "' 4 `" "College" "Degree" "' 5 `" "Graduate" "Degree" "')
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_2_b-yaxis_10-90th.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_2_b-yaxis_10-90th.png){width=80% fig-alt="The same predicted wages with confidence intervals on a y-axis from 5 to 30: wages rise clearly with education, from about 11 dollars with no high school degree to 16 with high school, 17 with some college, 24 with a college degree, and 27 with a graduate degree."}
+
+```{.stata-run}
+<<dd_do>>
+*9.2.c
+coefplot, vertical ylab(0(5)40) ///
+    title("[9.2.c] Predicted Hourly Wages Based on Educational Attainment") ///
+    subtitle("y-axis range = 5th to 95th percentile of observed values in data") ///
+    ytitle("Hourly Wages in $") ///
+    xlab(1 `" "No High" "School Degree" "' 2 `" "High School" "Degree" "' ///
+    3 `" "Some" "College" "' 4 `" "College" "Degree" "' 5 `" "Graduate" "Degree" "')
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_2_c-yaxis_5-95th.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_2_c-yaxis_5-95th.png){width=80% fig-alt="The same predicted wages with confidence intervals on a y-axis from 0 to 40; the increase with education is still clear but the dots sit in the lower half of the graph."}
+
+- Another problem with the "cover the range of the data" rule for the axis is it leads to different presentations of the same data depending on the analysis / source of data
+- Consider the research question: *"Are citizens in more democratic countries more trusting of others?"*
+- We can use data on generalized trust in others
+
+![](images/wvs-trust-questions.png){width=80% fig-alt="World Values Survey questions Q58 to Q63 asking how much the respondent trusts people from various groups (your family, your neighborhood, people you know personally, people you meet for the first time, people of another religion, people of another nationality), each answered 1 trust completely, 2 trust somewhat, 3 do not trust very much, or 4 do not trust at all."}
+
+- Combine into a scale ranging from 0 \[no trust in anyone else\] to 24 \[fully trusting in all others\]
+
+```{.stata-run}
+<<dd_do>>
+*World Values Survey 7 Data
+use "https://tdmize.github.io/data/data/cda_wvs7", clear
+
+*create a trust scale
+qui alpha trustfam trustfrnd trustneigh truststrang trustorel trustonat, ///
+    item reverse(*) min(3)
+egen trustSS = rowtotal(trustfam trustfrnd trustneigh truststrang trustorel trustonat)
+lab var trustSS "Trust in others scale"
+qui sum trustSS, d
+*Reverse so higher #s = more trust
+replace trustSS = (trustSS * -1) + `r(max)'
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*9.2.d - distribution of trust scale
+hist trustSS, percent xlab(0(4)24) discrete ///
+    title("[9.2.d] Distribution of trust in others scale")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_2_d-hist_trustSS.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_2_d-hist_trustSS.png){width=80% fig-alt="Histogram of the trust in others scale from 0 to 24: a roughly bell-shaped distribution peaking around 10 to 13, with few people below 4 or above 18."}
+
+- At the individual level, the scale covers all or nearly all of its possible range (0 to 24) in most countries
+  - At the country mean level, the range is much smaller (≈7--15)
+    - Country level aggregates are common (e.g., GDP, % with college, etc.)
+
+```{.stata-run}
+<<dd_do>>
+*all min, max, and means, by country
+tabstat trustSS, by(country) stat(min mean max)
+<</dd_do>>
+```
+
+Trust data from the [World Values Survey 7](https://www.worldvaluessurvey.org/WVSDocumentationWV7.jsp) (2017--2022), with the extra countries from the European Values Study 5; 91 countries. Democracy scores from [The Economist](https://www.eiu.com/n/campaigns/democracy-index-2023/)
+
+```{.stata-run}
+<<dd_do>>
+*9.2.e & f - country averages
+qui reg trustSS i.country if demoscore < .
+qui margins country, post
+coefplot, sort ///
+    ylab(, labsize(*.5)) xlab(0(4)24) xtitle("Trust in others (country mean)") ///
+    title("[9.2.e] Average trust in others across 87 countries")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_2_e-country_avg_trustSS.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_2_e-country_avg_trustSS.png){width=80% fig-alt="Dot plot of mean trust in others for each of 87 countries, sorted from lowest (Peru, about 7) at the top to highest (the Netherlands, about 14.6) at the bottom, on an x-axis from 0 to 24; all the country means fall between about 7 and 15."}
+
+```{.stata-run}
+<<dd_do>>
+qui reg demoscore i.country
+qui margins country, post
+coefplot, mcol(purple) sort ///
+    ylab(, labsize(*.5)) xlab(0(1)10) xtitle("Democracy score") ///
+    title("[9.2.f] Democracy score of 87 countries")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_2_f-country_demoscore.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_2_f-country_demoscore.png){width=80% fig-alt="Dot plot of the democracy score (0 to 10) of each of the 87 countries in purple, sorted from the least democratic at the top to the most democratic at the bottom, spread across nearly the full range from about 1 to 10."}
+
+```{.stata-run}
+<<dd_do>>
+*Predict trust with democracy score for country
+reg trustSS c.demoscore##c.demoscore##c.demoscore##c.demoscore, cluster(country)
+margins, at(demoscore=(1(1)10))
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*9.2.g - y-axis is full range in individual data
+marginsplot, ylab(0(4)24) ///
+    recastci(rline) ciopts(lpat(dash) lcol(*.4)) ///
+    ytitle("Trust in others") xtitle("Democracy score of country") ///
+    title("[9.2.g] Trust in others based on democraticness of country", size(*1.2)) ///
+    subtitle("y-axis covers full range in individual data")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_2_g-yaxis_MLM_indiv.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_2_g-yaxis_MLM_indiv.png){width=80% fig-alt="Predicted trust in others by the country's democracy score (1 to 10) with dashed confidence interval lines, on a y-axis from 0 to 24: the line is nearly flat around 10 for scores 1 to 6 and rises to about 14.6 at a score of 10, which looks like a modest increase."}
+
+```{.stata-run}
+<<dd_do>>
+*9.2.h - y-axis is range of country means
+marginsplot, ylab(7(1)15) ///
+    recastci(rline) ciopts(lpat(dash) lcol(*.4)) ///
+    ytitle("Trust in others") xtitle("Democracy score of country") ///
+    title("[9.2.h] Trust in others based on democraticness of country", size(*1.2)) ///
+    subtitle("y-axis covers range of country means")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_2_h-yaxis_MLM_groups.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_2_h-yaxis_MLM_groups.png){width=80% fig-alt="The same predictions on a y-axis from 7 to 15: the rise in trust from about 10 at a democracy score of 6 to about 14.6 at 10 now looks steep."}
+
+```{.stata-run}
+<<dd_do>>
+*9.2.i - y-axis is 5th to 95th percentile in individual level data
+marginsplot, ylab(5(1)16) ///
+    recastci(rline) ciopts(lpat(dash) lcol(*.4)) ///
+    ytitle("Trust in others") xtitle("Democracy score of country") ///
+    title("[9.2.i] Trust in others based on democraticness of country", size(*1.2)) ///
+    subtitle("y-axis covers 5th to 95th percentile of individual data")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_2_i-yaxis_MLM_5-95th.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_2_i-yaxis_MLM_5-95th.png){width=80% fig-alt="The same predictions on a y-axis from 5 to 16, between the other two versions: the increase in trust at the highest democracy scores is clear."}
+
+- Using "the graph axis must cover all observed data" rule leads to quite different choices and visual conclusions for the effect
+  - Aggregated data will generally have a much smaller range than the data on individuals
+    - However, it is unclear whether the point of an analysis of these two data levels/sources will vary
+    - Often, we are interested in aggregates/trends/patterns
+  - It makes no sense to apply fundamentally different "rules" of visualization to a plot of group means as to a plot of individual data points!
+- Over-general rules such as *"you should always include zero on your axis!"* or *"your axis should include the entire range of observed values"* often do more harm than good. E.g.,
+  - Outliers often cause the range of observed values to **misrepresent** the mass of the actual data
+  - Aggregated/summary values (e.g., group means/medians/etc.) can be of central interest rather than individual observations
+
+## Guidelines for choosing axis values
+
+*"There is emerging research that suggests that perhaps starting bar charts at something other than zero does not bias our perception... participants were better able to assess the sensitivity of the results (e.g., no effect, small effect, medium effect, or big effect) and more accurate (e.g., the size of the effect) when the vertical axis was set at a range more consistent with variation of the data." ([Schwabish 2021](https://cup.columbia.edu/book/better-data-visualizations/9780231193115))*
+
+- My personal rule: the y-axis (and usually the x-axis as well) should cover at least the 10^th^ to the 90^th^ percentile of observed values
+  - 5^th^ to the 95^th^ percentile is sometimes more appropriate
+    - However, sometimes, even more restrictive ranges better represent the data!
+    - Consider this a "starting rule:" a good default to choose first---but that should be updated if a different choice better represents the data
+- Often, what we are trying to communicate is an effect or a difference across groups---not necessarily the exact value of the statistic
+  - E.g., That **more democratic countries' citizens tend to be more trusting**---not that the predicted value of the trust scale is 11.517 if a country is an 8 on the democracy scale

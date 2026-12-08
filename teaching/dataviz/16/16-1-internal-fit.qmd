@@ -1,0 +1,192 @@
+---
+title: "16.1 Internal Measures of Model Fit"
+---
+
+- Internal fit considers how individual observations fit the overall model
+- This involves three related concepts
+  - **Residual:** distance between model predictions and the observed values
+  - **Outlier:** observation that is far from predicted value
+  - **Influential observation:** observation that strongly affects estimated parameters
+- These concepts are shown in the two figures below
+
+## Outliers vs influential observations
+
+::: {layout-ncol=2}
+![**Panel A**: Outlier that is not an influential observation](images/outlier-low-influence.png){fig-alt="Scatterplot of y by x with a regression line falling from about 4.2 at x = 0.3 to 0.8 at x = 4.7; one red outlier at x = 2.6, y = 9 sits far above the line, but because it is in the middle of the x range it barely changes the line."}
+
+![**Panel B**: Influential observation that is not an outlier](images/influential-small-residual.png){fig-alt="Scatterplot of y by x where the cluster of points between x = 0 and 4 falls steeply from about 6 to 1, and one influential point far to the right at x = 29, y = 7.5 (marked in blue) pulls the regression line with all observations included (dashed) so that it rises gently from about 2 to 7.5, even though that point's own residual is small."}
+:::
+
+## Testable assumptions of the linear regression model
+
+- We can test whether our data meets some of the assumptions of the linear model using visualizations
+- Two assumptions about the errors can be checked visually
+  - Homoscedastic errors
+    - Violating this (which we almost always do) can cause our standard errors to be underestimated, thus increasing the chance of a Type I Error
+  - Normality of errors
+    - Note this assumption is about the residuals, not the IVs or DVs
+      - There are not normality assumptions for the IVs or DV
+    - If we violate this assumption, our SE estimates are likely to be incorrect
+
+## Example: Wages and age (and controls)
+
+- GSS data from 2016
+  - DV: Wages
+  - IV: Age
+    - \+ controls
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/gss", clear
+(gss.dta | GSS 1972 - 2016 Data | DMV Workshop)
+
+. drop if year != 2016
+(59,599 observations deleted)
+
+. keep if employed == 1
+(1,201 observations deleted)
+
+. codebook wages age woman degree married parent region4 , c
+
+Variable    Obs Unique      Mean       Min  Max  Label
+--------------------------------------------------------------------------------
+wages      1379    370  17.54053  .1728571   70  Wages
+age        1658     66  43.24668        18   87  age of respondent
+woman      1666      2   .517407         0    1  Woman R
+degree     1665      5  1.829429         0    4  Highest Educ Degree
+married    1666      2  .4543818         0    1  Currently Married
+parent     1665      2  .6828829         0    1  Parent
+region4    1666      4  2.620648         1    4  Region of US
+--------------------------------------------------------------------------------
+
+```
+
+- Include *age^2^* in the model:
+
+```{.stata-run}
+. *Polynomial Model
+. regress wages c.age##c.age i.woman i.degree i.married i.parent i.region4
+
+      Source |       SS           df       MS      Number of obs   =     1,374
+-------------+----------------------------------   F(12, 1361)     =     35.30
+       Model |  74776.3437        12  6231.36198   Prob > F        =    0.0000
+    Residual |  240234.804     1,361  176.513449   R-squared       =    0.2374
+-------------+----------------------------------   Adj R-squared   =    0.2307
+       Total |  315011.148     1,373  229.432737   Root MSE        =    13.286
+
+-------------------------------------------------------------------------------
+        wages | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+--------------+----------------------------------------------------------------
+          age |      0.665      0.185    3.603   0.000        0.303       1.028
+              |
+  c.age#c.age |     -0.005      0.002   -2.747   0.006       -0.009      -0.002
+              |
+        woman |
+       Women  |     -4.317      0.729   -5.922   0.000       -5.747      -2.887
+              |
+       degree |
+ high school  |      3.383      1.454    2.327   0.020        0.531       6.235
+junior col..  |      6.782      1.831    3.704   0.000        3.190      10.373
+    bachelor  |     11.984      1.574    7.612   0.000        8.895      15.072
+    graduate  |     17.083      1.699   10.057   0.000       13.751      20.415
+              |
+      married |
+     Married  |      3.728      0.778    4.794   0.000        2.203       5.253
+              |
+       parent |
+      Parent  |      1.117      0.909    1.229   0.219       -0.666       2.900
+              |
+      region4 |
+     Midwest  |     -2.710      1.126   -2.406   0.016       -4.919      -0.501
+       South  |     -2.374      1.066   -2.228   0.026       -4.465      -0.284
+        West  |     -0.876      1.148   -0.763   0.446       -3.129       1.377
+              |
+        _cons |     -6.151      4.136   -1.487   0.137      -14.265       1.963
+-------------------------------------------------------------------------------
+
+. 
+. *Calculate and create var for residuals
+. predict resid, resid
+(292 missing values generated)
+
+. 
+. *16.1.a - distribution of residuals
+. hist resid, percent fcol(none) ///
+>     title("[16.1.a] Distribution of residuals from linear model for wages")
+(bin=31, start=-28.98951, width=2.7635691)
+
+```
+
+![](fig/dvs-16_1_a-hist_resid.png){width=80% fig-alt="Histogram of the residuals from the linear model for wages: peaked just below zero with most residuals between -25 and 15, and a long right tail of positive residuals stretching out to about 55."}
+
+```{.stata-run}
+. *16.1.b - compare distribution to the normal distribution w/ normal option
+. kdensity resid, normal ///
+>     legend(order(1 "Residuals" 2 "Normal")) ///
+>     title("[16.1.b] Distribution of residuals compared to normal distribution"
+> )
+
+```
+
+![](fig/dvs-16_1_b-kdensity_resid.png){width=80% fig-alt="Kernel density of the residuals (red) with a normal distribution (light blue) for comparison: the residuals are much more peaked near zero than the normal curve and have a long right tail out to about 55 that the normal curve does not."}
+
+### Published example\*
+
+![](images/manago-mize-2024-residuals.png){width=80% fig-alt="Kernel density of the residuals from a pooled linear regression model (red) with a normal distribution (light blue) for comparison: the two curves nearly overlap, both centered at zero and ranging from about -2 to 2."}
+
+\*Included in R&R response memo for [Manago and Mize (2024)](../../../research/managomize2024.qmd) to justify linear model
+
+```{.stata-run}
+. *16.1.c - quantile-normal plot
+. qnorm resid, ///
+>     title("[16.1.c] Quantile-normal plot of residuals")
+
+```
+
+![](fig/dvs-16_1_c-qnorm_resid.png){width=80% fig-alt="Quantile-normal plot of the residuals: the red points form an S-shape around the green 45-degree reference line, above it at the lowest quantiles, below it through the middle, and far above it at the highest quantiles (residuals of 20 to 55), showing that the residuals are not normal."}
+
+```{.stata-run}
+. *16.1.d - residual vs fitted values plot
+. rvfplot, yline(0) ylab(-20(20)60) xlab(0(5)35) msize(vsmall) ///
+>     title("[16.1.d] Residual vs Fitted Values Plot - Effect of Age on Wages") 
+> ///
+>     subtitle("Age and Age^2 in Model")
+
+```
+
+![](fig/dvs-16_1_d-rvfplot.png){width=80% fig-alt="Residual vs fitted values plot: small red points with fitted values from 0 to 35 and residuals from -30 to 55; the spread of the residuals grows as the fitted values increase, and a diagonal band of points slopes down along the top of the plot."}
+
+```{.stata-run}
+. *16.1.e
+. *Include markers for age of R
+. rvfplot, yline(0) ylab(-20(20)60) xlab(0(5)35) mlabsize(vsmall) ///
+>     title("[16.1.e] Residual vs Fitted Values Plot - Effect of Age on Wages") 
+> ///
+>     subtitle("Age and Age^2 in Model") mcol(none) mlab(age) ///
+>     note("Markers show age of worker")
+
+```
+
+![](fig/dvs-16_1_e-rvfplot-age.png){width=80% fig-alt="The same residual vs fitted values plot with each point shown as the worker's age: workers with low fitted values are mostly in their late teens and twenties, and the large positive residuals at the top are mostly workers in their forties through sixties."}
+
+```{.stata-run}
+. *16.1.f
+. *Only show large outliers to make plot easier to read
+. keep if resid > 10 | resid < -10
+(935 observations deleted)
+
+. rvfplot, yline(0) ylab(-20(20)60) xlab(0(5)35) mlabsize(vsmall) ///
+>     title("[16.1.f] Residual vs Fitted Values Plot - Effect of Age on Wages") 
+> ///
+>     subtitle("Age and Age^2 in Model") mcol(none) mlab(age) ///
+>     note("Markers show age of worker; only observations with residuals > |10| 
+> included")
+
+```
+
+![](fig/dvs-16_1_f-rvfplot-outliers.png){width=80% fig-alt="Residual vs fitted values plot showing only observations with residuals larger than 10 in absolute value, each shown as the worker's age: a band of positive residuals from about 10 to 57 and a band of negative residuals from about -10 to -30, with the ages easier to read."}
+
+### Published example\*
+
+![](images/mize-manago-2018-rvfplot.png){width=70% fig-alt="Figure S1 from Mize and Manago 2018: residual vs fitted values plot from a linear model predicting the probability a vignette character is heterosexual. The residuals form parallel diagonal bands sloping downward, and fitted values range from about 0 to 0.6, a pattern typical of a linear model for a bounded outcome."}
+
+\*Included in R&R memo for [Mize and Manago 2018](../../../research/mize_manago_2018_ASR.qmd) as rationale for *not* using a linear model

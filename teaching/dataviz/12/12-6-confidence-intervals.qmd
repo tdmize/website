@@ -1,0 +1,293 @@
+---
+title: "12.6 Confidence Intervals and Statistical Significance"
+---
+
+:::: {.columns}
+::: {.column width="55%"}
+- "Fun" game: guess which of the following group differences (b~0~ vs. b~1~) are significant at the 95% level (two-tailed test)
+- The dependent variable is continuous
+  - The independent variable (b) is binary with two values (0 and 1)
+- The test for significance can be\*:
+  - A *t*-test
+  - An ANOVA
+  - A linear regression model
+  - A Wald test for equality of predictions
+
+\*Fun fact: these are all identical tests in this simple case...
+:::
+::: {.column width="45%"}
+![](images/spiderman-pointing.jpeg){fig-alt="Cartoon meme of three identical Spider-Men pointing at each other."}
+:::
+::::
+
+```{.stata-run}
+. *Simulated data
+. clear
+
+. set seed 30004
+
+. set obs 1000
+Number of observations (_N) was 0, now 1,000.
+
+. 
+. gen b = .
+(1,000 missing values generated)
+
+. replace b = 0 in 1/500
+(500 real changes made)
+
+. replace b = 1 in 501/1000
+(500 real changes made)
+
+. gen y10 = 50 + 5*b + rnormal(0,10)
+
+. gen y20 = 50 + 5*b + rnormal(0,20)
+
+. gen y25 = 50 + 5*b + rnormal(0,25)
+
+. gen y30 = 50 + 5*b + rnormal(0,30)
+
+```
+
+```{.stata-run}
+. *Error term has SD of 10
+. qui reg y10 i.b
+
+. qui margins, at(b=(0 1)) post
+
+. est store preds10
+
+. 
+. *12.6.a
+. coefplot, vertical ciop(recast(rcap) col(gs10)) ylab(45(1)60) ///
+>     xlab(1 "b = 0" 2 "b = 1") ytitle("y-hat") ///
+>     title("[12.6.a] Predictions and 95% Confidence Intervals - Linear Regressi
+> on Model")
+
+```
+
+![](fig/dvs-12_6_a-A-CIs_y10.png){width=80% fig-alt="Two predictions with 95% confidence intervals on a y-hat axis from 45 to 60: b = 0 at about 50.5 (interval about 49.7 to 51.4) and b = 1 at about 55.2 (about 54.3 to 56.1); the intervals are far apart."}
+
+```{.stata-run}
+. *Error term has SD of 30
+. qui reg y30 i.b
+
+. qui margins, at(b=(0 1)) post
+
+. est store preds30
+
+. 
+. *12.6.c
+. coefplot, vertical ciop(recast(rcap) col(gs10)) ylab(45(1)60) ///
+>     xlab(1 "b = 0" 2 "b = 1") ytitle("y-hat") ///
+>     title("[12.6.c] Predictions and 95% Confidence Intervals - Linear Regressi
+> on Model")
+
+```
+
+![](fig/dvs-12_6_c-A-CIs_y30.png){width=80% fig-alt="Two predictions with wide 95% confidence intervals: b = 0 at about 49.1 (about 46.5 to 51.7) and b = 1 at about 55.9 (about 53.2 to 58.5); the intervals do not overlap."}
+
+```{.stata-run}
+. *Error term has SD of 20
+. qui reg y20 i.b
+
+. qui margins, at(b=(0 1)) post
+
+. est store preds20
+
+. 
+. *12.6.e
+. coefplot, vertical ciop(recast(rcap) col(gs10)) ylab(45(1)60) ///
+>     xlab(1 "b = 0" 2 "b = 1") ytitle("y-hat") ///
+>     title("[12.6.e] Predictions and 95% Confidence Intervals - Linear Regressi
+> on Model")
+
+```
+
+![](fig/dvs-12_6_e-A-CIs_y20.png){width=80% fig-alt="Two predictions with 95% confidence intervals: b = 0 at about 51.8 (about 50.1 to 53.5) and b = 1 at about 54.9 (about 53.2 to 56.6); the intervals just touch."}
+
+```{.stata-run}
+. *Error term has SD of 25
+. qui reg y25 i.b
+
+. qui margins, at(b=(0 1)) post
+
+. est store preds25
+
+. 
+. *12.6.g
+. coefplot, vertical ciop(recast(rcap) col(gs10)) ylab(45(1)60) ///
+>     xlab(1 "b = 0" 2 "b = 1") ytitle("y-hat") ///
+>     title("[12.6.g] Predictions and 95% Confidence Intervals - Linear Regressi
+> on Model")
+
+```
+
+![](fig/dvs-12_6_g-A-CIs_y25.png){width=80% fig-alt="Two predictions with 95% confidence intervals: b = 0 at about 50.4 (about 48.3 to 52.6) and b = 1 at about 53.8 (about 51.6 to 56.0); the intervals overlap by about one point."}
+
+## The answers
+
+- The Wald test of the difference in the two predictions, with **mlincom**:
+
+```{.stata-run}
+. est restore preds10
+(results preds10 are active now)
+
+. mlincom 2 - 1, stat(est se p z)
+
+             |   lincom        se    pvalue    zvalue 
+-------------+---------------------------------------
+           1 |    4.689     0.635     0.000     7.389 
+
+. 
+. est restore preds30
+(results preds30 are active now)
+
+. mlincom 2 - 1, stat(est se p z)
+
+             |   lincom        se    pvalue    zvalue 
+-------------+---------------------------------------
+           1 |    6.758     1.891     0.000     3.574 
+
+. 
+. est restore preds20
+(results preds20 are active now)
+
+. mlincom 2 - 1, stat(est se p z)
+
+             |   lincom        se    pvalue    zvalue 
+-------------+---------------------------------------
+           1 |    3.118     1.218     0.011     2.561 
+
+. 
+. est restore preds25
+(results preds25 are active now)
+
+. mlincom 2 - 1, stat(est se p z)
+
+             |   lincom        se    pvalue    zvalue 
+-------------+---------------------------------------
+           1 |    3.382     1.577     0.032     2.145 
+
+```
+
+```{.stata-run}
+. est restore preds10
+(results preds10 are active now)
+
+. 
+. *12.6.b
+. coefplot, vertical ciop(recast(rcap) col(gs10)) ylab(45(1)60) ///
+>     xlab(1 "b = 0" 2 "b = 1") ytitle("y-hat") ///
+>     title("[12.6.b] Predictions and 95% Confidence Intervals - Linear Regressi
+> on Model") ///
+>     subtitle("Group Difference (b{sub: 0} vs b{sub: 1}) is significant: {it: p
+> } < 0.001 (two-tailed test)")
+
+```
+
+![](fig/dvs-12_6_b-B-CIs_y10.png){width=80% fig-alt="The first graph again (b = 0 at about 50.5, b = 1 at about 55.2, intervals far apart) with the subtitle: group difference is significant, p < 0.001."}
+
+```{.stata-run}
+. est restore preds30
+(results preds30 are active now)
+
+. 
+. *12.6.d
+. coefplot, vertical ciop(recast(rcap) col(gs10)) ylab(45(1)60) ///
+>     xlab(1 "b = 0" 2 "b = 1") ytitle("y-hat") ///
+>     title("[12.6.d] Predictions and 95% Confidence Intervals - Linear Regressi
+> on Model") ///
+>     subtitle("Group Difference (b{sub: 0} vs b{sub: 1}) is significant: {it: p
+> } < 0.001 (two-tailed test)")
+
+```
+
+![](fig/dvs-12_6_d-B-CIs_y30.png){width=80% fig-alt="The second graph again (wide intervals that do not overlap) with the subtitle: group difference is significant, p < 0.001."}
+
+```{.stata-run}
+. est restore preds20
+(results preds20 are active now)
+
+. 
+. *12.6.f
+. coefplot, vertical ciop(recast(rcap) col(gs10)) ylab(45(1)60) ///
+>     xlab(1 "b = 0" 2 "b = 1") ytitle("y-hat") ///
+>     title("[12.6.f] Predictions and 95% Confidence Intervals - Linear Regressi
+> on Model") ///
+>     subtitle("Group Difference (b{sub: 0} vs b{sub: 1}) is significant: {it: p
+> } = 0.011 (two-tailed test)")
+
+```
+
+![](fig/dvs-12_6_f-B-CIs_y20.png){width=80% fig-alt="The third graph again (intervals just touching) with the subtitle: group difference is significant, p = 0.011."}
+
+```{.stata-run}
+. est restore preds25
+(results preds25 are active now)
+
+. 
+. *12.6.h
+. coefplot, vertical ciop(recast(rcap) col(gs10)) ylab(45(1)60) ///
+>     xlab(1 "b = 0" 2 "b = 1") ytitle("y-hat") ///
+>     title("[12.6.h] Predictions and 95% Confidence Intervals - Linear Regressi
+> on Model") ///
+>     subtitle("Group Difference (b{sub: 0} vs b{sub: 1}) is significant: {it: p
+> } = 0.032 (two-tailed test)")
+
+```
+
+![](fig/dvs-12_6_h-B-CIs_y25.png){width=80% fig-alt="The fourth graph again (overlapping intervals) with the subtitle: group difference is significant, p = 0.032."}
+
+![](images/pug-you-lied.jpeg){width=35% fig-alt="Photo of a grumpy wet pug in a bathtub with the caption: You LIED. You said dis wud be fun."}
+
+## Advice on confidence intervals and standard errors
+
+- Most people---[including PhD researchers](https://www.ncbi.nlm.nih.gov/pubmed/16392994)---do not understand what overlapping confidence intervals indicate about statistical significance
+  - You need to recognize this when making graphics to present your findings
+- *Importantly, when confidence intervals do not overlap (e.g., on the 1^st^ and 2^nd^ plots above) this indicates that the group difference is significant*
+  - *However, when the confidence interval does overlap this may or may not indicate the group difference is non-significant: you must test for this directly. As* [Belia et al. (2005)](http://psychology.okstate.edu/faculty/jgrice/psyc5314/ConfidenceConfusion_2005.pdf) *gently put it:*
+
+![](images/belia-2005-abstract.png){width=70% fig-alt="Abstract text from Belia et al. 2005: authors of journal articles in psychology, behavioral neuroscience, and medicine adjusted a figure until they judged two means with error bars to be just significantly different; results from 473 respondents suggest that many leading researchers have severe misconceptions about how error bars relate to statistical significance."}
+
+## Aiding readers when CI overlap is non-intuitive
+
+- If the significance test does not match the visual intuition, it is best to includes additional information in the plot and/or text to help aid readers
+  - E.g., Use the [**text( )**](https://www.stata.com/manuals/g-3added_text_options.pdf) option to add a note for the *p*-value on the difference; *specify the y-x coordinates for where to place the text*
+
+```{.stata-run}
+. *12.6.i - Add significance info to the graph using the text( ) option
+. coefplot, vertical ciop(recast(rcap) col(gs10)) ylab(45(1)60) ///
+>     xlab(1 "b = 0" 2 "b = 1") ytitle("y-hat") ///
+>     title("[12.6.i] Predictions and 95% Confidence Intervals - Linear Regressi
+> on Model") ///
+>     text(53 1.5 "diff {it:p} = 0.032")
+
+```
+
+![](fig/dvs-12_6_i-A-CIs_y25.png){width=80% fig-alt="The overlapping-intervals graph (b = 0 at about 50.4, b = 1 at about 53.8) with the text diff p = 0.032 placed between the two estimates."}
+
+## Choosing confidence intervals or standard errors
+
+- In my opinion, plots designed to show group differences (e.g., bar charts) are sometimes more effective with standard error bars than confidence intervals
+  - Standard errors are intuitive
+    - Regression tables are normative and most often include standard errors as measures of uncertainty
+  - Standard errors = 68% confidence intervals
+    - 68% confidence intervals = ± 1 SE
+    - 95% confidence intervals = ± 1.96 SEs
+- Confidence intervals are normative for line charts and coefficients plots
+- Unless the measures of uncertainty (CI or SE) greatly hinder the interpretability of the plot, it is always best to include these on plots of sample data (i.e., data that does not include the entire population)
+- Be clear in your graph and/or text whether CIs or SEs are being plotted
+  - Audiences will assume they are 95% CIs unless you clearly state otherwise
+
+### Published example
+
+![](images/manago-mize-doan-2021-se-bars.png){width=80% fig-alt="Two-panel bar chart (lab sample and online sample) of evaluations of competence, 3 to 7, on meaning insight, contrast sensitivity, and decision-making for targets with a GED/high school degree (red) or a master's degree (light blue), with the note: error bars represent plus or minus 1 standard error of the estimate."}
+
+Figure 3 from [Manago, Mize, and Doan (2021)](https://doi.org/10.1177/00811750211014242)
+
+- The footnote on the graph makes clear that these are not 95% CIs
+
+### Bad graph levity
+
+![](images/fake-error-bars-tweet.png){width=45% fig-alt="Tweet: Wait a second, these are not real error bars ... the author literally just put the letter T above the bar graphs, with a bar chart of current for five samples topped by T characters."}

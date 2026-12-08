@@ -1,0 +1,343 @@
+---
+title: "9.9 Graphics Schemes in Stata"
+---
+
+- Graphics schemes (Stata's term) are sets of defaults for graphics
+  - These can dramatically change the "look and feel" of a graph
+  - See an [overview of what schemes are and different options here](https://blog.stata.com/2018/10/02/scheming-your-way-to-your-favorite-graph-style/)
+- Stata's default graphics scheme pre-Stata 18 (**s2color**) leaves much to be desired
+  - Stata 18's default graphics scheme (**stcolor**) is much improved
+  - The good news even for pre-Stata 18 users is that there are graphics schemes/themes freely available for Stata that are very good and implement many of the best practices discussed in this course
+    - These can save you 100s of lines of code per project by choosing appropriate and effective defaults for things like: size of titles, color of plot backgrounds, colors of lines, colors of markers, size of markers, size of lines, shape of markers, axis labels, legend labels, etc.
+
+## Changing graphics schemes
+
+- Use **set scheme *scheme_name*, perm** to change your default scheme
+  - Note **perm**anently isn't really permanent---it just means it won't reset every time you close Stata
+  - Can always reset this. E.g., **set scheme stcolor, perm** will revert back to the Stata default scheme
+- Can also change the scheme only for a single graph currently being produced
+  - Use the **scheme(*scheme_name*)** option as an option on your graph command
+  - This is particularly useful when you want to temporarily use a specific scheme such as an ordinal color palette (see various options below)
+
+## Graphics schemes in Stata
+
+- Stata's graphics unfairly have a bad reputation
+  - Stata's graphical capabilities are *impressive* and *flexible*
+  - Stata's *default* graphics choices (pre-Stata 18) *were not great*
+- Stata has many graphics schemes other than its pre-18 default (**s2color**)
+  - Stata 18's default scheme (**stcolor**) is much better
+    - See examples of additional built-in schemes [here](https://www.stata.com/manuals/g-4schemesintro.pdf)
+- Some nice user-written schemes exist that work well
+  - The [**blindschemes**](https://danbischof.com/2015/02/04/stata-figure-schemes/) package comes with multiple schemes with nice properties (these are primarily modeled after R's ggplot2's themes)
+  - The [**schemepack**](https://github.com/asjadnaqvi/Stata-schemes) package has many excellent schemes
+- **cleanplots** is a scheme I wrote to implement the best practices outlined in this course
+  - It is available for free on [my website](../../../software/cleanplots/index.qmd)
+  - Almost all the graphics in these notes use **cleanplots**
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/gss", clear
+(gss.dta | GSS 1972 - 2016 Data | DMV Workshop)
+
+. 
+. drop if year < 2000
+(38,116 observations deleted)
+
+. drop if employed != 1
+(9,556 observations deleted)
+
+. 
+. *Interaction & Curvilinear effect of IV
+. qui regress wages c.age##c.age##i.woman i.college i.race
+
+. qui margins, at(age=(18(2)90) woman=(0 1))
+
+```
+
+```{.stata-run}
+. *9.9.a (pre-Stata 18 default scheme)
+. marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
+>     recastci(rline) ciopts(lpat(dash) col(*.4)) ///
+>     ytitle("Hourly Wages") xtitle("Age in Years") ///
+>     title("[9.9.a] Predicted Hourly Wages Based on Age of Worker", size(medium
+> )) ///
+>     subtitle("Graphics Scheme: s2color (pre-Stata 18 default)") scheme(s2color
+> )
+
+Variables that uniquely identify margins: age woman
+
+```
+
+![](fig/dvs-9_9_a-s2color.png){width=80% fig-alt="Predicted hourly wages by age for men (dark blue) and women (dark red) with dashed confidence intervals in the s2color scheme: a light blue-gray background around the plot, a horizontal grid, vertical y-axis labels, and a boxed legend below the graph."}
+
+```{.stata-run}
+. *9.9.b
+. marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
+>     recastci(rline) ciopts(lpat(dash) col(*.4)) ///
+>     ytitle("Hourly Wages") xtitle("Age in Years") ///
+>     title("[9.9.b] Predicted Hourly Wages Based on Age of Worker", size(medium
+> )) ///
+>     subtitle("Graphics Scheme: s1color") scheme(s1color)
+
+Variables that uniquely identify margins: age woman
+
+```
+
+![](fig/dvs-9_9_b-s1color.png){width=80% fig-alt="The same graph in the s1color scheme: a white background with a box around the plot region, men in dark green and women in orange, vertical y-axis labels, and a boxed legend below."}
+
+```{.stata-run}
+. *9.9.c
+. marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
+>     recastci(rline) ciopts(lpat(dash) col(*.4)) ///
+>     ytitle("Hourly Wages") xtitle("Age in Years") ///
+>     title("[9.9.c] Predicted Hourly Wages Based on Age of Worker", size(medium
+> )) ///
+>     subtitle("Graphics Scheme: plottig (from blindschemes package)") scheme(pl
+> ottig)
+
+Variables that uniquely identify margins: age woman
+
+```
+
+![](fig/dvs-9_9_c-plottig.png){width=80% fig-alt="The same graph in the plottig scheme: a gray plot background with white grid lines like ggplot2, men in black and women in light blue, and the legend to the right."}
+
+```{.stata-run}
+. *9.9.d
+. marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
+>     recastci(rline) ciopts(lpat(dash) col(*.4)) ///
+>     ytitle("Hourly Wages") xtitle("Age in Years") ///
+>     title("[9.9.d] Predicted Hourly Wages Based on Age of Worker", size(medium
+> )) ///
+>     subtitle("Graphics Scheme: cleanplots") scheme(cleanplots)
+
+Variables that uniquely identify margins: age woman
+
+```
+
+![](fig/dvs-9_9_d-cleanplots.png){width=80% fig-alt="The same graph in the cleanplots scheme: a white background with a light dotted grid, horizontal axis labels, men in red and women in light blue, and the legend to the right."}
+
+```{.stata-run}
+. *9.9.a_a (new Stata 18 default scheme)
+. marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
+>     recastci(rline) ciopts(lpat(dash) col(*.4)) ///
+>     ytitle("Hourly Wages") xtitle("Age in Years") ///
+>     title("[9.9.a_a] Predicted Hourly Wages Based on Age of Worker", size(medi
+> um)) ///
+>     subtitle("Graphics Scheme: stcolor (Stata 18 default)") scheme(stcolor)
+
+Variables that uniquely identify margins: age woman
+
+```
+
+![](fig/dvs-9_9_a_-stcolor.png){width=80% fig-alt="The same graph in Stata 18's stcolor scheme: a white background with light grid lines, horizontal axis labels, men in blue and women in magenta-red, and the legend to the right."}
+
+:::: {.columns}
+::: {.column width="45%"}
+![](images/stcolor-looks-familiar.png){fig-alt="Screenshots: an April 2023 post by Evan Roberts saying the horizontal y-axis labels alone make Stata 18 a compelling upgrade, above Stata's All-new graph style announcement (white background, horizontal y-axis labels, bright color palette, side legend), with the reply The new Stata scheme looks a lot like cleanplots, and a text message from Long Doan saying you should sue Stata, Trent, this is a straight cleanplots ripoff, answered So I've heard."}
+:::
+::: {.column width="55%"}
+- Stata 18's new default scheme (**stcolor**) looks... familiar
+- Note: I'm happy Stata's default graphics are now much better. No lawsuits forthcoming 😊
+:::
+::::
+
+```{.stata-run}
+. *9.9.e
+. marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
+>     recastci(rline) ciopts(lpat(dash) col(*.4)) ///
+>     ytitle("Hourly Wages") xtitle("Age in Years") ///
+>     title("[9.9.e] Predicted Hourly Wages Based on Age of Worker", size(medium
+> )) ///
+>     subtitle("Graphics Scheme: white_tableau") scheme(white_tableau)
+
+Variables that uniquely identify margins: age woman
+
+```
+
+![](fig/dvs-9_9_e-white_tableau.png){width=80% fig-alt="The same graph in the white_tableau scheme: a white background with dotted grid lines, men in blue and women in orange, small axis titles, and the legend to the right."}
+
+```{.stata-run}
+. *9.9.f - gg_tableau
+. marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
+>     recastci(rline) ciopts(lpat(dash) col(*.4)) ///
+>     ytitle("Hourly Wages") xtitle("Age in Years") ///
+>     title("[9.9.f] Predicted Hourly Wages Based on Age of Worker", size(medium
+> )) ///
+>     subtitle("Graphics Scheme: gg_tableau") scheme(gg_tableau)
+
+Variables that uniquely identify margins: age woman
+
+```
+
+![](fig/dvs-9_9_f-gg_tableau.png){width=80% fig-alt="The same graph in the gg_tableau scheme: a gray plot background with white grid lines, men in blue and women in orange, and the legend to the right."}
+
+```{.stata-run}
+. *9.9.g - neon
+. marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
+>     recastci(rline) ciopts(lpat(dash) col(*.4)) ///
+>     ytitle("Hourly Wages") xtitle("Age in Years") ///
+>     title("[9.9.g] Predicted Hourly Wages Based on Age of Worker", size(medium
+> )) ///
+>     subtitle("Graphics Scheme: neon") scheme(neon)
+
+Variables that uniquely identify margins: age woman
+
+```
+
+![](fig/dvs-9_9_g-neon.png){width=80% fig-alt="The same graph in the neon scheme: a black background with gray grid lines and light text, men in pink-red and women in orange, with white dashed confidence intervals and the legend below."}
+
+```{.stata-run}
+. *9.9.h - black_tableau
+. marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
+>     recastci(rline) ciopts(lpat(dash) col(*.4)) ///
+>     ytitle("Hourly Wages") xtitle("Age in Years") ///
+>     title("[9.9.h] Predicted Hourly Wages Based on Age of Worker", size(medium
+> )) ///
+>     subtitle("Graphics Scheme: black_tableau") scheme(black_tableau)
+
+Variables that uniquely identify margins: age woman
+
+```
+
+![](fig/dvs-9_9_h-black_tableau.png){width=80% fig-alt="The same graph in the black_tableau scheme: a dark gray background with dotted grid lines and light text, men in blue and women in orange, and the legend to the right."}
+
+```{.stata-run}
+. *9.9.i - economist
+. marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
+>     recastci(rline) ciopts(lpat(dash) col(*.4)) ///
+>     ytitle("Hourly Wages") xtitle("Age in Years") ///
+>     title("[9.9.i] Predicted Hourly Wages Based on Age of Worker", size(medium
+> )) ///
+>     subtitle("Graphics Scheme: economist") scheme(economist)
+
+Variables that uniquely identify margins: age woman
+
+```
+
+![](fig/dvs-9_9_i-economist.png){width=50% fig-alt="The same graph in the economist scheme: a light blue-gray background, horizontal white grid lines, the y-axis on the right, thick lines for men (dark blue) and women (gray-blue), and the legend at the top."}
+
+## Stata graphics and the cleanplots graphics scheme
+
+**cleanplots** implements a host of features that draw on best data visualization practices (some of which are borrowed from the excellent black and white graphics scheme **plainplots** from [Bischof (2017)](https://www.dropbox.com/s/m5viis9oybgkept/FigureScheme.pdf?dl=0); these are also repeated in the excellent [**white_tableau**](https://github.com/asjadnaqvi/Stata-schemes) by Naqvi). This allows you to make publication quality Stata graphics with very little effort. With **cleanplots**, many of the defaults you would change before via code are already changed for you
+
+For example:
+
+- Default colors are easier to distinguish from each other and are more aesthetically pleasing
+  - Default colors allow graphs to be printed in color or black and white
+- Marker shapes and line features (e.g. solid, dashed, etc.) better distinguish lines and ensure lines will be distinguishable if printing in black and white
+- All axis markers are horizontal -- thus easier to read
+- A non-invasive light grid is on all plots
+  - Both vertical and horizontal gridlines
+- The background of the plot is white
+- Legends are placed to right of the graph
+- And many more!
+
+## Comparing colors of common Stata nominal schemes
+
+- Here are the color palettes of some of the most common Stata schemes and **cleanplots**---all nominal schemes
+
+```{.stata-run}
+. *compare some common scheme color palettes
+. colorpalette, lcolor(black): s2 / st / cleanplots / plottig
+
+```
+
+![](fig/dvs-9_5_j-nominal_schemes.png){width=80% fig-alt="Rows of numbered color swatches for the s2, st, cleanplots, and plottig color palettes; cleanplots has ten colors: red, light blue, black, gray, purple, pink, navy, light gray, dark gray, and lavender."}
+
+Here is a **marginsplot** example for Stata's older graphics scheme (**s2color**):
+
+```stata
+marginsplot, recastci(rline) ciopts(lpat(dash) col(*.5)) scheme(s2color)
+```
+
+![](images/scheme-s2color-marginsplot.png){width=80% fig-alt="Predicted probabilities of five self-rated health categories (Poor, Fair, Good, Very Good, Excellent) by obligatory role count (0 to 10) in the s2color scheme: a blue-gray background, dark muted line colors that are hard to tell apart, vertical y-axis labels, and a boxed legend below."}
+
+And an example of the same graph using Stata's new **stcolor** default:
+
+```stata
+marginsplot, recastci(rline) ciopts(lpat(dash) col(*.5)) scheme(stcolor)
+```
+
+![](images/scheme-stcolor-marginsplot.png){width=80% fig-alt="The same predicted probabilities in the stcolor scheme: a white background, bright blue, pink, green, yellow, and purple lines, horizontal axis labels, and the legend to the right."}
+
+And an example of the same graph using **cleanplots**:
+
+```stata
+marginsplot, recastci(rline) ciopts(lpat(dash) col(*.5)) scheme(cleanplots)
+```
+
+![](images/scheme-cleanplots-marginsplot.png){width=80% fig-alt="The same predicted probabilities in the cleanplots scheme: red, light blue, gray, black, and teal lines with a different marker shape for each category, a white background, and the legend to the right."}
+
+And a bar chart using the **s2color** scheme:
+
+```stata
+cibar income, over1(race4) scheme(s2color)
+```
+
+![](images/scheme-s2color-cibar.png){width=80% fig-alt="Bar chart of mean income by race (White, Black, Other, Hispanic) with confidence intervals in the s2color scheme: navy, maroon, olive green, and orange bars on a blue-gray background, with vertical y-axis labels and a boxed legend below."}
+
+Same bar chart with **stcolor**:
+
+```stata
+cibar income, over1(race4) scheme(stcolor)
+```
+
+![](images/scheme-stcolor-cibar.png){width=80% fig-alt="The same bar chart in the stcolor scheme: bright blue, magenta-red, green, and yellow bars on a white background with the legend to the right."}
+
+Same bar chart with **cleanplots**:
+
+```stata
+cibar income, over1(race4) scheme(cleanplots)
+```
+
+![](images/scheme-cleanplots-cibar.png){width=80% fig-alt="The same bar chart in the cleanplots scheme: red, light blue, gray, and black bars on a white background with the legend to the right."}
+
+## Color and grayscale images with cleanplots
+
+- Much thought/research went into the **cleanplots** color scheme
+  - You only need one set of figures instead of needing a color version and a black and white version (not possible with **s2color** or **stcolor**)
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/cleanplots-color-bars.png){fig-alt="Bar chart of mean wages by degree in cleanplots colors: red for lt high school, light blue for high school, gray for junior college, and black for bachelor."}
+:::
+::: {.column width="50%"}
+![](images/cleanplots-grayscale-bars.png){fig-alt="The same bar chart converted to grayscale: the four bars are dark gray, light gray, medium gray, and black, still easy to tell apart."}
+:::
+::::
+
+- **cleanplots** varies the marker shapes and fills so lines can be distinguished in black and white (**s2color** and **stcolor** do not)
+
+![](images/cleanplots-grayscale-lines.png){width=70% fig-alt="The cleanplots predicted probabilities graph converted to grayscale: the five lines are still distinguishable by their marker shapes (hollow and solid circles, squares, and triangles) and shades of gray."}
+
+## Creating figures considerate of colorblindness
+
+- About 5% of the population has some form of colorblindness (red/green being the most common which is why you should always avoid having red and green together on your figure... looking at you **stcolor**)
+  - This excellent website [Coloring for Colorblindness](https://davidmathlogic.com/colorblind/#%23C80000-%2382C0DF-%23808080-%23000000-%2305CECE-%23881161) lets you check your color schemes to see how they will be viewed for those who are colorblind
+    - Below is an example for how the first four default **cleanplots** colors look to individuals with various types of colorblindness
+
+:::: {.columns}
+::: {.column width="60%"}
+![](images/colorblind-cleanplots.png){fig-alt="The first four cleanplots colors (red, light blue, gray, black) as seen with true color vision and with protanopia, deuteranopia, and tritanopia: in every column the four colors remain distinct (for example, the red appears olive brown with protanopia and deuteranopia)."}
+:::
+::: {.column width="15%"}
+![](images/colorblind-cleanplots-dtnm.png){fig-alt="The same four colors as seen with deuteranomaly: rust, periwinkle, gray, and black."}
+:::
+::::
+
+## Nominal and ordinal Stata graphics schemes
+
+- Most Stata graphics schemes are nominal
+  - I.e., They do not imply ordering by the color choices
+  - **cleanplots** is a nominal scheme
+- It is sometimes useful to use an ordinal scheme
+  - **schemepack** ([Naqvi 2022](https://github.com/asjadnaqvi/stata-schemepack)) includes some nice ordinal color schemes
+    - E.g., The *cividis* and *viridis* suites
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/scheme-white-cividis.png){fig-alt="Example scatterplot and bar graph in the white_cividis scheme from schemepack, using an ordered sequence of colors from yellow through olive to gray-blue."}
+:::
+::: {.column width="50%"}
+![](images/scheme-black-viridis.png){fig-alt="Example bar graph in the black_viridis scheme from schemepack: bars on a black background in an ordered sequence of colors from yellow through green to teal and blue."}
+:::
+::::

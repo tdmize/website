@@ -1,0 +1,38 @@
+---
+title: "6.3 Balance Plots for Treatment Effect Models"
+---
+<<dd_version: 2>>
+
+- Balance plots come from the causal inference world for treatment effects models
+  - Especially common with propensity score / matching methods such as those implemented in Stata by the [**teffects**](https://www.stata.com/manuals/teteffectsintro.pdf) package
+- With **teffects**, a table of balance statistics can be calculated using [**tebalance summarize**](https://www.stata.com/manuals/tetebalancesummarize.pdf)
+  - The **tebalance** option of **balanceplot** plots the raw and weighted (or matched) standardized differences from that table
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/plp-1_2-merged", clear
+
+qui teffects aipw (workmomM) ///
+    (mid_covid i.woman c.age i.race i.employed ///
+    i.married i.parent i.college i.income i.hetero ///
+    i.relattend i.polviews)
+
+tebalance summarize
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*6.3.a
+balanceplot, tebalance sort graphop(xlab(-.6(.2).6) ///
+    title("[6.3.a] Covariate standardized differences in pre- vs mid-COVID samples", span) ///
+    subtitle("Raw (unweighted) vs AIP weighted data"))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-6_3_a-balanceplot_matching.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-6_3_a-balanceplot_matching.png){width=80% fig-alt="Sorted plot of standardized differences between the pre- and mid-COVID samples for each covariate, with hollow red markers for the raw (unweighted) data and solid blue markers for the AIP weighted data. Raw differences reach about 0.46 for college and 0.37 for employed, while every weighted difference sits at about zero."}
+
+\*Example from [Mize, Kaufman, and Petts 2021](https://doi.org/10.1177/23780231211013128)

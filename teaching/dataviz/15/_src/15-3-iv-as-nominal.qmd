@@ -1,0 +1,169 @@
+---
+title: "15.3 Treating a Continuous or Ordinal IV as Nominal"
+---
+<<dd_version: 2>>
+
+- An elegantly simple but remarkably flexible way to examine the functional form of a continuous or ordinal IV is to treat it as a nominal variable in your regression model
+  - E.g., For a count variable of social roles (0 to 10) omit 0 as reference category for social roles; add coefficients for 1, 2, 3, 4...10 roles
+  - For IVs with lots of values, you can "coarsen" or "bin" them first
+    - E.g., Create age categories of 20 -- 30, 31 -- 40, 41 -- 50, etc.
+- Can use this technique for almost any regression model and almost any DV type
+  - Can also incorporate control variables
+- For this technique, you want to go straight to graphs rather than worrying about the coefficient estimates
+
+## Treating continuous & ordinal IVs as nominal
+
+- Enter the continuous variable as nominal in the model with **i.**
+  - Then, plot predictions as if IV was entered as continuous
+- If IV has many categories, bin it first ([**egen... cut( )**](https://www.stata.com/manuals/degen.pdf) is useful)
+  - E.g., To make age categories in 10-year increments (e.g. 20-30, 31-40, 41-50, etc.)
+
+```stata
+egen agebins = cut(age), at(20(10)100)
+reg masterySS i.agebins ///
+    c.role c.income i.race c.exercisSS
+margins, at(agebins=(20(10)100))
+marginsplot …
+```
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/cda_ah4", clear
+
+*15.3.a - Treat a continuous var as nominal
+qui reg masterySS i.role ///
+    c.age c.income i.race c.exercisSS
+
+*Save predictions for later use
+qui margins, at(role=(0(1)10)) saving(prs_nom, replace)
+marginsplot, ///
+    title("[15.3.a] Predicted mastery levels based on # of social roles held") ///
+    ytitle("Mastery")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-15_3_a-mastery_roles.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-15_3_a-mastery_roles.png){width=80% fig-alt="Predicted mastery by number of social roles held, 0 to 10, with roles treated as nominal: a red line with markers and capped confidence intervals rising from about -1.1 at 0 roles (very wide interval) to about -0.4 at 1 role, dipping to -0.5 at 2, then rising gradually to about 0.1 at 7 to 9 roles and 0.3 at 10 roles (wide interval)."}
+
+Note, despite this pattern, there is no monotonic restriction on the functional form
+
+- Can we model this relationship parametrically?
+
+```{.stata-run}
+<<dd_do>>
+*15.3.b - Looks like a role^2 based on last graph; try
+qui reg masterySS c.role##c.role ///
+    c.age c.income i.race c.exercisSS
+qui margins, at(role=(0(1)10)) saving(prs_sq, replace)
+marginsplot, ///
+    title("[15.3.b] Predicted mastery levels based on # of social roles held") ///
+    subtitle("{it:roles} and {it:roles{sup:2}} included in model") ///
+    ytitle("Mastery")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-15_3_b-mastery_roles2.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-15_3_b-mastery_roles2.png){width=80% fig-alt="Predicted mastery by number of social roles from the model with roles and roles squared: a smooth curve with markers and capped confidence intervals rising from about -0.74 at 0 roles to about 0.11 at 8 roles and leveling off near 0.07 at 10."}
+
+```{.stata-run}
+<<dd_do>>
+*15.3.c - Combine predictions into one graph using combomarginsplot for comparison
+combomarginsplot prs_nom prs_sq, ///
+    labels("Categorical Model" "Roles^2 Model") ///
+    title("[15.3.c] Comparison of Predictions for Various Functional Forms of Roles") ///
+    ytitle("Mastery") xtitle("Number of Social Roles") ///
+    legend(pos(6) row(1))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-15_3_c-mastery_roles2.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-15_3_c-mastery_roles2.png){width=80% fig-alt="The two sets of predictions overlaid: the categorical model (red) and the roles squared model (light blue) agree closely from 3 to 9 roles and differ mainly at 0, 1, 2, and 10 roles, where the categorical model's confidence intervals are wide."}
+
+## Using combomarginsplot to overlay marginsplots
+
+- I made the graph above overlaying predictions from multiple models by using [**combomarginsplot**](https://ideas.repec.org/c/boc/bocode/s457804.html)
+  - Save the predictions on the **margins** command from both models
+  - Use **combomarginsplot** to overlay the predictions
+  - Add the **labels( )** option to label each set of predictions
+
+### Example 2: Education in years
+
+- Let's jump back to the GSS data on support for broad free speech rights (DV)
+  - Use education in years as IV
+
+```{.stata-run}
+<<dd_do>>
+usetdm cda_gss, clear
+
+codebook freespchSS edyrs, c
+
+*15.3.d - plot smoothed relationship
+twoway scatter freespchSS edyrs, jitter(3) || ///
+    lpolyci freespchSS edyrs, bwidth(1.3) || ///
+    , legend(off) ytitle("Support for free speech") xlab(0(2)20) ///
+    xtitle("Educational years completed") ///
+    title("[15.3.d] Smoothed relationship of education and support for free speech rights")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-15_3_d-freespch_edyrs.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-15_3_d-freespch_edyrs.png){width=80% fig-alt="Jittered scatterplot of support for free speech (0 to 1) by years of education (0 to 20), dense red columns of points with a light blue local polynomial line and shaded confidence band: the line falls from about 0.39 at 0 years to about 0.31 at 3 to 5 years, then rises steadily to about 0.84 at 20 years."}
+
+```{.stata-run}
+<<dd_do>>
+*15.3.e - Treat edyrs as nominal to assess functional form
+qui reg freespchSS i.edyrs
+est store ed_nom
+qui margins, at(edyrs=(0(1)20)) saving(pr_nom, replace)
+
+*Try c.edyrs
+qui reg freespchSS c.edyrs
+est store ed1
+qui margins, at(edyrs=(0(1)20)) saving(pr_lin, replace)
+
+*Try edyrs^2
+qui reg freespchSS c.edyrs##c.edyrs
+est store ed2
+qui margins, at(edyrs=(0(1)20)) saving(pr_sq, replace)
+
+*Try edyrs^3
+qui reg freespchSS c.edyrs##c.edyrs##c.edyrs
+est store ed3
+qui margins, at(edyrs=(0(1)20)) saving(pr_cub, replace)
+
+*Compare predictions from each model
+combomarginsplot pr_nom pr_lin pr_sq pr_cub, ///
+    labels("Categorical Model" "{it:edyrs}{sup:1} Model" ///
+        "{it:edyrs}{sup:2} Model" "{it:edyrs}{sup:3} Model") ///
+    title("[15.3.e] Comparison of Predictions for Various Functional Forms of Educ. Years") ///
+    ytitle("Support for free speech") ///
+    legend(pos(6) row(1))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-15_3_e-freespch_edyrs.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-15_3_e-freespch_edyrs.png){width=80% fig-alt="Predicted support for free speech by years of education from four models, lines with markers and capped intervals: the categorical model (red) and the cubic model (black) both dip from about 0.4 at 0 years to 0.3 at 3 to 5 years before rising to about 0.84 at 20; the linear (light blue) and quadratic (gray) models rise steadily from about 0.1 to 0.93 and miss the dip at low education."}
+
+```{.stata-run}
+<<dd_do>>
+est table ed_nom ed1 ed2 ed3, ///
+    title("Support for free speech by education in years") ///
+    b(%5.3f) star(.05 .01 .001) stat(r2 bic) stfmt(%9.3f) vsquish
+<</dd_do>>
+```
+
+::: {.callout-note appearance="simple" icon="false"}
+Fairly remarkable that the cubic model has almost an identical *R^2^* to the nominal model despite requiring 17 (!) fewer coefficients
+
+The BIC, which penalizes for complexity, shows a very strong preference for the cubic model
+:::

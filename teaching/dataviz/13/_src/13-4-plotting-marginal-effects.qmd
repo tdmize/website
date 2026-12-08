@@ -1,0 +1,96 @@
+---
+title: "13.4 Plotting Marginal Effects"
+---
+<<dd_version: 2>>
+
+- Marginal effects are just one particular---and flexible---effect estimate
+  - They share many properties with regression coefficients and can generally be presented in the same ways
+- Dot plots with CIs ("coefficient plots") and/or bar charts with CIs are effective to present marginal effect estimates
+- Fit regression model
+  - Easiest way to get ME estimates is with **margins, dydx(\*)**
+    - The **\*** means include all IVs (alternatively specify a *varlist*); for binary IVs a 1 vs 0 effect is calculated; for continuous IVs an instantaneous change (1^st^ derivative) is calculated
+  - Plot estimates using **coefplot**
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/hrs06", clear
+
+*Pr(Diabetes)
+qui logit diabetes i.black c.bmi##c.bmi c.age##c.age i.female i.ed4cat, or
+
+*Calculate MEs with margins, dydx(*) and post the estimates
+margins, dydx(*) post
+
+*13.4.a - coef style plot for ME estimates
+coefplot, xline(0) ///
+    title("[13.4.a] Marginal effects on Pr(diabetes) in older adult sample") ///
+    xtitle("Marginal effect")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-13_4_a-MEs_coefplot.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-13_4_a-MEs_coefplot.png){width=80% fig-alt="Coefficient plot of average marginal effects on the probability of diabetes in an older adult sample, red dots with red confidence interval lines and a dashed line at zero: Black 0.08; body mass index 0.016 and age 0.003 per unit, close to zero; female -0.04; and education of 12 years -0.05, 13-15 years -0.07, and 16+ years -0.09 relative to less than 12 years."}
+
+```{.stata-run}
+<<dd_do>>
+*13.4.b - Present MEs as a bar chart instead
+coefplot, xline(0) ///
+    recast(bar) barw(0.3) ciopts(recast(rcap) color(gs10)) citop ///
+    title("[13.4.b] Marginal effects on Pr(diabetes) in older adult sample") ///
+    xtitle("Marginal effect")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-13_4_b-MEs_coefplot_bar.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-13_4_b-MEs_coefplot_bar.png){width=80% fig-alt="The same marginal effects as horizontal red bars from zero with gray capped confidence intervals: one bar to the right for Black, tiny bars for body mass index and age, and bars to the left for female and the three education categories, longest for 16+ years."}
+
+- If multiple models, save the ME estimates and plot each set of estimates simultaneously using **coefplot**
+
+```{.stata-run}
+<<dd_do>>
+*Separate models for white and black adults
+qui logit diabetes c.bmi##c.bmi c.age##c.age i.female i.ed4cat if black == 0, or
+qui margins, dydx(*) post
+est store MEs_white
+
+qui logit diabetes c.bmi##c.bmi c.age##c.age i.female i.ed4cat if black == 1, or
+qui margins, dydx(*) post
+est store MEs_black
+
+*13.4.c - coef style plot for ME estimates
+coefplot MEs_white MEs_black, xline(0) ///
+    title("[13.4.c] Marginal effects on Pr(diabetes) in older adult sample") ///
+    subtitle("Separate models for Black and White adults") ///
+    xtitle("Marginal effect") legend(order(2 "White" 4 "Black"))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-13_4_c-MEs_coefplot_groups.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-13_4_c-MEs_coefplot_groups.png){width=80% fig-alt="Coefficient plot of the marginal effects from separate models for White (red) and Black (light blue) older adults: body mass index and age close to zero for both; female about -0.04 for White and -0.015 for Black (interval crossing zero); 12 years about -0.05 and -0.04; 13-15 years about -0.07 for both; 16+ years about -0.09 and -0.08. The intervals for Black adults are much wider."}
+
+```{.stata-run}
+<<dd_do>>
+*13.4.d - Present MEs as a bar chart instead
+coefplot MEs_white MEs_black, xline(0) ///
+    recast(bar) barw(0.3) ciopts(recast(rcap) color(gs10)) citop ///
+    title("[13.4.d] Marginal effects on Pr(diabetes) in older adult sample") ///
+    xtitle("Marginal effect") legend(order(1 "White" 3 "Black"))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-13_4_d-MEs_coefplot_bar_groups.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-13_4_d-MEs_coefplot_bar_groups.png){width=80% fig-alt="The two models' marginal effects as pairs of horizontal bars, red for White and light blue for Black adults, with gray capped confidence intervals."}
+
+### Published example
+
+![](images/mize-2025-gender-gap-competence.png){width=70% fig-alt="Figure 2. Gender gaps in perceptions of competence across racial-ethnic groups: a dot plot of the women minus men gap with confidence intervals for 13 groups on an axis from -3 to 2; only the Black group is above zero (about 0.3), Latino(a) is near zero, and the rest are below zero, ranging from about -0.3 (Chinese) to about -2.6 (Saudi Arabian)."}
+
+*"Figure 2 is a marginal effects plot that shows the gender gap for each racial-ethnic group. Effects below zero indicate that women are perceived to be less competent than men for that racial-ethnic group. For 11 of the 13 racial-ethnic groups, people perceive that women are viewed as less competent than men."* ([Mize 2025](https://doi.org/10.1177/01902725241289875))

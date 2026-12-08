@@ -1,0 +1,40 @@
+---
+title: "Factor Syntax"
+---
+<<dd_version: 2>>
+
+- Stata has excellent capabilities for handling nominal variables and for estimating interaction effects
+  - The key to estimating these effects correctly and obtaining correct post-estimation predictions and marginal effects is using factor syntax
+  - Variables only need to be declared as continuous (**c.**) or as nominal (indicator **i.**) within the estimation command itself (e.g. regress or logit)
+
+```stata
+regress depvar i.nominalvar c.continvar
+```
+
+- Consider a model predicting hourly wages (in \$) based on the worker's age, gender, educational attainment, and race-ethnicity
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/gss", clear
+drop if year < 2000
+drop if employed != 1
+
+qui regress wages c.age i.woman i.college i.race
+<</dd_do>>
+```
+
+## Estimating and plotting predictions in Stata
+
+- **mtable** is an SPost13 command that reports tables of predictions
+
+::: {.callout-note appearance="simple" icon="false"}
+**mtable**'s columns tell you (1) the name/number of the prediction, (2) what value of the IV the prediction was made at, and (3) the prediction itself (notated "xb" for $\mathbf{x\beta}$ in linear regression models)
+
+Stata syntax to specify a range of values is **start(gap)end**. For example 10(2)20 is just shorthand for 10, 12, 14, 16, 18, 20. Note the second column to see how **age(20(10)80)** is interpreted by Stata
+:::
+
+```{.stata-run}
+<<dd_do>>
+mtable, at(age=(20(10)80))
+<</dd_do>>
+```

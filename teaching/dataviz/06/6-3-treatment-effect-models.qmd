@@ -1,0 +1,94 @@
+---
+title: "6.3 Balance Plots for Treatment Effect Models"
+---
+
+- Balance plots come from the causal inference world for treatment effects models
+  - Especially common with propensity score / matching methods such as those implemented in Stata by the [**teffects**](https://www.stata.com/manuals/teteffectsintro.pdf) package
+- With **teffects**, a table of balance statistics can be calculated using [**tebalance summarize**](https://www.stata.com/manuals/tetebalancesummarize.pdf)
+  - The **tebalance** option of **balanceplot** plots the raw and weighted (or matched) standardized differences from that table
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/plp-1_2-merged", clear
+(PLP1 & PLP2 Prolific Academic | Parental Leave Policies Experiment | 2020-12-13
+>  )
+
+. 
+. qui teffects aipw (workmomM) ///
+>     (mid_covid i.woman c.age i.race i.employed ///
+>     i.married i.parent i.college i.income i.hetero ///
+>     i.relattend i.polviews)
+
+. 
+. tebalance summarize
+
+Covariate balance summary
+
+                         Raw     Weighted
+-----------------------------------------
+Number of obs =        3,334      3,334.0
+Treated obs   =        1,621      1,679.6
+Control obs   =        1,713      1,654.4
+-----------------------------------------
+
+-----------------------------------------------------------------
+                |Standardized differences          Variance ratio
+                |        Raw    Weighted           Raw   Weighted
+----------------+------------------------------------------------
+          woman |
+         Women  |  -.0559238   -.0009754      .9961919   .9999159
+         Other  |    .011567     .000926       1.11762   1.009612
+                |
+            age |  -.0248659    .0042536      .7928624   1.010998
+                |
+           race |
+         Black  |      .0999    .0138507      1.361918   1.044999
+        Latinx  |   -.027617    .0086352      .9101983   1.028298
+         Asian  |   .1006302   -.0186638      1.331279   .9494078
+         Other  |   .0587811    .0079262      1.496915   1.058669
+                |
+       employed |
+      Employed  |   .3694334   -.0071785      .5809685   1.009827
+                |
+        married |
+       Married  |   .3369661    .0003297      1.015476   1.000015
+                |
+         parent |
+        Parent  |     .33648   -.0071198      .9908065   .9998362
+                |
+        college |
+       College  |   .4560071   -.0044223       .839807     1.0015
+                |
+         income |
+     40 to 75k  |  -.0386531    .0031523      .9714149   1.002288
+    75 to 125k  |   .1731421    .0026071      1.195002   1.002665
+    Above 125k  |   .2127561   -.0056187       1.57913   .9880391
+                |
+         hetero |
+  Heterosexual  |   .0455241    -.004395      .9061717   1.009659
+                |
+      relattend |
+1 or 2 times~r  |  -.0953233   -.0024373      .8666866   .9963658
+About once p~h  |   .1735406    -.002733      1.574042   .9928457
+    Every week  |   .2644677    .0070654      1.465772   1.010358
+                |
+       polviews |
+Somewhat Con~e  |   -.003389    .0055829      .9947766   1.008676
+      Moderate  |   .0280156   -.0052769      1.038284   .9930071
+Somewhat Lib~l  |   .0097826    .0040431      1.009955   1.004112
+  Very Liberal  |  -.0245325   -.0054065      .9698666   .9932928
+-----------------------------------------------------------------
+
+```
+
+```{.stata-run}
+. *6.3.a
+. balanceplot, tebalance sort graphop(xlab(-.6(.2).6) ///
+>     title("[6.3.a] Covariate standardized differences in pre- vs mid-COVID sam
+> ples", span) ///
+>     subtitle("Raw (unweighted) vs AIP weighted data"))
+
+```
+
+![](fig/dvs-6_3_a-balanceplot_matching.png){width=80% fig-alt="Sorted plot of standardized differences between the pre- and mid-COVID samples for each covariate, with hollow red markers for the raw (unweighted) data and solid blue markers for the AIP weighted data. Raw differences reach about 0.46 for college and 0.37 for employed, while every weighted difference sits at about zero."}
+
+\*Example from [Mize, Kaufman, and Petts 2021](https://doi.org/10.1177/23780231211013128)

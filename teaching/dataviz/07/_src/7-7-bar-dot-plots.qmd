@@ -1,0 +1,156 @@
+---
+title: "7.7 Bar/Dot Plots for Bivariate Relationships"
+---
+<<dd_version: 2>>
+
+:::: {.columns}
+::: {.column width="50%"}
+- [Section 5](../05/index.qmd) shows how to use bar graphs and dot plots to examine univariate distributions
+  - These are both also extremely popular for showing bivariate relationships
+  - This is most effective when you have a continuous or binary DV and categorical IV(s)
+  - The use of SE/CIs is very important here
+:::
+::: {.column width="50%"}
+![](images/mize-manago-2018-competence-bars.png){fig-alt="Bar chart of mean competence ratings (1 to 7) with error bars for men and women targets by sexual orientation: for men, heterosexual about 6.1, bisexual 4.3, and gay 4.6; for women, heterosexual about 4.9, bisexual 4.7, and lesbian 5.1."}
+
+Figure 2 from [Mize and Manago 2018](https://doi.org/10.1177/2329496518761999)
+:::
+::::
+
+## Estimating conditional means and proportions
+
+- Use the [**mean**](https://www.stata.com/manuals/rmean.pdf) command (for continuous DVs) and the [**prop**](https://www.stata.com/manuals/rproportion.pdf) command (for binary DVs)
+
+```stata
+mean dvar, over(iv_group)
+prop dvar, over(iv_group)
+```
+
+- Where *dvar* is a dependent/outcome variable
+- Where *iv_group* is a categorical variable
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/cda_gss", clear
+drop if year < 2010
+drop if employed != 1
+replace income = income / 1000
+
+*Estimate means and CIs across groups
+mean income, over(degree)
+<</dd_do>>
+```
+
+## Making graphs with marginsplot and coefplot
+
+- We can use the same **marginsplot** and **coefplot** tools we used before in the univariate case for the bivariate case
+  - Syntax is usually identical
+- As before, **coefplot** is harder to use but makes a much better and more customizable bar chart
+- For a dot plot, both **marginsplot** or **coefplot** are effective
+  - But, when adding a second grouping variable, **coefplot** shines because it offsets the dots which makes the graph easier to read
+
+```{.stata-run}
+<<dd_do>>
+*7.7.a - easy bar chart version; not nearly as nice or customizable
+marginsplot, recast(bar) ylab(0(10)80) ///
+    title("[7.7.a] Average incomes by educational attainment") ///
+    subtitle("Easy version with marginsplot") ytitle("Income in $1,000s")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_7_a-income_degree-CIs.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_7_a-income_degree-CIs.png){width=80% fig-alt="Bar chart from marginsplot of average income in thousands by highest degree, with wide red bars touching each other and red confidence interval caps: about 18 for less than high school, 29 for high school, 34 for associate/junior college, 50 for bachelor's, and 64 for graduate."}
+
+```{.stata-run}
+<<dd_do>>
+*7.7.b - nicer, recommended version for bar chart
+coefplot, ///
+    recast(bar) vertical barw(0.3) ciopts(recast(rcap) color(gs10)) citop ///
+    ylab(0(10)80) ytitle("Income in $1,000s") ///
+    title("[7.7.b] Average incomes by educational attainment") ///
+    xlab(1 "< High School" 2 "High School" 3 "Assoc/JuCo" 4 "BA/BS" 5 "Grad")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_7_b-income_degree-CIs.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_7_b-income_degree-CIs.png){width=80% fig-alt="The same averages as a coefplot bar chart with narrow red bars, gray confidence interval caps, and short labels (< High School, High School, Assoc/JuCo, BA/BS, Grad)."}
+
+```{.stata-run}
+<<dd_do>>
+*7.7.c - easy dot plot version; fairly nice
+marginsplot, recast(scatter) ylab(0(10)80) ///
+    title("[7.7.c] Average incomes by educational attainment") ///
+    ytitle("Income in $1,000s")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_7_c-income_degree-CIs.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_7_c-income_degree-CIs.png){width=80% fig-alt="Dot plot from marginsplot of the same average incomes by degree, with a red dot and confidence interval for each degree, rising from about 18 thousand for less than high school to 64 thousand for graduate."}
+
+```{.stata-run}
+<<dd_do>>
+*7.7.d - nicer version using coefplot; more customizable
+coefplot, xlab(0(10)80) xtitle("Income in $1,000s") ytitle("Educational Attainment") ///
+    title("[7.7.d] Average incomes by educational attainment") ///
+    ylab(1 "< High School" 2 "High School" 3 "Assoc/JuCo" 4 "BA/BS" 5 "Grad")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_7_d-income_degree-CIs.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_7_d-income_degree-CIs.png){width=80% fig-alt="Horizontal coefplot dot plot of the same averages, with the degrees listed down the y-axis from < High School to Grad and income on the x-axis from 0 to 80."}
+
+- To make the graph with an additional sorting nominal variable (gender here), make the calculations separately for each group
+
+```{.stata-run}
+<<dd_do>>
+mean income if woman == 0, over(degree)
+est store prmen
+
+mean income if woman == 1, over(degree)
+est store prwom
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*7.7.e - bar chart version
+coefplot prmen prwom, ///
+    recast(bar) vertical barw(0.3) ciopts(recast(rcap) color(gs10)) citop ///
+    legend(order(1 "Men" 3 "Women")) ylab(0(10)80) ytitle("Income in $1,000s") ///
+    title("[7.7.e] Average incomes by educational attainment") ///
+    xlab(1 "< High School" 2 "High School" 3 "Assoc/JuCo" 4 "BA/BS" 5 "Grad")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_7_e-income_degree_gender-CIs.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_7_e-income_degree_gender-CIs.png){width=80% fig-alt="Grouped bar chart of average income by degree with red bars for men and light blue bars for women and gray confidence interval caps; men earn more at every degree, from about 23 versus 12 thousand for less than high school to about 77 versus 53 thousand for graduate degrees."}
+
+```{.stata-run}
+<<dd_do>>
+*7.7.f - dot plot version
+coefplot prmen prwom, ///
+    legend(order(2 "Men" 4 "Women")) xlab(0(10)80) ///
+    xtitle("Income in $1,000s") ytitle("Educational Attainment") ///
+    title("[7.7.f] Average incomes by educational attainment") ///
+    ylab(1 "< High School" 2 "High School" 3 "Assoc/JuCo" 4 "BA/BS" 5 "Grad")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_7_f-income_degree_gender-CIs.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_7_f-income_degree_gender-CIs.png){width=80% fig-alt="Horizontal dot plot of the same averages with a red dot for men and a light blue dot for women at each degree, offset vertically so the confidence intervals do not overlap; the men's dot is to the right of the women's for every degree."}
+
+### Published example ([Mize 2019](https://www.sociologicalscience.com/articles-v6-4-81/))
+
+![](images/mize-2019-alcohol-dot-plot.png){width=60% fig-alt="Published dot plot (Figure 13: Probability of alcohol use by gender and educational attainment) with confidence intervals for men (light blue) and women (red) at five education levels; men's probabilities are about .6 to .75 at every level, while women's rise from about .3 with no high school degree to about .6 with a college or graduate degree."}

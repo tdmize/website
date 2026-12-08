@@ -1,0 +1,110 @@
+---
+title: "Changing Aspect Ratio of Stata Graphs"
+---
+
+- Stata graphs tend to be wider than they are tall
+  - Default tends to be 4 inches tall and 5.5 inches wide for a 0.73 aspect ratio (i.e., 4/5.5 ≈ 0.73)
+  - This is usually desired for most graphs (almost all graphs in these notes use this default)
+- Radar plots tend to work best as square plots so the radar space is a perfect circle (i.e., equally wide and tall; i.e., an aspect ratio of 1:1)
+- The **aspectratio( )** option changes how tall vs. wide a graph is
+  - 1 means a 1:1 tall vs. wide ratio (i.e., square)
+  - 2 means a 2:1 tall vs. wide ratio (i.e., twice as tall as wide)
+  - 0.5 means a 0.5:1 tall vs wide ratio (i.e., half as tall as wide)
+    - Etc.
+- Can alternatively set the aspect ratio by specifying the options **ysize( )** and **xsize( )** in #s (which correspond to inches)
+
+```{.stata-run}
+. sysuse auto, clear
+(1978 automobile data)
+
+. *D.c
+. radar make weight if foreign, ///
+>     aspect(1) ///
+>     title("[D.c] Radar plot of the weights of each foreign car")
+
+```
+
+![](fig/dvs-D_c-radar-weight-aspect.png){width=80% fig-alt="The radar plot of the weights of the foreign cars drawn as a square graph, so the radar space is a circle and all the car labels fit."}
+
+```{.stata-run}
+. *D.d
+. radar make turn mpg trunk if foreign, ///
+>     aspect(1) ///
+>     title("[D.d] Radar plot of the turn radius, MPGs, and trunk space of each 
+> foreign car")
+
+```
+
+![](fig/dvs-D_d-radar-turn_mpg_trunk.png){width=80% fig-alt="Square radar plot of three variables for each foreign car: turn radius (red) forms a large, nearly circular outer ring; miles per gallon (light blue) is a jagged middle ring with spikes for cars such as the VW Diesel and Datsun 210; trunk space (gray) is a small inner ring."}
+
+## Comparing across variables on different metrics
+
+- The radar plot above works because each of the three variables turn, mpg, and trunk have relatively similar minimum and maximum values
+  - The same plot would not work with, e.g. weight, because its max value would make it dominate the plot
+
+```{.stata-run}
+. sum weight turn mpg trunk
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+      weight |         74    3019.459    777.1936       1760       4840
+        turn |         74    39.64865    4.399354         31         51
+         mpg |         74     21.2973    5.785503         12         41
+       trunk |         74    13.75676    4.277404          5         23
+
+```
+
+- A solution is to standardize each variable (divide by its standard deviation) so it is then in standard deviation units
+  - Usually also mean-center (subtract out the mean value for each observation before dividing by the standard deviation)
+  - Now, a value of 0 = mean in sample; 1 = one standard deviation above the average in the sample, etc.
+
+## Standardizing variables in Stata
+
+- We can standardize (more precisely, "normalize") each variable before making the radar plot
+  - This sets each item in the scale to have mean = 0 and variance = 1
+
+$$x_{stan} = \frac{x - \overline{x}}{\sigma_{x}}$$
+
+```{.stata-run}
+. tabstat weight, stat(mean var sd min max) col(stat)
+
+    Variable |      Mean  Variance        SD       Min       Max
+-------------+--------------------------------------------------
+      weight |  3019.459  604029.8  777.1936      1760      4840
+----------------------------------------------------------------
+
+. gen weightSD = (weight - 3019.459) / 777.1936
+
+. tabstat weight weightSD, stat(mean var sd min max) col(stat) format(%4.2f)
+
+    Variable |      Mean  Variance        SD       Min       Max
+-------------+--------------------------------------------------
+      weight |   3019.46   6.0e+05    777.19   1760.00   4840.00
+    weightSD |      0.00      1.00      1.00     -1.62      2.34
+----------------------------------------------------------------
+```
+
+- If you want to standardize a variable in Stata, it is better to use the **std** option of the **egen** command rather than doing it yourself
+  - Stata commands don't make typos
+  - Stata will use a much greater level of precision in the calculations
+    - Side note: **egen** ("**e**xtensions to **gen**erate") is a wonderful command that can often accomplish complex transformation/combinations of variables very simply. Read about what it can do [here](https://www.stata.com/manuals13/degen.pdf)
+
+```{.stata-run}
+. egen weightSD = std(weight)
+
+. egen turnSD = std(turn)
+
+. egen mpgSD = std(mpg)
+
+. egen trunkSD = std(trunk)
+
+. 
+. *D.e
+. radar make weightSD turnSD mpgSD trunkSD if foreign, ///
+>     aspect(1) ///
+>     title("[D.e] Radar plot of the standardized measures for each foreign car"
+> )
+
+```
+
+![](fig/dvs-D_e-radar-standardized.png){width=80% fig-alt="Square radar plot of the four standardized measures (weight, turn radius, MPG, and trunk space) for each foreign car, all now on the same standard deviation scale, so the four overlapping lines can be compared; MPG (gray) spikes out for the VW Diesel and the Toyota Corona and Corolla."}

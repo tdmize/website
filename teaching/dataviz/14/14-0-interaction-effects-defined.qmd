@@ -1,0 +1,250 @@
+---
+title: "14.0 Interaction Effects Defined"
+---
+
+*"Interaction effects exist when the effect of one independent variable is contingent on the level of another independent variable." ([Mize 2019 p.81](https://www.sociologicalscience.com/articles-v6-4-81/))*
+
+- In a linear regression model with no nonlinearities, consider what an interaction (product) term allows in the predictions (here with one continuous IV and one binary IV)
+
+$$\widehat{y} = \beta_{0} + \beta_{c}c_{i} + \beta_{b}b_{i} + \beta_{cXb}{cXb}_{i} + \ldots$$
+
+$$\widehat{{wages}_{i}} = \beta_{0} + \beta_{age}{age}_{i} + \beta_{woman}{woman}_{i} + \beta_{ageXwoman}{ageXwoman}_{i} + \ldots$$
+
+$$\widehat{{wages}_{i}} = 4.25 + 0.25{age}_{i} - 0.19{woman}_{i} - 0.11{ageXwoman}_{i} + \ldots$$
+
+- What does the coefficient on the interaction (product) term represent?
+  - Do men and women receive the same returns for aging?
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_gss", clear
+(cda_gss.dta |  GSS 1972-2021 CDA - Categorical Data Analysis | date created 202
+> 3)
+
+. drop if year < 2000
+(38,116 observations deleted)
+
+. drop if employed != 1
+(12,402 observations deleted)
+
+. drop if missing(wages, woman, age, college, race4, married, parent)
+(4,077 observations deleted)
+
+. 
+. *14.0.a - Linear regression ex - Continuous x Binary interaction
+. qui regress wages i.woman c.age i.college i.race4 i.married i.parent
+
+. qui margins, at(age=(18(5)83) woman=(0 1))
+
+. marginsplot, noci ytitle("Predicted Hourly Wages") xtitle("Age in Years") ///
+>     title("Intercept Shift - No Interaction Term") ylabel(0(5)35) ///
+>     xlabel(20(10)80) legend(position(6) row(1)) saving(noint, replace)
+
+Variables that uniquely identify margins: age woman
+file noint.gph saved
+
+. 
+. *add an interaction
+. qui regress wages i.woman##c.age i.college i.race4 i.married i.parent
+
+. qui margins, at(age=(18(5)83) woman=(0 1))
+
+. marginsplot, noci ytitle("Predicted Hourly Wages") xtitle("Age in Years") ///
+>     title("Interaction Term: Age X Gender") ylabel(0(5)35) ///
+>     xlabel(20(10)80) legend(position(6) row(1)) saving(intterm, replace)
+
+Variables that uniquely identify margins: age woman
+file intterm.gph saved
+
+. 
+. grc1leg noint.gph intterm.gph, ///
+>     title("[14.0.a] Comparison of Predictions with and without Interaction Ter
+> m")
+
+```
+
+![](fig/dvs-14_0_a-int-1_01-01-pr_wages-ageXwoman.png){width=80% fig-alt="Two panels of predicted hourly wages by age, 18 to 83, for men (red) and women (light blue). Left, intercept shift with no interaction term: two parallel lines, men from about 15.5 to 28 and women about 4.5 lower. Right, with an age by gender interaction term: the lines diverge with age, men from about 14 to 30 and women from about 12 to 21.5."}
+
+## Ex interaction effect with nominal IVs
+
+- What about when we have only nominal IVs in the interaction?
+  - Consider what an interaction (product) term allows in the predictions (using two binary IVs for simplicity)
+
+$$\widehat{y} = \beta_{0} + \beta_{b1}{b1}_{i} + \beta_{b2}{b2}_{i} + \beta_{b1Xb2}{b1Xb2}_{i} + \ldots$$
+
+$$\widehat{{wages}_{i}} = \beta_{0} + \beta_{woman}{woman}_{i} + \beta_{college}{college}_{i} + \beta_{womanXcollege}{womanXcollege}_{i} + \ldots$$
+
+$$\widehat{{wages}_{i}} = 6.06 - 3.86{woman}_{i} + 12.15{college}_{i} - 2.38{womanXcollege}_{i} + \ldots$$
+
+- What does the coefficient on the interaction (product) term represent?
+  - Is college the great equalizer? Does it reduce the gender gap?
+
+```{.stata-run}
+. *14.0.b - Linear regression ex - Binary x Binary interaction
+. qui regress wages i.woman i.college c.age i.race4 i.married i.parent
+
+. est store no_int
+
+. qui margins college, at(woman=0) post
+
+. est store pr_men
+
+. est restore no_int
+(results no_int are active now)
+
+. qui margins college, at(woman=1) post
+
+. est store pr_wom
+
+. 
+. coefplot pr_men pr_wom, ///
+>     recast(bar) vertical barw(0.3) citop ///
+>     ylab(0(5)35) legend(order(1 "Men" 3 "Women") pos(6) row(1)) ///
+>     ytitle("Hourly wages") ///
+>     xtitle("Educational attainment") ///
+>     subtitle("No interaction term") saving(bin_no, replace)
+file bin_no.gph saved
+
+. 
+. *add an interaction
+. qui regress wages i.woman##i.college c.age i.race4 i.married i.parent
+
+. est store w_int
+
+. qui margins college, at(woman=0) post
+
+. est store pr_men
+
+. est restore w_int
+(results w_int are active now)
+
+. qui margins college, at(woman=1) post
+
+. est store pr_wom
+
+. 
+. coefplot pr_men pr_wom, ///
+>     recast(bar) vertical barw(0.3) citop ///
+>     ylab(0(5)35) legend(order(1 "Men" 3 "Women") pos(6) row(1)) ///
+>     ytitle("Hourly wages") ///
+>     xtitle("Educational attainment") ///
+>     subtitle("Including gender X college interaction") saving(bin_int, replace
+> )
+file bin_int.gph saved
+
+. 
+. grc1leg bin_no.gph bin_int.gph, ///
+>     title("[14.0.b] Comparison of predictions with and without interaction ter
+> m")
+
+```
+
+![](fig/dvs-14_0_b-int-1_01-02-pr_wages-collegeXwoman.png){width=80% fig-alt="Two panels of bar charts of predicted hourly wages for men (red) and women (light blue) without and with a college degree. Without an interaction term: no degree about 16.5 and 12, college degree about 27.5 and 23, so the gender gap is the same. With a gender by college interaction: no degree about 16 and 12.3, college degree about 28.3 and 22, so the gender gap is larger among college graduates."}
+
+\*For details on gender inequality for highly-educated workers see [Quadlin et al. 2023](https://doi.org/10.1016/j.ssresearch.2023.102873)
+
+## Using visualizations for interaction effects
+
+- Interaction effects can be difficult to understand based on the model coefficients alone (recall the opening examples of this course!)
+  - Especially true for nonlinear interaction effects
+  - Plots of predictions make these types of effects clear
+- In what follows I refer to interactions by the measurement level of the IVs included in the interaction: binary, nominal, or continuous. We cover:
+  - Binary X continuous
+  - Nominal X continuous
+  - Binary X binary
+  - Binary X nominal
+  - Continuous X continuous
+- Most of the examples in this section and the basic advice is adapted from [Mize 2019](https://sociologicalscience.com/articles-v6-4-81/) (more details in the article)
+
+## Specifying interaction effects with factor syntax
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_gss", clear
+(cda_gss.dta |  GSS 1972-2021 CDA - Categorical Data Analysis | date created 202
+> 3)
+
+. 
+. regress occprest c.age##i.woman i.college
+
+      Source |       SS           df       MS      Number of obs   =    58,304
+-------------+----------------------------------   F(4, 58299)     =   4703.09
+       Model |  2777942.63         4  694485.657   Prob > F        =    0.0000
+    Residual |  8608766.27    58,299  147.665762   R-squared       =    0.2440
+-------------+----------------------------------   Adj R-squared   =    0.2439
+       Total |  11386708.9    58,303  195.302281   Root MSE        =    12.152
+
+-------------------------------------------------------------------------------
+     occprest | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+--------------+----------------------------------------------------------------
+          age |      0.072      0.004   16.316   0.000        0.063       0.081
+              |
+        woman |
+       Women  |      2.365      0.290    8.146   0.000        1.796       2.934
+              |
+  woman#c.age |
+       Women  |     -0.055      0.006   -9.343   0.000       -0.067      -0.044
+              |
+      college |
+College De..  |     16.392      0.121  135.948   0.000       16.156      16.628
+        _cons |     35.226      0.216  162.811   0.000       34.802      35.650
+-------------------------------------------------------------------------------
+
+. est store opintmod
+
+```
+
+- Stata makes it easy to include product terms for interaction effects. Make sure you have specified **c.** or **i.** on the variables of interest and then add **\##** between them. Stata will include each constituent variable's main effect and the product term
+
+## Plotting interaction effects
+
+- We can easily plot the effects from an interactive model with **margins** and **marginsplot**
+  - No special code is needed; the code is the same with or without interaction effects
+    - However, you must have used the **i.** and **c.** prefixes on the regress command
+
+```{.stata-run}
+. qui margins woman, at(age=(20(5)80))
+
+. 
+. *14.0.c
+. marginsplot, ///
+>     title("[14.0.c] Predicted Occupational Prestige Based on Person's Age and 
+> Gender") ///
+>     subtitle("Interaction Term: Gender X Age", size(small)) ///
+>     ytitle("Occupational Prestige") ///
+>     recastci(rline) ciopts(lpat(dash) col(gs14)) ylab(38(2)46)
+
+Variables that uniquely identify margins: age woman
+
+```
+
+![](fig/dvs-14_0_c-interaction.png){width=80% fig-alt="Predicted occupational prestige by age, 20 to 80, for men (red) and women (light blue), lines with markers and light gray dashed confidence intervals: men rise steeply from about 40.4 to 44.7, women rise only slightly from about 41.6 to 42.6, and the lines cross near age 43."}
+
+## Interpreting interaction effects using marginal effects
+
+- One thing the coefficients cannot tell us is whether the effect of age is significant for both men and women. That is, the significance test on the product term coefficient indicates that the effects differ---but are either (or both) MEs significant?
+  - Can easily calculate this with **margins**; put the grouping IV before the comma and ask for the continuous IV's marginal effect with **dydx( )**
+
+```{.stata-run}
+. *Calculate AMEs of age for men and women
+. margins woman, dydx(age)
+
+Average marginal effects                                Number of obs = 58,304
+Model VCE: OLS
+
+Expression: Linear prediction, predict()
+dy/dx wrt:  age
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+age          |
+       woman |
+        Men  |      0.072      0.004   16.316   0.000        0.063       0.081
+      Women  |      0.017      0.004    4.256   0.000        0.009       0.024
+------------------------------------------------------------------------------
+
+```
+
+> *On average, for men aging is associated with a 0.072 point increase in occupational prestige*
+>
+> *On average, for women aging is associated with a 0.017 point increase in occupational prestige*

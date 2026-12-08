@@ -1,0 +1,261 @@
+---
+title: "7.1 Scatterplots"
+---
+<<dd_version: 2>>
+
+## Scatterplots of two continuous variables
+
+:::: {.columns}
+::: {.column width="55%"}
+- Scatterplots are among the most common and intuitive data visualization techniques
+- Present one variable on the x-axis and one on the y-axis and plot every single observation
+  - The dependent variable (DV) or outcome is the y-variable
+  - The independent variable (IV) or cause is the x-variable
+:::
+::: {.column width="45%"}
+![](images/scatter-correlation-examples.jpeg){fig-alt="Three schematic scatterplots labeled Positive Correlation (points rising from left to right), Negative Correlation (points falling from left to right), and No Correlation (points scattered with no pattern)."}
+:::
+::::
+
+## Scatterplot limitations
+
+- Despite their ubiquity, scatterplots are somewhat limited:
+  - How often are the two key variables of interest to you both continuous?
+  - How large is your dataset of interest? *N* \> 1,000 becomes unwieldy to plot as a scatterplot
+  - Relatively small---but substantively important---correlations can be hard to ascertain from a scatterplot alone
+    - The correlation between education in years and hourly wages is 0.33 ☹ (1972--2021 GSS)
+- Overlaid lines summarizing the relationship between the two continuous variables help to understand patterns
+  - Categorical variables can be incorporated by producing small multiples of the same scatterplot, or by overlaying points and lines
+
+## Making scatterplots in Stata with scatter
+
+- In Stata: [**twoway scatter**](https://www.stata.com/manuals13/g-2graphtwowayscatter.pdf) for scatterplots
+
+```stata
+twoway scatter y x
+```
+
+- Where *y* will be the y-axis variable and *x* the x-axis variable
+- Scatterplots can often be hard to read / show all of the data if the same value is repeated often
+  - E.g., If age is measured in integer years even if there are lots of 50 year olds the markers will all be stacked on top of each other
+  - The **jitter(#)** option adds random noise to the data point
+    - Higher the \# the more noise---I find 2 or 3 often works well
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/gss", clear
+drop if year != 2016
+drop if employed != 1
+drop if edyrs < 5
+
+*7.1.a
+*Scatterplots of two vars
+twoway scatter wages age, msize(vsmall) xlab(20(10)80) ///
+    title("[7.1.a] Scatterplot of Hourly Wages and Age of Worker")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_1_a-scatter_age.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_1_a-scatter_age.png){width=80% fig-alt="Scatterplot of hourly wages (0 to about 70) against age (about 18 to 85): a dense cloud of small red dots with no strong trend and a row of dots at the top-coded wage near 70; at each whole-number age the dots are stacked in a vertical column."}
+
+```{.stata-run}
+<<dd_do>>
+*7.1.c
+*Adding jitter option so points don't overlap / show # of obs
+twoway scatter wages age, msize(vsmall) jitter(3) xlab(20(10)80) ///
+    title("[7.1.c] Scatterplot of Hourly Wages and Age of Worker") ///
+    subtitle(`"Points are "jittered" to avoid overlapping"')
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_1_c-scatter_age-jitter.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_1_c-scatter_age-jitter.png){width=80% fig-alt="The same scatterplot of hourly wages and age with the points jittered: the vertical columns are spread out so the dense cluster of low wages among workers aged about 25 to 65 is visible."}
+
+```{.stata-run}
+<<dd_do>>
+*7.1.b
+twoway scatter wages edyrs, msize(vsmall) xlab(5 " " 6(2)20) ///
+    title("[7.1.b] Scatterplot of Hourly Wages and Educational Attainment in Years")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_1_b-scatter_edyrs.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_1_b-scatter_edyrs.png){width=80% fig-alt="Scatterplot of hourly wages against years of education (5 to 20): the points form thin vertical lines at each whole year, so it is hard to tell how many workers are at each value; the lines at 12 and 16 years are the longest."}
+
+```{.stata-run}
+<<dd_do>>
+*7.1.d
+twoway scatter wages edyrs, msize(vsmall) jitter(3) xlab(5 " " 6(2)20) ///
+    title("[7.1.d] Scatterplot of Hourly Wages and Educational Attainment in Years") ///
+    subtitle(`"Points are "jittered" to avoid overlapping"')
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_1_d-scatter_edyrs-jitter.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_1_d-scatter_edyrs-jitter.png){width=80% fig-alt="The same scatterplot with jittered points: each year of education is now a band of dots, showing many more workers at 12 and 16 years of education and higher wages at higher education."}
+
+![](images/fivethirtyeight-2020-forecast.png){width=50% fig-alt="FiveThirtyEight's 2020 election forecast graphic, Biden is favored to win the election: 100 simulated outcomes drawn as dots along an electoral vote margin axis, 12 red dots for Trump wins to the left of the tie line and 88 blue dots for Biden wins to the right, piled up vertically, with cartoon heads of the two candidates."}
+
+\*From [FiveThirtyEight](https://projects.fivethirtyeight.com/2020-election-forecast/). The jittering is necessary for this to be readable; there is no quantitative meaning in the y-axis---the vertical space is just used to show the full data
+
+## Scatterplot matrices
+
+:::: {.columns}
+::: {.column width="55%"}
+- If you have all continuous variables, making a scatterplot matrix can be effective
+  - Add many scatterplots to a single plot as separate panels
+  - Makes comparing patterns across variables effective and easy
+- But because each graph in the matrix will be small can be hard to read in big datasets
+  - Can always randomly sample a subset of the data
+  - Or plot very small points instead of markers (see below)
+:::
+::: {.column width="45%"}
+![](images/scatterplot-matrix-example.png){fig-alt="Example scatterplot matrix of Acceleration, Horsepower, and mpg for cars: the variable names sit on the diagonal and each off-diagonal panel is a scatterplot of one pair of variables, e.g., mpg falling steeply as horsepower rises."}
+:::
+::::
+
+### Scatterplot matrix example: stereotype scales
+
+- Consider these competence and warmth scale items
+  - These are questions about individual stereotypes for traits related to capability and likeability
+    - Theoretically should represent two fundamental dimensions of competence and warmth
+      - So, should be highly correlated within each set
+      - But should not be too highly correlated across sets---if they truly represent two distinct dimensions
+  - Data from [Mize and Manago 2018](https://doi.org/10.1177/2329496518761999)
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/scs2", clear
+codebook C* W*, c
+<</dd_do>>
+```
+
+### Using graph matrix for scatterplot matrices
+
+- Stata's [**graph matrix**](https://www.stata.com/manuals/g-2graphmatrix.pdf) command makes it easy to make scatterplot matrices
+
+```stata
+graph matrix varlist
+```
+
+- Where variables in the *varlist* should be continuous
+- By default, **graph matrix** will show the redundant scatterplots above the diagonal; I prefer to omit these with the **half** option
+- To change the markers to points (useful with large datasets) use the **msymbol(p)** option
+- Can **jitter( )** points or use any other option for scatterplots
+
+```{.stata-run}
+<<dd_do>>
+*7.1.e - default plot with jitter
+graph matrix C* W*, jitter(2) ///
+    title("[7.1.e] Scatterplot matrix for competence and warmth items")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_1_e-graph_matrix-stereotypes.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_1_e-graph_matrix-stereotypes.png){width=80% fig-alt="Full 9 by 9 scatterplot matrix of the five competence items (Competence, Confidence, Independent, Competitive, Intelligent) and four warmth items (Tolerant, Warm, Good-Natured, Sincere); every panel is a dense gray blob of large markers, so the patterns are hard to see, and the panels above the diagonal repeat those below it."}
+
+```{.stata-run}
+<<dd_do>>
+*7.1.f - omit the redundant graphs above the diagonal with the half option
+graph matrix C* W*, jitter(2) half ///
+    title("[7.1.f] Scatterplot matrix for competence and warmth items")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_1_f-graph_matrix-stereotypes.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_1_f-graph_matrix-stereotypes.png){width=80% fig-alt="The same scatterplot matrix showing only the lower triangle of panels; the panels are still dense gray blobs of markers."}
+
+```{.stata-run}
+<<dd_do>>
+*7.1.g - change symbols to points to make easier to read
+graph matrix C* W*, jitter(2) half msymbol(p) ///
+    title("[7.1.g] Scatterplot matrix for competence and warmth items")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_1_g-graph_matrix-stereotypes.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_1_g-graph_matrix-stereotypes.png){width=80% fig-alt="The lower-triangle scatterplot matrix with tiny points instead of markers: the clouds within the competence items and within the warmth items slope upward more clearly than the clouds pairing a competence item with a warmth item."}
+
+## Scatterplots for one continuous and one categorical variable
+
+- We can incorporate information about categorical variables a couple of ways
+- One option is to change the markers to represent different groups (e.g., different colors)
+  - We do this by overlaying new scatterplots for each group selecting the group with an **if** statement
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/gss", clear
+drop if year != 2016
+drop if employed != 1
+drop if edyrs < 5
+
+*7.1.h
+*Overlaying scatterplots over a grouping var
+twoway scatter wages occprest if degree == 0, jitter(3) || ///
+    scatter wages occprest if degree == 1, jitter(3) || ///
+    scatter wages occprest if degree == 2, jitter(3) || ///
+    scatter wages occprest if degree == 3, jitter(3) || ///
+    scatter wages occprest if degree == 4, jitter(3) ||, ///
+    title("[7.1.h] Scatterplot of Wages and Occupational Prestige -- By Highest Ed. Degree") ///
+    legend(order(1 "< High School" 2 "HS Degree" 3 "Some College" ///
+    4 "College Degree" 5 "Grad Degree")) xlab(20(10)80)
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_1_h-scatter_overlaid_groups.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_1_h-scatter_overlaid_groups.png){width=80% fig-alt="Scatterplot of wages against occupational prestige score (about 15 to 80) with a different marker for each education degree (< High School red hollow circles, HS Degree light blue dots, Some College black hollow squares, College Degree gray squares, Grad Degree purple triangles); the groups overlap heavily, though college and graduate degree holders sit more at higher prestige and wages."}
+
+### Using small multiples
+
+- Another option is to do "small multiples" where the same basic scatterplot is reproduced in small panels with each representing a group of the grouping variable
+  - Use the **by( )** option with twoway scatter
+  - For other Stata commands, save the individual graphs and put in a single plot with [**graph combine**](https://www.stata.com/manuals13/g-2graphcombine.pdf)
+
+```stata
+twoway scatter wages occprest, by(degree) ...
+```
+
+:::: {.columns}
+::: {.column width="55%"}
+- The small multiple approach is a common solution to busy and overcrowded graphs
+  - But note each panel is small and somewhat hard to read
+  - So, works best when relationship to be shown is straightforward / strong
+:::
+::: {.column width="45%"}
+**Small multiples example (Muybridge 1878)**
+
+![](images/muybridge-horse-in-motion.png){fig-alt="Muybridge's 1878 photographs The Horse in Motion: twelve small frames in a grid showing successive phases of a galloping horse and rider."}
+:::
+::::
+
+```{.stata-run}
+<<dd_do>>
+*7.1.i
+*Scatterplots separately by a grouping var
+*NOTE: To get an overall title, include it as an option within the by( ) option
+twoway scatter wages occprest, ///
+    jitter(3) msize(small) by(degree, note("") ///
+    title("[7.1.i] Scatterplot of Wages and Occupational Prestige -- By Highest Ed. Degree"))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_1_i-scatter_by_groups.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_1_i-scatter_by_groups.png){width=80% fig-alt="Five small scatterplots of wages against occupational prestige, one panel per degree (lt high school, high school, junior college, bachelor, graduate); the high school panel has the most points, mostly at low wages, and the bachelor and graduate panels show more high wages."}

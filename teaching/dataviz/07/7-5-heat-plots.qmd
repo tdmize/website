@@ -1,0 +1,149 @@
+---
+title: "7.5 Heat Plots"
+---
+
+:::: {.columns}
+::: {.column width="60%"}
+- Heat plots use color to display quantitative information about the relationship between variables
+- Heat plots and scatterplots are used for similar purposes
+  - Heat plots can be more effective than scatterplots when the data coverage is dense and you mainly get a "cloud" of data points in the scatterplot, obscuring the bivariate relationship
+:::
+::: {.column width="40%"}
+![](images/heat-map-example.png){fig-alt="Example heat map of two roughly normal variables from -4 to 4: small square bins colored from dark blue (few observations) at the edges through green and yellow to red (many observations) in the center."}
+:::
+::::
+
+## Hexagons vs circles
+
+- Heat plots often utilize shaded hexagons
+  - The advantage of hexagons over circles is that they join together without gaps (as circles would; [Jann 2019](https://www.stata.com/meeting/germany19/slides/germany19_Jann.pdf))
+  - And the hexagon *"...approach has the advantage that the points in a hexagon are, on average, closer to the hexagon's center than the points in an equal-area square are to the center of the square. Therefore, the colored hexagons represent the data slightly more accurately than the colored rectangles." ([Wilke 2019](https://clauswilke.com/dataviz/overlapping-points.html) p.224)*
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/counts-plot-circles.png){fig-alt="Counts plot: a 10 by 10 grid of circles colored from red (low counts) through orange and yellow to white (high counts), with gaps between the circles."}
+:::
+::: {.column width="50%"}
+![](images/honeycomb.jpeg){fig-alt="Photo of honeybees on a honeycomb, whose hexagonal cells fit together without gaps."}
+:::
+::::
+
+## heatplot and hexplot commands in Stata
+
+- Jann's [**heatplot**](https://www.stata.com/meeting/germany19/slides/germany19_Jann.pdf) command makes heat plots easily
+  - Syntax is analogous to **scatter**
+- The default for **heatplot** is to use squares; the **hexagon** option can be used for hexagons instead
+  - The **hexplot** command can be used for the same purpose
+- Colors can be set based on [**colorpalette**](http://repec.sowi.unibe.ch/stata/palettes/getting-started.html) (see more details and examples in [Section 09](../09/9-5-color.qmd) of these notes)
+- Examples in this section based on [Jann (2019)](https://www.stata.com/meeting/germany19/slides/germany19_Jann.pdf)
+
+```{.stata-run}
+. webuse nhanes2, clear
+
+. 
+. codebook weight height, c
+
+Variable     Obs Unique      Mean    Min     Max  Label
+--------------------------------------------------------------------------------
+weight     10351    745  71.89752  30.84  175.88  Weight (kg)
+height     10351    518  167.6509  135.5     200  Height (cm)
+--------------------------------------------------------------------------------
+
+```
+
+```{.stata-run}
+. *7.5.a
+. scatter weight height, jitter(2) ///
+>     title("[7.5.a] Scatterplot of weight and height of adults")
+
+```
+
+![](fig/dvs-7_5_a-scatter-weight_height.png){width=80% fig-alt="Scatterplot of weight in kg (about 30 to 175) against height in cm (about 135 to 200) for about 10,000 adults: a solid red blob of overlapping markers sloping upward, so the density of the data is hidden."}
+
+```{.stata-run}
+. *7.5.b - Heatplot instead of scatterplot
+. heatplot weight height, ///
+>     title("[7.5.b] Heatplot of weight and height of adults")
+
+```
+
+![](fig/dvs-7_5_b-heatplot-weight_height.png){width=80% fig-alt="Heat plot of weight against height made of small squares colored by the percent of observations in each bin, from dark purple (few) to yellow (most); the yellow center of the data is around 165 cm and 65 kg, and the legend lists many uneven cut points."}
+
+```{.stata-run}
+. *7.5.c - Use hexagons instead of squares
+. heatplot weight height, hexagon ///
+>     title("[7.5.c] Heatplot of weight and height of adults")
+
+```
+
+![](fig/dvs-7_5_c-hexplot-weight_height.png){width=80% fig-alt="The same heat plot drawn with hexagons instead of squares, in the same purple-to-yellow colors."}
+
+```{.stata-run}
+. *7.5.d - Use a different color scheme
+. heatplot weight height, hexagon color(plasma, reverse) ///
+>     title("[7.5.d] Heatplot of weight and height of adults")
+
+```
+
+![](fig/dvs-7_5_d-hexplot-weight_height.png){width=80% fig-alt="The hexagon heat plot with the reversed plasma colors: yellow for sparse bins at the edges through orange and pink to dark blue and purple for the densest bins in the center."}
+
+```{.stata-run}
+. *7.5.e - Change the binning to be more tidy
+. heatplot weight height, hexagon color(plasma, reverse) ///
+>     cut(0(.1)1) ///
+>     title("[7.5.e] Heatplot of weight and height of adults")
+
+```
+
+![](fig/dvs-7_5_e-hexplot-weight_height.png){width=80% fig-alt="The same hexagon heat plot with tidier color bins: the legend now shows ten categories labeled .05 to .95."}
+
+## Scaling size of marker by frequency
+
+- The above heat plots use only color to display information about quantity (frequency)
+- To further visually emphasize this information you can scale the size of the markers (e.g., hexagons) by quantity using the **size** option
+
+```{.stata-run}
+. *7.5.f - Scale marker size by frequency with size option
+. heatplot weight height, hexagon color(plasma, reverse) ///
+>     cut(0(.1)1) size ///
+>     title("[7.5.f] Heatplot of weight and height of adults")
+
+```
+
+![](fig/dvs-7_5_f-hexplot-weight_height.png){width=80% fig-alt="The hexagon heat plot with each hexagon sized by its frequency: large dark purple hexagons in the dense center and tiny yellow ones at the edges."}
+
+## Bringing in a third grouping variable
+
+- All of the examples above display the bivariate relationship of two variables
+- Heat plots can be used to display information about a third grouping variable overlaid on the heat plot
+- Color is used to display the proportion of the third variable
+  - E.g., In the example that follows what proportion of people in each hexagon are female
+- Can use **sizeprop** option to size the markers by the proportion of the third variable for further emphasis above color
+
+```{.stata-run}
+. *7.5.g - Use color to display third variable proportion (gender)
+. heatplot female weight height, hexagon color(PiYG) ///
+>     cut(0(.1)1) ///
+>     title("[7.5.g] Heatplot of weight and height of adults") ///
+>     subtitle("Color displays proportion of females")
+
+```
+
+![](fig/dvs-7_5_g-hexplot-weight_height-gender.png){width=80% fig-alt="Hexagon heat plot of weight against height colored by the proportion female in each hexagon: dark green (mostly female) for heights below about 165 cm, pale colors around 165 to 170 cm, and dark pink (mostly male) for taller heights."}
+
+```{.stata-run}
+. *7.5.h - Size the markers by the proportion of the third variable
+. heatplot female weight height, hexagon color(PiYG) ///
+>     cut(0(.1)1) sizeprop ///
+>     title("[7.5.h] Heatplot of weight and height of adults") ///
+>     subtitle("Color displays proportion of females")
+
+```
+
+![](fig/dvs-7_5_h-hexplot-weight_height-gender.png){width=80% fig-alt="The same heat plot with hexagons also sized by frequency: large green hexagons for the dense mostly-female region at shorter heights, large pink hexagons for the dense mostly-male region at taller heights, and small pale hexagons where the two overlap."}
+
+### Published example ([WSJ 2015](https://graphics.wsj.com/infectious-diseases-and-vaccines/))
+
+![](images/wsj-measles-heat-map.png){width=70% fig-alt="Wall Street Journal heat map of measles cases per 100,000 people: one row per state and one column per year from 1928 to about 2012, colored from blue and green through yellow to red for many cases; a vertical line marks the vaccine introduced in 1963, after which the cells turn pale for almost every state."}
+
+![](images/siamese-cat-heat-map.png){width=60% fig-alt="Meme explaining that Siamese cat point coloring comes from a temperature-sensitive enzyme, so dark pigment forms only on the cooler extremities: Therefore, Siamese cats are literal heat maps of themselves, with a photo of a leaping Siamese cat and a color legend from warm kitty (light) to cold kitty (dark)."}

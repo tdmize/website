@@ -45,7 +45,7 @@ set rmsg off
 local quarto "quarto"
 
 * Commands used by the teaching pages (their versions are recorded in the log)
-local cmds "mecompare metest meinequality totalme mtable mchange mlincom mgen listcoef mlogtest brant gologit2 fre esttab coefplot colorpalette binscatter binscatterhist combomarginsplot genpoisson countfit suest2 sgmediation2 khb mkspline2 adjustrcspline usetdm fitstat vioplot catplot radar spider"
+local cmds "mecompare metest meinequality totalme mtable mchange mlincom mgen listcoef mlogtest brant gologit2 fre esttab coefplot colorpalette binscatter binscatterhist combomarginsplot genpoisson countfit suest2 sgmediation2 khb mkspline2 adjustrcspline usetdm fitstat vioplot catplot radar spider balanceplot mlowess heatplot polychoric pyramid_chart grc1leg ridgeline plotshares full_palette spmap geoplot bimap"
 
 * ---------------------------------------------------------------- arguments --
 capture confirm file "_quarto.yml"

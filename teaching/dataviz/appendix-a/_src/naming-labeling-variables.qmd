@@ -1,0 +1,209 @@
+---
+title: "Naming and Labeling Variables"
+---
+<<dd_version: 2>>
+
+- Variables should have logical and informative names
+  - You can rename a variable in Stata with the **rename** command
+    - Names should be 12 characters or less to avoid truncation in the output (e.g. *motherseducation* may show in the output as *mothe\~on*)
+  - Syntax is **rename *oldname newname***
+
+```stata
+rename H4LM21 momeduc
+```
+
+- Variables should also have labels that give additional information
+  - This is easy in Stata with the **label var** command
+    - Labels should be 30 characters or less (to avoid truncation) with the most critical information at the beginning
+  - The syntax is **label var *varname* "Your Label"**
+
+```stata
+label var hhincome "Household Income in 1000s"
+```
+
+## Referring to variables with similar names
+
+- Stata has shortcuts for referring to variables with similar stems or ends
+  - For example, consider the help variables in the GSS
+  - One way to refer to all of these is **help\***
+    - This refers to any variable that starts with the four letters "help" and ends with anything
+
+```{.stata-run}
+. sum help*
+
+    Variable |        Obs        Mean    Std. Dev.       Min        Max
+-------------+---------------------------------------------------------
+     helpful |     39,456    1.579684    .6149301          1          3
+    helppoor |     31,095    2.889596    1.184851          1          5
+     helpnot |     30,399    3.041745    1.233431          1          5
+    helpsick |     31,182    2.466583    1.236047          1          5
+     helpblk |     31,381    3.514611    1.281264          1          5
+-------------+---------------------------------------------------------
+   helpsickB |     31,182    .4984927    .5000057          0          1
+```
+
+- The same process can be used for variables with the same end by moving the asterisk to the front
+  - Consider the various variables related to free speech for militarists, denoted by the ending "mil" in the GSS
+  - The shortcut **\*mil** can be used. This will grab any variable with any root, as long as it ends in mil
+
+```{.stata-run}
+. sum *mil
+
+    Variable |        Obs        Mean    Std. Dev.       Min        Max
+-------------+---------------------------------------------------------
+      spkmil |     34,401    .6294584    .4829568          0          1
+      colmil |     33,780    4.517081    .4997155          4          5
+      libmil |     34,064    1.653065    .4760019          1          2
+```
+
+## Systematic naming of similar variables
+
+- I try to use this feature of Stata to my advantage
+  - E.g. In experimental data I've collected, I included a competence scale
+  - Competence is indicated by five individual items
+- I named each individual item ending with C
+  - Referring to all competence items is easy
+
+```{.stata-run}
+. sum *C
+
+    Variable |        Obs        Mean    Std. Dev.       Min        Max
+-------------+---------------------------------------------------------
+       compC |        555    4.733333    1.233215          1          7
+       confC |        555     4.94955    1.365238          1          7
+      indepC |        555    5.046847     1.37459          1          7
+   competitC |        555    4.713514    1.462805          1          7
+      intelC |        555    4.646847     1.25803          1          7
+
+. alpha *C
+
+Test scale = mean(unstandardized items)
+
+Average interitem covariance:     1.044708
+Number of items in the scale:            5
+Scale reliability coefficient:      0.8738
+```
+
+## Adding value labels to categorical variables
+
+- Categorical variables should have value labels
+  - Only continuous variables with self-explanatory values do not need value labels
+  - E.g. The variable *age* with the label "Age in Years" does not need value labels. It is clear what the value 45 indicates
+- You label values in Stata by first defining what the value label will be and then assigning those labels in a second step
+  - This can be annoying for value labels you only use once
+  - This saves lots of time for value labels you use repeatedly
+- You define the value label via the **label define** command
+  - The syntax is **label define *labelname* \# "*label#*" \# "*label#*"**...
+  - If you have spaces in your label you must put it in quotes
+    - I always put the label itself in quotes to take advantage of Stata's syntax highlighting. Mistakes are easier to catch this way
+
+![](images/label-define.png){width=80% fig-alt='The command label define likert 1 "StrDis" 2 "Disagree" 3 "Neutral" 4 "Agree" 5 "StrAgree" in the Do-file Editor, with the labels in quotes highlighted in a different color.'}
+
+## Applying value labels
+
+- To apply value labels use the label values command
+  - Syntax is: **label values *varlist labelname***
+    - Note that a variable list is allowed. You can include a single variable or a whole list of variables to receive the same value labels
+
+```stata
+label values compC confC indepC competitC intelC complab
+```
+
+- Or, you can use the trick we learned earlier to refer to all of the competence variables:
+
+```stata
+label values *C complab
+```
+
+### Good practice for value labels
+
+- Where possible, value labels should be 8 characters or less to avoid truncation in the output
+  - For example, if I would have defined 1 as "StronglyDisagree" and 5 as "StronglyAgree" these might have both shown up in the output as "Strong\~ee" which is not helpful...
+- Avoid special characters and numbers where possible in value labels
+  - Stata uses value labels to name temporary variables created behind the scenes (e.g. when you estimate a regression with a nominal IV)
+  - Special characters, e.g. ? ! & %, etc. cause problems
+
+### Example of the importance of clear value labels
+
+- Consider the experimental condition variable *cond* which indexes the experimental condition (the group the participant was assigned to rate the competence of):
+
+```{.stata-run}
+. fre cond
+
+cond -- Condition
+--------------------------------------------------------------------
+                       |      Freq.    Percent      Valid       Cum.
+-----------------------+--------------------------------------------
+Valid   1 Hetero Men   |         94      16.94      16.94      16.94
+        2 Bi Men       |         94      16.94      16.94      33.87
+        3 Gay Men      |         94      16.94      16.94      50.81
+        4 Hetero Women |         91      16.40      16.40      67.21
+        5 Bi Women     |         91      16.40      16.40      83.60
+        6 Lesbians     |         91      16.40      16.40     100.00
+        Total          |        555     100.00     100.00
+--------------------------------------------------------------------
+```
+
+### Value labels with factor syntax
+
+- Consider how Stata labels the output of a regression model when using factor syntax (*cond* is a nominal variable)
+  - Imagine trying to interpret the output if the values were simply 1, 2, 3, 4, 5, and 6
+
+```{.stata-run}
+. regress compscale i.cond, nohead
+-------------------------------------------------------------------------------
+    compscale |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+--------------+----------------------------------------------------------------
+         cond |
+      Bi Men  |     -1.374      0.147   -9.340   0.000       -1.664      -1.085
+     Gay Men  |     -1.053      0.147   -7.157   0.000       -1.342      -0.764
+Hetero Women  |     -0.723      0.148   -4.875   0.000       -1.015      -0.432
+    Bi Women  |     -0.928      0.148   -6.253   0.000       -1.219      -0.636
+    Lesbians  |     -0.572      0.148   -3.853   0.000       -0.863      -0.280
+              |
+        _cons |      5.594      0.104   53.757   0.000        5.389       5.798
+-------------------------------------------------------------------------------
+```
+
+## Value labels with margins and marginsplot
+
+- Predictions with **margins** are labeled according to your value labels
+
+```{.stata-run}
+. margins cond
+
+Adjusted predictions                            Number of obs     =        555
+Model VCE    : OLS
+
+Expression   : Linear prediction, predict()
+
+-------------------------------------------------------------------------------
+              |            Delta-method
+              |     Margin   Std. Err.      t    P>|t|     [95% Conf. Interval]
+--------------+----------------------------------------------------------------
+         cond |
+  Hetero Men  |      5.594      0.104   53.757   0.000        5.389       5.798
+      Bi Men  |      4.219      0.104   40.548   0.000        4.015       4.424
+     Gay Men  |      4.540      0.104   43.636   0.000        4.336       4.745
+Hetero Women  |      4.870      0.106   46.053   0.000        4.663       5.078
+    Bi Women  |      4.666      0.106   44.121   0.000        4.458       4.874
+    Lesbians  |      5.022      0.106   47.487   0.000        4.814       5.230
+-------------------------------------------------------------------------------
+```
+
+- Graphics are labeled according to value labels. E.g. consider the plot made by simply typing **marginsplot, recast(scatter)**
+  - More on these prediction plots (margins plots in Stata speak) in [Section 12](../12/index.qmd)
+
+![](images/marginsplot-value-labels.png){width=80% fig-alt="Plot titled Adjusted Predictions of cond with 95% CIs: predicted competence (4 to 6) with capped confidence intervals for each experimental condition, with the x-axis labeled by the value labels Hetero Men (about 5.6), Bi Men (4.2), Gay Men (4.5), Hetero Women (4.9), Bi Women (4.7), and Lesbians (5.0)."}
+
+## Recommendation for learning more about workflow and organization using Stata
+
+![](images/long-2009-workflow-cover.jpeg){width=30% fig-alt="Cover of The Workflow of Data Analysis Using Stata by J. Scott Long (Stata Press)."}
+
+::: {.callout-note appearance="simple" icon="false"}
+Much of the advice and best practices outlined in this course follow those recommended by Scott Long in his excellent book [**The Workflow of Data Analysis Using Stata**](https://www.stata-press.com/books/workflow-data-analysis-stata/)
+
+I encourage those interested in a more thorough treatment of the topic to read the book.
+
+All of the template do-files associated with the course follow Long's guidelines
+:::

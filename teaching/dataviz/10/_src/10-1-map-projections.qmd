@@ -1,0 +1,261 @@
+---
+title: "10.1 Map Projections"
+---
+<<dd_version: 2>>
+
+- Maps display a spherical object in two dimensions
+  - This necessarily distorts the true spatial relationships
+- Many different projections exist which handle the conversion from spherical object to two dimensions differently
+  - Some focus on preserving angles (e.g., the Mercator projection)
+  - Some focus on preserving the true area (e.g., the Albers projection)
+    - Many alternatives exist. For an overview: [ArcGIS](http://desktop.arcgis.com/en/arcmap/latest/map/projections/list-of-supported-map-projections.htm); [Compare Map Projections](https://map-projections.net/imglist.php)
+- Different projections work better/worse for displaying different areas
+  - I.e., No single map projection is definitively "best" for displaying the continental U.S., a single state/territory, and the world map
+  - In addition, some projections are normative for displaying certain areas
+    - E.g., The US Census Bureau uses the Albers projection for the US map
+
+## Using spmap in Stata to create maps
+
+- Note you need the coordinates ("shape") file in your working directory to create the following maps
+- Want coordinate files for one of the maps in these notes? Download them from [my GitHub data page](https://github.com/tdmize/data/tree/master/data)
+  - Need a different map coordinate file already in Stata format?
+    - Check [Hughes's collection of U.S. coordinate files](https://spot.colorado.edu/~jonathug/Jonathan_E._Hughes/Map_Files.html)
+    - Check [Naqvi's collection of world and other coordinate files](https://github.com/asjadnaqvi/The-Stata-Guide/tree/master/GIS)
+- Need a different shape file? Lots of options available freely online
+  - E.g., [StatSilk](https://www.statsilk.com/maps/download-free-shapefile-maps) has lots of free options
+  - E.g., [US Census Bureau](https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html)
+    - The user-written command [**shp2dta**](http://fmwww.bc.edu/RePEc/bocode/s/shp2dta.html) can convert shape files of coordinates to Stata .dta files (Stata datasets)
+    - [**geo2xy**](https://ideas.repec.org/c/boc/bocode/s457990.html) converts raw xy-coordinates into various projections
+
+```{.stata-run}
+<<dd_do>>
+*Download the coordinate files used below to your working directory
+foreach f in state_coor state_mercator state_albers ///
+    county_coor county_albers_conus county_mercator ///
+    worldcoor worldcoor_merc worldcoor_noant {
+    copy "https://tdmize.github.io/data/data/`f'.dta" "`f'.dta", replace
+}
+<</dd_do>>
+```
+
+## Latitude/longitude coordinates plotted as xy coordinates
+
+```{.stata-run}
+<<dd_do>>
+// US Map //
+use "https://tdmize.github.io/data/data/usstates", clear
+
+*10.1.a
+*xy coordinates
+spmap using "state_coor.dta" if NAME != "Alaska" & NAME != "Hawaii", ///
+    id(_ID) title("[10.1.a] US Map with No Projection - xy Coordinates")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_1_a-us_xy.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_1_a-us_xy.png){width=80% fig-alt="Outline map of the 48 contiguous US states drawn from unprojected latitude and longitude, which makes the country look very wide and flat."}
+
+\*Now you understand why it takes so long to drive across...
+
+```{.stata-run}
+<<dd_do>>
+*10.1.b
+*Mercator projection
+spmap using "state_mercator.dta" if NAME != "Alaska" & NAME != "Hawaii", ///
+    id(_ID) title("[10.1.b] US Map with Mercator Projection")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_1_b-us_mercator.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_1_b-us_mercator.png){width=80% fig-alt="Outline map of the contiguous US states with the Mercator projection: less stretched than the xy version, with straight horizontal state borders such as the northern border."}
+
+\*Angles are preserved. The Mercator projection is used for many navigation purposes (e.g., Google Maps).
+
+```{.stata-run}
+<<dd_do>>
+*10.1.c
+*Albers projection
+spmap using "state_albers.dta" if NAME != "Alaska" & NAME != "Hawaii", ///
+    id(_ID) title("[10.1.c] US Map with Albers Projection")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_1_c-us_albers.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_1_c-us_albers.png){width=80% fig-alt="Outline map of the contiguous US states with the Albers projection: the familiar US map shape, with the northern border and other east-west borders curved."}
+
+\*Area of the states is preserved -- but latitude is presented on a nonlinear parallel.
+
+```{.stata-run}
+<<dd_do>>
+*10.1.d
+*Albers projection with AK and HI to the left
+spmap using "state_albers.dta", ///
+    id(_ID) title("[10.1.d] US Map with Albers Projection")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_1_d-us_albers-ak_hi.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_1_d-us_albers-ak_hi.png){width=80% fig-alt="The Albers US map with Alaska and Hawaii added at the upper and lower left, moved closer to the West Coast than their true positions."}
+
+\*The answer to "Where do I put Alaska and Hawaii?" is: there is no perfect solution. Many maps move Alaska and Hawaii to the bottom left of map (i.e. under Arizona). I've chosen to leave them closer to their true geographic position -- but have moved them closer to the West coast. This positioning is helpful when considering where to put a legend on the map (see the following section).
+
+```{.stata-run}
+<<dd_do>>
+// Single State (Indiana) //
+use "https://tdmize.github.io/data/data/uscounty", clear
+
+*10.1.e
+*Illustrate various projections for state level map (Indiana)
+spmap using county_coor if state == "IN", ///
+    id(_ID) title("[10.1.e] No Projections: xy-coordinates", size(large))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_1_e-indiana_xy.png", replace width(1400)
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*10.1.f
+spmap using county_albers_conus if state == "IN", ///
+    id(_ID) title("[10.1.f] Albers Projection", size(huge))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_1_f-indiana_albers.png", replace width(1400)
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*10.1.g
+spmap using county_mercator if state == "IN", ///
+    id(_ID) title("[10.1.g] Mercator Projection", size(huge))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_1_g-indiana_mercator.png", replace width(1400)
+<</dd_do>>
+```
+
+:::: {.columns}
+::: {.column width="33%"}
+![](fig/dvs-10_1_e-indiana_xy.png){fig-alt="County outline map of Indiana from unprojected xy coordinates: shorter and wider than the two projected versions next to it."}
+:::
+::: {.column width="33%"}
+![](fig/dvs-10_1_f-indiana_albers.png){fig-alt="County outline map of Indiana with the Albers projection: taller, and tilted slightly so the state leans to the right."}
+:::
+::: {.column width="33%"}
+![](fig/dvs-10_1_g-indiana_mercator.png){fig-alt="County outline map of Indiana with the Mercator projection: tall and upright, with vertical side borders."}
+:::
+::::
+
+\*Although both the Albers and the Mercator projection look OK -- it is normative to present the state map vertically (i.e., the Mercator projection).
+
+```{.stata-run}
+<<dd_do>>
+// World Map //
+use "https://tdmize.github.io/data/data/world", clear
+
+*10.1.h
+spmap using "worldcoor.dta", id(_ID) ///
+    title("[10.1.h] No Projection - xy-coordinates; Including Antarctica")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_1_h-world_xy-antarctica.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_1_h-world_xy-antarctica.png){width=80% fig-alt="Outline world map of countries from unprojected xy coordinates, with Antarctica stretched into a long band across the bottom."}
+
+```{.stata-run}
+<<dd_do>>
+*Drop Antarctica
+drop if NAME == "Antarctica"
+
+*10.1.i
+spmap using "worldcoor.dta", id(_ID) ///
+    title("[10.1.i] No Projection - xy-coordinates; Excluding Antarctica")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_1_i-world_xy.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_1_i-world_xy.png){width=80% fig-alt="The same unprojected world map without Antarctica, wide and short."}
+
+```{.stata-run}
+<<dd_do>>
+*10.1.j
+spmap using "worldcoor_merc.dta", id(_ID) ///
+    title("[10.1.j] Mercator Projection", size(medium))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_1_j-world_mercator.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_1_j-world_mercator.png){width=80% fig-alt="Outline world map with the Mercator projection: the areas near the poles are greatly enlarged, so Greenland looks about as large as Africa."}
+
+## Distortion of true area with projections
+
+- The Mercator projection shown above is one of the most commonly used projections for the world map
+- However, the Mercator projection severely distorts the true size of areas closer to the poles
+  - E.g., Greenland is not the size of Africa... (in reality, it is about 7% as large as Africa)
+- See [an animation that illustrates the distortion](https://www.nature.com/nature-index/news-blog/data-visualisation-animated-map-mercater-projection-true-size-countries)
+- But, a reminder that all map projections will distort the true geography in some way
+  - So, it is a question of tradeoffs and priorities rather than there being one best projection
+
+### Robinson projection
+
+- The new [**geoplot**](https://medium.com/the-stata-guide/maps-in-stata-iii-geoplot-a764cf42688a) command works with many different projections---including the Robinson projection which does a good job of preserving area
+
+```{.stata-run}
+<<dd_do>>
+// Use the new geoplot command for other projections //
+geoframe create world using worldcoor_noant, replace
+
+*10.1.k - Robinson projection
+geoplot (area world), project(Robinson) ///
+    title("[10.1.k] Robinson Projection")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_1_k-world_robinson.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_1_k-world_robinson.png){width=80% fig-alt="Outline world map without Antarctica in the Robinson projection, with curved edges and continents closer to their true relative sizes."}
+
+### Customization with geoplot
+
+- Jann's [**geoplot**](https://github.com/benjann/geoplot) is new. It is a little harder to work with but very customizable and can make fantastic plots
+  - [Naqvi 2024](https://medium.com/the-stata-guide/maps-in-stata-iii-geoplot-a764cf42688a) provides an excellent guide with examples
+
+```{.stata-run}
+<<dd_do>>
+*Download the countries map files from Naqvi's GitHub collection
+foreach f in countries countries_shp {
+    copy "https://raw.githubusercontent.com/asjadnaqvi/The-Stata-Guide/master/GIS/`f'.dta" "`f'.dta", replace
+}
+
+*10.1.l - A very refined world map
+*Based on: https://medium.com/the-stata-guide/maps-in-stata-iii-geoplot-a764cf42688a
+geoframe create countries, replace
+
+geoplot (area countries REGION_WB, color(tableau) lc(white)) ///
+    , project(robinson) background(water) grid(label) ///
+    tight legend(position(7) size(2) rowgap(1) region(color(gs15))) ///
+    title("[10.1.l] Robinson Projection - Customized with geoplot")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_1_l-world_robinson_custom.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_1_l-world_robinson_custom.png){width=80% fig-alt="World map in the Robinson projection with countries filled by World Bank region in tableau colors (e.g., North America brown, Latin America red, Europe and Central Asia green, Sub-Saharan Africa gray), white borders, a light blue ocean, labeled latitude and longitude grid lines, and a legend of regions at the lower left."}

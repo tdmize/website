@@ -1,0 +1,249 @@
+---
+title: "12.4 Plotting Predictions of Nominal IVs"
+---
+<<dd_version: 2>>
+
+- Many categorical variables of interest to health and social scientists are nominal with more than two groups. E.g.,
+  - Race-ethnicity
+  - Social class / SES group
+  - Religious affiliation
+  - Educational attainment
+  - Gender identity
+  - Sexual orientation
+  - Relationship status
+  - Political affiliation (especially outside of the U.S.)
+  - Etc.
+- Effectively presenting results for multi-category IVs hinges on summarizing information about many comparisons
+  - Plots are almost always needed for effective presentations of results
+
+## Plotting nominal vs continuous independent variables
+
+- In [Section 09](../09/9-5-color.qmd) I discussed nominal vs ordinal color schemes
+  - You should also consider these distinctions when deciding what type of graph to use for predictions
+- Remember we enter independent variables into a regression model as either continuous or nominal
+  - For ordinal variables, we make a choice
+- Your choice of graph should mirror your choice of how you modeled the IV
+  - **For IVs treated as continuous**: sort the x-axis left to right by values of the IV, make predictions at many levels of the IV, and connect the lines between the predictions
+    - This helps visually mirror the assumption of continuity in how you modeled the IV
+  - **For IVs treated as nominal**: x-axis sorting is arbitrary\*, dots or bars should clearly represent distinct predictions being made for each grouping, and *there should be no lines connecting* the predictions
+    - Lines connecting predictions suggest continuity which nominal IVs do not suggest
+
+\*But still be thoughtful; e.g., if there is a natural reference group, plot it in the first position
+
+## Ex: Multi-category IV (Religious affiliation)
+
+- Data: GSS 2000 -- 2016
+- DV: Views of same-sex relationships
+  - 1 = Always wrong
+  - 0 = Almost always wrong; sometimes wrong; not wrong at all
+- Controls: gender, education, race, income, age
+- Focal IV: Religious affiliation (7 categories)
+  - Note even this 7-category version is a simplified version---there could be many more categories!
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/cda_gss", clear
+
+gen samesexAW = samesexop
+lab var samesexAW "Same Sex Relationship Always Wrong"
+recode samesexAW 1=1 2/4 = 0
+lab def ssaw 0"Not Always Wrong" 1"Always Wrong"
+lab val samesexAW ssaw
+
+drop if missing(samesexAW, reltrad, woman, college, race3, faminc, age, year)
+
+fre samesexAW reltrad
+<</dd_do>>
+```
+
+## Plotting predictions for multi-category IVs
+
+- I find plotting predictions for each category the most effective first step (I would then move on to marginal effects; see [Section 13](../13/index.qmd))
+- A key benefit of plotting predictions is that you do not have to choose a reference group (see [Johfre and Freese 2021](https://doi.org/10.1177/0081175020982632) for a useful discussion of this issue)
+  - I.e., Even though we have to omit a reference in the regression model, we can plot predictions for all groups
+- The **marginsplot** default for this type of plot is not great; I recommend either **recast(scatter)** or **recast(bar)**
+  - The x-axis labels are difficult to read with so many categories; to keep them from overlapping I've plotted them at a 45° angle with the option **xlab(, angle(45))**
+
+## Calculate predictions with margins
+
+```{.stata-run}
+<<dd_do>>
+*Omitting Catholic -- Only including surveys beginning in 2000
+qui logit samesexAW ib4.reltrad i.woman i.college i.race3 c.faminc c.age ///
+    if year >= 2000
+
+*Get predictions for each category
+margins reltrad
+<</dd_do>>
+```
+
+- **marginsplot** will visualize these predictions along with confidence intervals
+
+```{.stata-run}
+<<dd_do>>
+*12.4.a - plot predictions
+marginsplot, recast(scatter) ylab(0(.2)1) ciopts(col(*.4)) xtitle(" ") ///
+    xlab(, angle(45)) ytitle("Pr(Always Wrong)") ///
+    title("[12.4.a] Predicted Probability of Viewing Same-Sex Relationships As 'Always Wrong'", size(medium)) ///
+    subtitle("By Religious Affiliation (2000 - 2016)")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_4_a-Prs_multi_groups.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_4_a-Prs_multi_groups.png){width=80% fig-alt="Dot plot of the predicted probability of viewing same-sex relationships as always wrong for seven religious traditions, red dots with light red confidence intervals and angled labels: Evangelical 0.71, Mainline Protestant 0.42, Black Protestant 0.49, Catholic 0.38, Jewish 0.18, Other Faith 0.41, and Nonaffiliated 0.19."}
+
+```{.stata-run}
+<<dd_do>>
+*12.4.a_NOT - ex of what NOT to do (don't connect predictions w lines for nominal IV)
+*   By default, marginsplot will add connecting lines
+marginsplot, ylab(0(.2)1) ciopts(col(*.4)) xtitle(" ") ///
+    xlab(, angle(45)) ytitle("Pr(Always Wrong)") ///
+    title("[12.4.a_NOT] {bf:Don't Do This:} Do Not Connect Lines of Predictions for Nominal IVs", size(medium)) ///
+    subtitle("Connected lines suggest a continuous IV which this is not")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_4_a_NOT-Prs_multi_groups.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_4_a_NOT-Prs_multi_groups.png){width=80% fig-alt="The same seven predictions with a red line connecting them from Evangelical to Nonaffiliated, titled Don't Do This: Do Not Connect Lines of Predictions for Nominal IVs."}
+
+```{.stata-run}
+<<dd_do>>
+*12.4.b - change chart type to a bar chart with CIs
+marginsplot, recast(bar) plotopts(barw(.6) color(ltblue)) ylab(0(.2)1) ciopts(color(gs8)) ///
+    xtitle(" ") xlab(, angle(45)) ytitle("Pr(Always Wrong)") ///
+    title("[12.4.b] Predicted Probability of Viewing Same-Sex Relationships As 'Always Wrong'", size(medium)) ///
+    subtitle("By Religious Affiliation (2000 - 2016)")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_4_b-Prs_multi_groups.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_4_b-Prs_multi_groups.png){width=80% fig-alt="The same seven predictions as light blue bars with dark gray capped confidence intervals, tallest for Evangelical (0.71) and shortest for Jewish (0.18) and Nonaffiliated (0.19)."}
+
+### Published example
+
+![](images/doan-mize-2020-disclosure-bars.png){width=70% fig-alt="Grouped bar chart of the predicted probability of sexual identity disclosure for lesbian women, bisexual women, gay men, and bisexual men, with bars for being out to important others (red), mother (light blue), father (gray), and coworkers (dark gray), and standard error bars; lesbian women and gay men are out at about 0.6 to 0.95, bisexual women at about 0.3 to 0.67, and bisexual men at about 0.13 to 0.38."}
+
+From [Doan and Mize 2020](https://sociologicalscience.com/articles-v7-21-504/)
+
+## Age X race interactions for Pr(Alcohol)
+
+- More on the details of interaction effects in [Section 14](../14/index.qmd)---but for now just know we are allowing the effect of age to be nonlinear and for it to vary across racial-ethnic groups
+  - Can accomplish the latter goal either with interaction terms or by fitting separate models for each group
+  - We use interaction terms here
+- Data: Health and Retirement Study 2020 (older US adults)
+
+## Alcohol use by age and race
+
+- DV: drinks alcohol (yes=1 / no=0)
+- IVs: age, age^2^, and race (white, black, Hispanic, other)
+  - Including all interactions
+- Controls: gender and education
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/cda_hrs", clear
+drop if age < 40 | age > 100
+drop if missing(everdrink, age, race4cat, woman, degree)
+
+fre everdrink race4
+
+qui logit everdrink c.age##c.age##i.race4cat i.woman i.degree
+qui margins race4cat, at(age=(40(2.5)100))
+
+*12.4.c - No CIs
+marginsplot, noci ylab(0(.2)1) xlab(40(10)100) ytitle("Pr(Drinks Alcohol)") ///
+    title("[12.4.c] Predicted Probability of Drinking Alcohol by Age and Race", size(medium))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_4_c-Prs_multi_groups-Alcohol.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_4_c-Prs_multi_groups-Alcohol.png){width=80% fig-alt="Predicted probability of drinking alcohol by age from 40 to 100 for four racial-ethnic groups, lines with markers and no confidence intervals: White (red) falls from 0.79 to 0.39; Black (light blue) from 0.57 to 0.04, dropping steeply after 70; Hispanic (gray) stays near 0.65 until 60 and falls to 0.25; Other Race (black) falls from 0.50 to 0.18."}
+
+```{.stata-run}
+<<dd_do>>
+*12.4.d - area CIs
+marginsplot, recastci(rarea) ciopts(color(gs14)) plotopts(msym(i) lwidth(medthick)) ///
+    ylab(0(.2)1) xlab(40(10)100) ytitle("Pr(Drinks Alcohol)") ///
+    title("[12.4.d] Predicted Probability of Drinking Alcohol by Age and Race", size(medium))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_4_d-Prs_multi_groups-Alcohol.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_4_d-Prs_multi_groups-Alcohol.png){width=80% fig-alt="The four prediction lines with their confidence intervals as overlapping light gray areas, which blend together and make it hard to tell which interval belongs to which group."}
+
+Confidence intervals are helpful in some places, but confusing in others with so many groups on a single plot.
+
+```{.stata-run}
+<<dd_do>>
+*12.4.e - dashed CIs
+marginsplot, recastci(rline) plotopts(msym(i) lwidth(medthick)) ///
+    ciopts(lpat(dash) col(*.4)) ///
+    ylab(0(.2)1) xlab(40(10)100) ytitle("Pr(Drinks Alcohol)") ///
+    title("[12.4.e] Predicted Probability of Drinking Alcohol by Age and Race", size(medium))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_4_e-Prs_multi_groups-Alcohol.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_4_e-Prs_multi_groups-Alcohol.png){width=80% fig-alt="The four prediction lines with eight dashed confidence interval lines in lighter shades of each group's color, crossing each other in a tangle."}
+
+This is even worse; we need a different strategy for this situation.
+
+## Combining small multiple graphs into panels
+
+- The advantage of having lines for each group in a single plot is that it is easy to compare predictions for different groups
+  - However, a downside is that information about precision (e.g., CIs) is rarely effective
+- An alternative is to make separate plots for each group ("small multiples")
+  - To still allow comparison / for efficiency, it is helpful to combine these into a single figure with multiple "panels" for each individual plot
+- Stata makes this (fairly) easy with the **graph combine** command
+  - First, you should make separate plots for each group
+    - Save each individual plot with the **saving(name.gph, replace)** option
+  - Combine the plots with **graph combine**
+
+```{.stata-run}
+<<dd_do>>
+*12.4.f - Create 4 panels with separate plots by racial group
+qui margins, at(age=(40(2.5)100) race=(0))
+marginsplot, recastci(rline) ciopts(lpat(dash) col(red*.4)) ///
+    plotopts(msym(i) lcol(red) lwidth(medthick)) ///
+    ylab(0(.2)1) xlab(40(10)100) ytitle("Pr(Drinks Alcohol)") ///
+    title("White", size(large)) saving(white.gph, replace)
+
+qui margins, at(age=(40(2.5)100) race=(1))
+marginsplot, recastci(rline) ciopts(lpat(dash) col(black*.4)) ///
+    plotopts(msym(i) lcol(black) lwidth(medthick)) ///
+    ylab(0(.2)1) xlab(40(10)100) ytitle("Pr(Drinks Alcohol)") ///
+    title("Black", size(large)) saving(black.gph, replace)
+
+qui margins, at(age=(40(2.5)100) race=(2))
+marginsplot, recastci(rline) ciopts(lpat(dash) col(blue*.4)) ///
+    plotopts(msym(i) lcol(blue) lwidth(medthick)) ///
+    ylab(0(.2)1) xlab(40(10)100) ytitle("Pr(Drinks Alcohol)") ///
+    title("Hispanic", size(large)) saving(hispanic.gph, replace)
+
+qui margins, at(age=(40(2.5)100) race=(3))
+marginsplot, recastci(rline) ciopts(lpat(dash) col(purple*.4)) ///
+    plotopts(msym(i) lcol(purple) lwidth(medthick)) ///
+    ylab(0(.2)1) xlab(40(10)100) ytitle("Pr(Drinks Alcohol)") ///
+    title("Other Race", size(large)) saving(other.gph, replace)
+
+graph combine white.gph black.gph hispanic.gph other.gph, ///
+    title("[12.4.f] Predicted Probability of Drinking Alcohol By Age and Race", size(medlarge))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_4_f-Prs_multi_groups-Alcohol.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_4_f-Prs_multi_groups-Alcohol.png){width=80% fig-alt="Four panels, one per racial-ethnic group, each with a prediction line and dashed confidence intervals for the probability of drinking alcohol by age 40 to 100: White in red, falling from about 0.79 to 0.39; Black in black, from about 0.57 to 0.04; Hispanic in blue, from about 0.65 to 0.25; Other Race in purple, from about 0.50 to 0.18, with the widest intervals."}

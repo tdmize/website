@@ -1,0 +1,112 @@
+---
+title: "13.2 Summarizing Nonlinear Effects"
+---
+<<dd_version: 2>>
+
+- A difficulty interpreting and presenting nonlinear effects is that the effect *depends* on many other things
+  - E.g., (a) Where the effect is calculated \[i.e. starting and ending values\]; (b) where the control variables are being held constant (for categorical DVs); and (c) what type of change is being calculated (e.g. an instantaneous vs. one-unit vs. SD change)
+- How to summarize these effects? Two common solutions:
+  - Marginal effect at the mean
+  - Average marginal effect
+- **Marginal effect at the mean (MEM)**: what is the effect of a change in a focal IV *for the average person in your data*
+  - Use the **atmeans** option on **margins** or **mchange** for MEMs
+- **Average marginal effect (AME)**: on average---across every observation in your data---what is the effect of a change in a focal IV
+  - AMEs are the default with **margins** and **mchange**
+
+## Marginal effects at the mean (MEM)
+
+- MEMs have often been used, perhaps due to ease of computation and tradition
+- For a MEM, hold all control variables in $\mathbf{x}_{- k}$ constant at their observed sample means:
+
+$$MEM = \eta\left( x_{k} = end,\ \mathbf{x}_{- k} = \overline{\mathbf{x}} \right) - \eta\left( x_{k} = start,\ \mathbf{x}_{- k} = \overline{\mathbf{x}} \right)$$
+
+- E.g. For a binary variable (e.g. *college*) make predictions at 0 and 1:
+
+$${MEM}_{binary} = \eta\left( x_{k} = 1,\ \mathbf{x}_{- k} = \overline{\mathbf{x}} \right) - \eta\left( x_{k} = 0,\ \mathbf{x}_{- k} = \overline{\mathbf{x}} \right)$$
+
+- E.g. For a continuous variable (e.g. *age*) could compare predictions at any two places---e.g. one common approach is at the mean and at the mean + 1:
+
+$${MEM}_{continuous} = \eta\left( x_{k} = {\overline{x}}_{k} + 1,\ \mathbf{x}_{- k} = \overline{\mathbf{x}} \right) - \eta\left( x_{k} = {\overline{x}}_{k},\ \mathbf{x}_{- k} = \overline{\mathbf{x}} \right)$$
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/cda_gss", clear
+
+qui regress occprest c.age##c.age i.woman i.college
+qui margins, at(age=(20(5)80))
+
+*13.2.b
+marginsplot, ///
+    title("[13.2.b] Predicted Occupational Prestige Based on Person's Age") ///
+    subtitle("Quadratic Term for Age", size(small)) ///
+    ytitle("Occupational Prestige") ///
+    recastci(rline) ciopts(lpat(dash) col(gs12)) ///
+    ylab(38(2)46) xline(46) xline(63.50) ///
+    text(44 41 "mean of x") text(44 58 "mean + SD")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-13_2_b-PRs_occprest-age2-MEM.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-13_2_b-PRs_occprest-age2-MEM.png){width=80% fig-alt="The curved prediction line for occupational prestige by age with two vertical dashed lines, at the mean of age (46, labeled mean of x) and at the mean plus one standard deviation (63.5, labeled mean + SD); the predictions there are about 42.85 and 43.14."}
+
+Vertical lines on plot represent ${\overline{x}}_{age}$ and ${\overline{x}}_{age} + SD$
+
+## Calculating MEMs
+
+$$\widehat{occprest} = 31.36 + 0.28*{age}_{i} - 0.002*{{age}^{2}}_{i} - 0.165*{woman}_{i} + 16.25*{college}_{i}$$
+
+- Calculate the marginal effect at the mean (MEM) for the effect of aging from the mean of age (≈46) to a SD above the mean (age ≈63) while holding the control variables constant at their mean:
+
+$$\widehat{occprest} = 31.36 + 0.28*46.17 - 0.002*2131.67 - 0.165*0.54 + 16.25*0.23 \approx 42.85$$
+
+$$\widehat{occprest} = 31.36 + 0.28*63.32 - 0.002*4009.42 - 0.165*0.54 + 16.25*0.23 \approx 43.14$$
+
+$${MEM}_{age+SD} = 43.14 - 42.85 \approx 0.293$$
+
+> *For the average person in the data, a standard deviation increase in age (about 17.5 years) is associated with a 0.293 increase in occupational prestige points*
+
+OR
+
+> *For someone who is average on all characteristics included in the model, an additional standard deviation of age (about 17.5 years) is predicted to increase occupational prestige by 0.293 points*
+
+## Average marginal effects (AMEs)
+
+- We can compute a marginal effect for each observation in the data:
+
+$${ME}_{i} = \eta\left( x_{k} = {end}_{i},\ \mathbf{x}_{- k} = \mathbf{x}_{- k,i} \right) - \eta\left( x_{k} = {start}_{i},\ \mathbf{x}_{- k} = \mathbf{x}_{- k,i} \right)$$
+
+- Note the subscript *i*'s in the formula which denote that the starting value, ending value, and control variable values can all vary across observations
+  - $\mathbf{x}_{- k,i}$ indicates that the control variable values are set to the observed values for that observation
+    - E.g., If you are making a prediction for the 1^st^ observation in the dataset who is a 45-year-old college educated woman, then make predictions at *age* = 45, *college* = 1, *woman* = 1 **for that observation**
+    - Each ME calculation for each observation will use different values: those specific to that observation
+- For the *start* and *end* values:
+  - The most common starting value is: whatever is observed
+    - Common ending values for continuous IVs are:
+      - Observed + 1
+      - Observed + SD
+    - For binary IVs, ending value is: opposite of what was observed
+- A set of predictions at the *start* and *end* values is made for every single observation in the data
+- The difference between these two indicates the marginal effect for that specific observation (ME~i~)
+- The **average marginal effect** (AME) averages these effects over all observations in the data:
+
+$$AME = \frac{1}{N}\sum_{i = 1}^{N}\left\{ \eta\left( x_{k} = {end}_{i},\ \mathbf{x}_{- k} = \mathbf{x}_{- k,i} \right) - \eta\left( x_{k} = {start}_{i},\ \mathbf{x}_{- k} = \mathbf{x}_{- k,i} \right) \right\}$$
+
+- Interpretations of AMEs are less awkward than MEM because you can now simply say what the effect is "on average" as you have calculated the effect for every observation in your sample and then averaged it
+  - The interpretation is very similar to that of a linear regression coefficient from a linear additive model (and indeed shares many statistical properties)
+
+## Using mchange to calculate marginal effects
+
+- You can use **mchange** for AMEs and **mchange, atmeans** for MEMs
+  - The same effects can be calculated with **margins** but the code is trickier
+
+```{.stata-run}
+<<dd_do>>
+mchange age college // AMEs
+<</dd_do>>
+```
+
+> *On average, a standard deviation increase in age (about 17.5 years) is predicted to increase occupational prestige by 0.293 points*
+>
+> *Workers with college degrees have jobs that are about 16.238 points more prestigious than workers without college degrees*

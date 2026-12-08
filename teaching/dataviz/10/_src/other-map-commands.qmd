@@ -1,0 +1,87 @@
+---
+title: "Other Useful Map Commands"
+---
+<<dd_version: 2>>
+
+- There is a brand new user-written command [**geoplot**](https://github.com/benjann/geoplot) which allows more customization than **spmap**
+- In addition to the promise of **geoplot** for your routine choropleth maps, it has additional capabilities such as the ability to overlay plots on top of maps
+  - See examples and a full discussion in [Jann's 2024 Stata conference presentation](https://www.stata.com/meeting/italy24/slides/Italy24_Jann.pdf)
+- I include a couple of examples of **geoplot** below
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/geoplot-italy-cities.png){fig-alt="geoplot example map of Italy's regions shaded in five colors by a fertility measure, with pink circles over the major cities sized by population (Roma, Milano, Napoli, Torino, and others)."}
+:::
+::: {.column width="50%"}
+![](images/geoplot-italy-bars.png){fig-alt="geoplot example outline map of Italy's regions with a small bar chart drawn in each region showing the shares of Catholics without reservations, Catholics with reservations, and other."}
+:::
+::::
+
+## Bivariate choropleth maps
+
+- All of the choropleth map examples shown so far use color to denote the value of a single variable
+- Sometimes, want to display the quantity at the intersection of two variables at once
+  - This is a bivariate choropleth map
+- User-written command [**bimap**](https://github.com/asjadnaqvi/stata-bimap) (Naqvi 2023) is a wrapper (convenience) command for **spmap** and **geoplot**
+  - Very easy to use if your data is already setup to work with **spmap** (use the **old** option for **spmap**; otherwise, will call **geoplot**)
+
+```stata
+bimap vary varx, shp("shape_file.dta") old
+```
+
+```{.stata-run}
+<<dd_do>>
+*Download the coordinate file to your working directory
+copy "https://tdmize.github.io/data/data/county_albers_conus.dta" ///
+    "county_albers_conus.dta", replace
+
+use "https://tdmize.github.io/data/data/uscounty", clear
+
+*10.7.a
+bimap pcttrump pctromney if state != "AK" ///
+    & state != "HI" & state != "DC", shp(county_albers_conus) old ///
+    title("[10.7.a] Share of vote for Romney (2012) and Trump (2016)")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-10_7_a-uscounty-2016_election.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-10_7_a-uscounty-2016_election.png){width=80% fig-alt="Bivariate county map of the share of the vote for Romney in 2012 and Trump in 2016, with a 3 by 3 color key: dark blue-purple where both shares were high (much of the Plains and South), light pink where both were low, and teal or magenta where the two differ; most counties fall along the diagonal."}
+
+```stata
+bimap share_hisp share_afam using county_shp2, cut(pctile) palette(orangeblue) bins(4) percent ///
+    note("Data from the US Census Bureau.") ///
+    texty("Share of Hispanics") textx("Share of African Americans") texts(3.5) textlabs(3) values ///
+    ocolor() osize(none) ///
+    polygon(data("state_shp2") ocolor(black) osize(0.2))
+```
+
+![](images/bimap-naqvi-example.jpeg){width=80% fig-alt="Bivariate county map from Naqvi 2023 of the share of Hispanics and the share of African Americans, with a 4 by 4 color key from light (low on both) to blue (high Hispanic share) and red (high African American share): blue across the Southwest and red across the Southeast."}
+
+\*This example from [Naqvi 2023](https://github.com/asjadnaqvi/stata-bimap)
+
+## The maptile command
+
+- To make some of the non-standard types of maps, the [**maptile**](https://nariyoo.com/stata-how-to-create-the-map-maptile-package/) command is a good option
+  - Get some of the [template map shapes here](https://michaelstepner.com/maptile/geographies/)
+
+![](images/maptile-hex-map.png){width=70% fig-alt="Hexagon tile map with one hexagon per US state titled State-level Implicit Americanness Bias against Asian American, shaded from light yellow (more American) to dark red (more foreign), from Yoo et al. 2023."}
+
+### Fun graph levity
+
+:::: {.columns}
+::: {.column width="33%"}
+![](images/indiana-flag.png){fig-alt="Flag of Indiana: a gold torch surrounded by stars on a dark blue field."}
+:::
+::: {.column width="33%"}
+![](images/california-flag.png){fig-alt="Flag of California: a brown grizzly bear and a red star above the words California Republic, with a red stripe at the bottom."}
+:::
+::: {.column width="33%"}
+![](images/virginia-flag.jpeg){fig-alt="Flag of Virginia: the state seal on a dark blue field, showing a robed figure standing over a defeated tyrant, with the motto Sic Semper Tyrannis."}
+:::
+::::
+
+![](images/state-flag-toes-map.jpeg){width=70% fig-alt="Joke US map titled Does their state flag have toes? with states colored green for yes, yellow for yes but they are animal's toes, orange for they are blocked by shoes, and red for no."}
+
+![](images/france-nice-people-map.png){width=50% fig-alt="Joke map of France titled People, with the whole country colored blue for Not Nice people except a single red dot on the city of Nice for Nice people."}

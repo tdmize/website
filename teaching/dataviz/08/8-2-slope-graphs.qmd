@@ -1,0 +1,185 @@
+---
+title: "8.2 Slope Graphs"
+---
+
+- Slope graphs usually involve two time points---but can adapt them for 3+ time points as well
+- Similar to an arrow plot you plot the value at time 1 as a dot / beginning of arrow
+  - Plot the value at time 2 as the end of an arrow
+- Unique to slope plots is that the horizontal length of the arrows is the same for all arrows
+  - The **slope** of the arrow displays amount of change over time
+    - Negative, flat, or positive slopes display the direction of the change
+- Slope graphs also use [**twoway pcarrow**](https://www.stata.com/manuals/g-2graphtwowaypcarrow.pdf) in Stata
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/gss", clear
+(gss.dta | GSS 1972 - 2016 Data | DMV Workshop)
+
+. 
+. fre helpsick
+
+helpsick -- should govt help pay for medical care?
+---------------------------------------------------------------------------
+                              |      Freq.    Percent      Valid       Cum.
+------------------------------+--------------------------------------------
+Valid   1  govt should help   |       9240      14.79      29.63      29.63
+        2                     |       6304      10.09      20.22      49.85
+        3  agree with both    |      10035      16.06      32.18      82.03
+        4                     |       3055       4.89       9.80      91.83
+        5  people help selves |       2548       4.08       8.17     100.00
+        Total                 |      31182      49.92     100.00           
+Missing .d DK                 |        793       1.27                      
+        .i IAP                |      30369      48.62                      
+        .n                    |        122       0.20                      
+        Total                 |      31284      50.08                      
+Total                         |      62466     100.00                      
+---------------------------------------------------------------------------
+
+. drop if helpsick >= . | polviews >= .
+(33,295 observations deleted)
+
+. 
+. gen hs1984 = .
+(29,171 missing values generated)
+
+. replace hs1984 = helpsickB if year == 1984
+(1,360 real changes made)
+
+. 
+. gen hs2016 = .
+(29,171 missing values generated)
+
+. replace hs2016 = helpsickB if year == 2016
+(1,836 real changes made)
+
+. 
+. collapse (mean) hs1984 hs2016, by(polviews)
+
+. 
+. *Create nice round numbers to make plot easier to read
+. replace hs1984 = round(hs1984, .01) * 100
+(7 real changes made)
+
+. replace hs2016 = round(hs2016, .01) * 100
+(7 real changes made)
+
+. 
+. *These variables define x-coordinates for plot
+. gen left = .5
+
+. gen right = 1
+
+. gen vright = 1.1
+
+```
+
+```{.stata-run}
+. *8.2.a
+. *Gray arrows with labels to right of arrow
+. twoway pcarrow hs1984 left hs2016 right, ///
+>     yla(20 " " 80 " ", notick nogrid) ysc(noline) ///
+>     xla(.3 " " .48 "1984" 1.025 "2016 " 1.4 " ", labsize(medium) notick nogrid
+> ) ///
+>     xtitle("") xsc(noline) col(gs8) ytitle("% (Govt' Responsible)") ///
+>     || scatter hs1984 left, mla(hs1984) mlabpos(9) msym(none) mlabcol(black) /
+> //
+>     || scatter hs2016 right, mla(hs2016) mlabpos(3) msym(none) mlabcol(black) 
+> ///
+>     || scatter hs2016 vright, mla(polviews) mlabpos(3) ms(none) ///
+>     title("[8.2.a] Shift in Public Opinion of Government's Responsibility for 
+> Healthcare") ///
+>     subtitle("Percent Saying Government is Responsible") legend(off)
+
+```
+
+![](fig/dvs-8_2_a-slopegraph_helpsick.png){width=80% fig-alt="Slope graph of the percent saying government is responsible for healthcare in 1984 (left) and 2016 (right) for the seven political views, drawn as gray arrows with the percents at each end and the political view labels on the right: liberal 54 to 76, extremely liberal 68 to 72, slightly liberal 53 to 65, moderate 45 to 49, slightly conservative 38 to 38, extremely conservative 44 to 31, and conservative 30 to 25."}
+
+```{.stata-run}
+. *8.2.b
+. *Color-coded arrows with legend
+. twoway pcarrow hs1984 left hs2016 right if polviews == 1, ///
+>         col(blue*1.7) lw(medthick) ///
+>     || pcarrow hs1984 left hs2016 right if polviews == 2, ///
+>         col(blue*1) lw(medthick) ///
+>     || pcarrow hs1984 left hs2016 right if polviews == 3, ///
+>         col(blue*.3) lw(medthick) ///
+>     || pcarrow hs1984 left hs2016 right if polviews == 4, ///
+>         col(gs8) lw(medthick) ///
+>     || pcarrow hs1984 left hs2016 right if polviews == 5, ///
+>         col(red*.3) lw(medthick) ///
+>     || pcarrow hs1984 left hs2016 right if polviews == 6, ///
+>         col(red*1) lw(medthick) ///
+>     || pcarrow hs1984 left hs2016 right if polviews == 7, ///
+>         col(red*1.7) lw(medthick) ///
+>     yla(20 " " 80 " ", notick nogrid) ysc(noline) ///
+>     xla(.3 " " .48 "1984" 1.025 "2016 " 1.1 " ", labsize(medium) notick nogrid
+> ) ///
+>     xtitle("") xsc(noline) ytitle("% (Govt' Responsible)") ///
+>     || scatter hs1984 left, mla(hs1984) mlabpos(9) ms(none) mlabcol(black) ///
+>     || scatter hs2016 right, mla(hs2016) mlabpos(3) ms(none) mlabcol(black) //
+> /
+>     title("[8.2.b] Shift in Public Opinion of Government's Responsibility for 
+> Healthcare", span) ///
+>     subtitle("Percent Saying Government is Responsible", span) ///
+>     legend(order(1 "Extremely Liberal" 2 "Liberal" 3 "Somewhat Liberal" ///
+>         4 "Moderate" 5 "Somewhat Conservative" ///
+>         6 "Conservative" 7 "Extremely Conservative") pos(3))
+
+```
+
+![](fig/dvs-8_2_b-slopegraph_helpsick-color.png){width=80% fig-alt="The same slope graph with color-coded arrows and a legend on the right: shades of blue for the liberal groups (darkest for extremely liberal), gray for moderate, and shades of red for the conservative groups (darkest for extremely conservative); the liberal arrows rise and the conservative arrows are flat or fall."}
+
+## Potential problems with slopegraphs
+
+- The "slope" part of a slopegraph helps illustrate the amount of change over time
+  - The larger the \|slope\|, the more the change
+  - However, the angle displayed on the graph is affected by the aspect ratio of the graph / how far apart the time points are
+
+```{.stata-run}
+. *Illustrate effect of changing aspect ratio on slope
+. *Change the x-coordinates for plot
+. gen farright = 2
+
+. gen farvright = 2.1
+
+. 
+. *8.2.c
+. *Gray arrows with labels to right of arrow
+. twoway pcarrow hs1984 left hs2016 farright, ///
+>     yla(20 " " 80 " ", notick nogrid) ysc(noline) ///
+>     xla(.3 " " .48 "1984" 2.05 "2016 " 2.5 " ", labsize(medium) notick nogrid)
+>  ///
+>     xtitle("") xsc(noline) col(gs8) ytitle("% (Govt' Responsible)") ///
+>     || scatter hs1984 left, mla(hs1984) mlabpos(9) msym(none) mlabcol(black) /
+> //
+>     || scatter hs2016 farright, mla(hs2016) mlabpos(3) msym(none) mlabcol(blac
+> k) ///
+>     || scatter hs2016 farvright, mla(polviews) mlabpos(3) ms(none) ///
+>     title("[8.2.c] Shift in Public Opinion of Government's Responsibility for 
+> Healthcare") ///
+>     subtitle("Percent Saying Government is Responsible") legend(off)
+
+```
+
+![](fig/dvs-8_2_c-slopegraph_wide_aspect.png){width=80% fig-alt="The gray slope graph redrawn with the 2016 end placed twice as far to the right, so the same changes appear as much flatter slopes."}
+
+## More potential problems with slopegraphs
+
+- Because slopegraphs are influenced by the aspect ratio of the graph, they tend to be more effective as descriptive tools to show general patterns/directions of effects rather than exact relationships
+  - Note that the horizontal arrow plot (with all horizontal lines) does not have this issue as the x-axis is the basis for judging change---not the angle
+    - Thus, in general I recommend the simpler but more effective arrow plot for this type of plot
+- One advantage of slopegraphs is they can be used with more than two time points
+  - But consider the dependent variable metric of interest
+  - Slopegraphs are often used to show changes in *ranks* over time
+    - *Ranks* are less stable than actual values
+      - E.g., Consider the difference in *population size* across US States compared to the *ranking* of which US States have the largest population
+
+![](images/state-population-rank-slopegraph.png){width=70% fig-alt="Slope graph titled Relative Rank of U.S. State Populations, 1790-1870: each state's rank in every census from 1790 to 1870 joined by lines, with many lines crossing as states move up and down; South Carolina is highlighted in red, falling from 7th to 22nd."}
+
+\*Example directly from [code provided by Thomas Leeper](https://github.com/leeper/slopegraph) and slopegraph package in R
+
+## Multi-time point slopegraphs in Stata
+
+![](images/bumpline-ghg-emissions.png){fig-alt="Bump chart titled Top 30 countries by annual GHG emissions: each country's rank from 1990 to 2019 drawn as a smooth line colored from yellow to dark red, with China and the United States at the top throughout and many lines crossing lower down."}
+
+- The Stata package [**bumpline**](https://github.com/asjadnaqvi/stata-bumpline) can be used to create slopegraphs with many time points
+  - I like the aesthetics of this package but still note all the cautions mentioned above about using rankings in plots

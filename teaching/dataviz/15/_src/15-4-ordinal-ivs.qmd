@@ -1,0 +1,163 @@
+---
+title: "15.4 Ordinal Independent Variables"
+---
+<<dd_version: 2>>
+
+- Independent variables can be entered into a regression model one of two ways:
+  - Continuous
+  - Nominal (n.b., binary is nominal but with only 2 categories)
+- For an ordinal IV, you must choose how to enter it (ordinal is not an option)
+  - Continuous is simpler
+    - E.g., For a 5-category ordinal IV only need to estimate 1 coefficient
+  - Nominal is more complicated but always more accurate\*
+    - If entering as nominal, need 4 coefficients (representing 4 categories and one omitted reference category)
+    - 4 coefficients will always provide a somewhat better fit\* than 1
+- Which should you choose? Try both:
+  - If inferences are very similar, choose the simpler specification (continuous)
+  - If inferences diverge, choose the more complicated but more accurate specification (nominal)
+
+\*You can get a significance test of this. But R^2^ will always be the same or higher in nominal specification (even if not significantly different)
+
+## Ordinal independent variables
+
+- The strategy for assessing the linearity of the effects of ordinal IVs is the same as the strategy for treating a continuous variable as nominal
+- Here, do not want to bin---want to keep all values and enter ordinal IV as **c.var** in one model and **i.var** in the next model
+- Then, make predictions with **margins** and plot as usual with **marginsplot**
+- First, examine the nominal specification:
+
+```{.stata-run}
+<<dd_do>>
+*2020 US Election Data
+use "https://tdmize.github.io/data/data/cda_anes", clear
+
+drop if missing(vote_trump, age, hhincome, woman, lgb, race4, ///
+    educ, relimport, wrongtrack)
+fre vote_trump educ relimport
+
+*Compare continuous vs nominal specification of relimport
+logit vote_trump i.educ i.relimport age hhincome i.woman ///
+    i.lgb i.race4 i.wrongtrack
+est store nom_rel
+qui fitstat, save
+
+*15.4.a - ordinal IV as nominal
+margins, at(relimport=(1(1)5)) saving(pr_rel_nom, replace)
+marginsplot, ///
+    xlab(1 "Ext. Important" 2 "Very Important" 3 "Moderately Important" ///
+        4 "A Little Important" 5 "Not Important") graphregion(margin(r+5)) ///
+    title("[15.4.a] Pr(support trump) by importance of religion -- Nominal specification of religiosity")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-15_4_a-ordinal_IV-relimport.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-15_4_a-ordinal_IV-relimport.png){width=80% fig-alt="Predicted probability of voting for Trump by importance of religion, with religion entered as nominal: a red line with markers and capped confidence intervals falling from about 0.56 for extremely important to 0.46 for very important, 0.41 for moderately important, 0.37 for a little important, and 0.28 for not important."}
+
+## Statistics to aid decision
+
+- In addition to plots, which are a very helpful but informal diagnostic, can also consult fit statistics
+- Save the first estimates with **fitstat, save**
+  - Then, compare model fit statistics using **fitstat, diff** after the second model
+- **lrtest** gives a likelihood ratio test of whether the nominal specification fits significantly better
+
+```{.stata-run}
+<<dd_do>>
+*ordinal IV as continuous
+logit vote_trump c.relimport i.educ age hhincome i.woman ///
+    i.lgb i.race4 i.wrongtrack
+est store con_rel
+
+lrtest nom_rel con_rel
+fitstat, diff
+<</dd_do>>
+```
+
+### Testing for difference in model fit
+
+- For this type of question I find an information criterion statistic that considers both model fit and parsimony most useful
+  - Unfamiliar with information criterion like the BIC and AIC? See [details in my notes here](https://drive.google.com/file/d/1WxvmrZM-EdfynIblqq_ly6ekoHrSJybO/view?usp=sharing)
+- The "current" model is the continuous specification; the "saved" the nominal specification
+  - The BIC strongly favors the simpler continuous specification of religious importance
+
+## Combining both specifications in a single graph
+
+- To combine the plot of predictions from the nominal and continuous IV specifications, save the predictions with the **saving( )** option on **margins** and then combine into one graph using **combomarginsplot**
+
+```{.stata-run}
+<<dd_do>>
+*save predictions as continuous IV for comparison graph
+margins, at(relimport=(1(1)5)) saving(pr_rel_con, replace)
+
+*15.4.b - combine two sets of predictions into one graph
+combomarginsplot pr_rel_nom pr_rel_con, ///
+    labels("Nominal spec." "Continuous spec.") ytitle("Pr(support Trump)") ///
+    xlab(1 "E. Important" 2 "V. Important" 3 "Mod. Important" ///
+        4 "Little Important" 5 "Not Important") graphregion(margin(r+5)) ///
+    title("[15.4.b] Pr(support Trump) by importance of religion - comparing IV specifications")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-15_4_b-ordinal_IV-relimport.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-15_4_b-ordinal_IV-relimport.png){width=80% fig-alt="The predictions from the nominal (red) and continuous (light blue) specifications of religious importance overlaid: both fall from about 0.56 to 0.28 across the five categories, with the continuous specification a straight line that sits within or near the nominal specification's confidence intervals at every category."}
+
+## Example 2: Education
+
+```{.stata-run}
+<<dd_do>>
+// Compare continuous vs nominal specification of educ //
+logit vote_trump i.educ i.relimport age hhincome i.woman ///
+    i.lgb i.race4 i.wrongtrack
+est store nom_educ
+qui fitstat, save
+
+*15.4.c - ordinal IV as nominal
+margins, at(educ=(1(1)5)) saving(pr_ed_nom, replace)
+marginsplot, ///
+    xlab(1 "< High School" 2 "High School" 3 "Some College" 4 "College Degree" 5 "Grad+") ///
+    title("[15.4.c] Pr(support trump) by educational attainment -- Nominal specification of education")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-15_4_c-ordinal_IV-educ.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-15_4_c-ordinal_IV-educ.png){width=80% fig-alt="Predicted probability of voting for Trump by education, with education entered as nominal: a red line with markers and capped confidence intervals rising from about 0.44 for less than high school (wide interval) to 0.48 for high school, then falling to 0.45 for some college, 0.40 for a college degree, and 0.33 for a graduate degree."}
+
+```{.stata-run}
+<<dd_do>>
+*ordinal IV as continuous
+logit vote_trump c.educ i.relimport age hhincome i.woman ///
+    i.lgb i.race4 i.wrongtrack
+est store con_educ
+
+lrtest nom_educ con_educ
+fitstat, diff
+<</dd_do>>
+```
+
+### Testing difference in model fit
+
+- Model fit statistics are equivocal
+  - Likelihood ratio test shows nominal model fits significantly better
+  - AIC supports nominal model; BIC only weakly favors the continuous model
+
+```{.stata-run}
+<<dd_do>>
+*save predictions as continuous IV for comparison graph
+margins, at(educ=(1(1)5)) saving(pr_ed_con, replace)
+
+*15.4.d - combine two sets of predictions into one graph
+combomarginsplot pr_ed_nom pr_ed_con, ///
+    labels("Nominal spec." "Continuous spec.") ytitle("Pr(support Trump)") ///
+    xlab(1 "< High School" 2 "High School" 3 "Some College" 4 "College Degree" 5 "Grad+") ///
+    title("[15.4.d] Pr(support Trump) by educational attainment - comparing IV specifications")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-15_4_d-ordinal_IV-educ.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-15_4_d-ordinal_IV-educ.png){width=80% fig-alt="The predictions from the nominal (red) and continuous (light blue) specifications of education overlaid: the continuous specification is a straight line falling from about 0.53 for less than high school to 0.36 for a graduate degree, while the nominal specification rises from 0.44 to 0.48 before falling; the two differ most for less than high school, where the continuous prediction falls outside the nominal model's confidence interval."}

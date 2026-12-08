@@ -1,0 +1,81 @@
+---
+title: "6.1 Balance Plots"
+---
+<<dd_version: 2>>
+
+:::: {.columns}
+::: {.column width="55%"}
+- Balance plots are a visual tool for plotting standardized imbalance statistics
+  - A standardized measure is necessary to compare across variables with different metrics
+    - E.g., Gender differences across wages, age, education, etc.
+:::
+::: {.column width="45%"}
+![](images/covariate-balance-example.png){fig-alt="Example balance plot titled Covariate Balance: standardized mean differences for ten covariates (distance, age, educ, race_black, race_hispan, race_white, married, nodegree, re74, re75), with red dots for the unadjusted sample spread from about -1.9 to 1.8 and teal dots for the adjusted sample all near zero."}
+:::
+::::
+
+## Balance plots
+
+- Balance plots come from the experimental and causal inference (matching) literature
+  - E.g., In an experiment the treatment and control groups should be "balanced" due to random assignment (i.e., covariate distributions should be the same across conditions)
+  - E.g., When using a causal inference matching method the pre-matched sample is imbalanced but the post-matched sample should be balanced
+  - However, balance plots are applicable in any analysis of groups
+- [Rosenbaum and Rubin (1985)](https://www.tandfonline.com/doi/abs/10.1080/00031305.1985.10479383) proposed the commonly used measure of "standardized difference" or "bias" to quantify differences in balance across groups:
+
+$$d = \frac{\overline{x}_{1} - \overline{x}_{2}}{\sqrt{\frac{s_{1}^{2} + s_{2}^{2}}{2}}}$$
+
+- Standardized imbalance is useful to compare degrees of imbalance across variables on different metrics
+  - *d* is in standard deviation units (Rosenbaum and Rubin multiplied it by 100 to express it as a percentage)
+
+## The balanceplot command in Stata
+
+- I wrote a [**balanceplot**](../../../software/balanceplot/index.qmd) command to easily graph imbalance statistics across groups
+
+```stata
+balanceplot varlist, group(groupvar)
+```
+
+- The *groupvar* is the grouping variable of interest
+- Where *varlist* is the variables for which you want imbalance statistics calculated and plotted (idea is these will be covariates in a subsequent model to determine the effect of *groupvar* on an outcome)
+  - You should use factor syntax for the *varlist*, specifying binary and nominal variables with **i.** so that appropriate statistics are calculated
+- **outcome(*varname*)** uses the outcome of that subsequent model for listwise deletion, so the sample matches the model (the outcome is not plotted)
+- With more than two categories of the grouping variable, each category is compared with the base category; choose the base category with **base(#)**
+- Read about additional options in the [**balanceplot** help file](../../../software/balanceplot/help.qmd)
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/pew16", clear
+fre trump polparty3
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*6.1.a
+*2 groups (one set of imbalance statistics)
+balanceplot woman c.age ib4.educ i.race religB c.income ib3.region, ///
+    group(trump) table graphop(xlab(-.6(.2).6) ///
+    title("[6.1.a] Imbalance in Covariates Across Groups of Trump") ///
+    subtitle("0 = Clinton Voter; 1 = Trump Voter"))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-6_1_a-balanceplot-2_groups.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-6_1_a-balanceplot-2_groups.png){width=80% fig-alt="Balance plot of standardized imbalance, with confidence intervals, between Clinton and Trump voters on gender, age, education, race-ethnicity, religious attendance, income, and census region. The largest imbalances are for Black (about -0.58), attending religious services (about 0.41), graduate degree (about -0.33), and HS degree (about 0.26); most others fall within about plus or minus 0.25."}
+
+```{.stata-run}
+<<dd_do>>
+*6.1.b
+*3 groups (two sets of imbalance statistics)
+balanceplot woman c.age ib4.educ i.race religB c.income ib3.region, ///
+    group(polparty3) base(2) table graphop(xlab(-.6(.2).6) legend(pos(6) rows(1)) ///
+    title("[6.1.b] Imbalance in Covariates Across Groups of Polparty3"))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-6_1_b-balanceplot-3_groups.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-6_1_b-balanceplot-3_groups.png){width=80% fig-alt="Balance plot comparing Independents with Republicans (hollow red markers) and with Democrats (solid blue markers) on the same covariates. The two comparisons often go in opposite directions; for example, Black is about -0.3 for Republicans and about 0.32 for Democrats, while attending religious services is about 0.4 for Republicans and near 0 for Democrats."}

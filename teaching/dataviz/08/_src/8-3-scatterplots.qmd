@@ -1,0 +1,207 @@
+---
+title: "8.3 Plotting Change Over Time with Scatterplots"
+---
+<<dd_version: 2>>
+
+- If the data is rich enough to support it, a scatterplot with overlaid trend lines is among the most effective ways to present patterns over time
+- Consider what parts of the plot are most important
+  - Fading out less important parts (e.g., the individual points) and emphasizing the most important parts (e.g., the trend lines) can greatly enhance the effectiveness of a plot
+
+![](images/national-park-visitation.png){width=80% fig-alt="Line chart titled US national park visitation by designated park type, 2000 to 2022, in millions of visitors, with each line labeled at its right end; National Park is highest, rising from about 85 to 115 million with a sharp dip in 2020, followed by National Parkway at about 70 to 75 million, and the other park types below 60 million."}
+
+\*NOTE: The idea for the example plots below came from an interesting blog post by Justin Murphy, but that is no longer available
+
+## Creating scatterplots with trend lines in Stata
+
+- The code to make these plots is cumbersome but not hard. Basic idea:
+  - Make a scatterplot separately for each DV and year combo with **scatter**
+  - Overlay a smoothed line separately for each DV and year combo with **lpoly**
+- The **[pcycle( )](https://www.stata.com/manuals/g-3advanced_options.pdf)** option is used so that the colors of the lines match up with the color of the scatterplot points
+  - **pcycle(5)** tells Stata to cycle back through its colors after the 5^th^ plot
+    - For this reason, I have ordered the five scatterplots first, followed by the five fitted lines *in the same order*
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/gss", clear
+drop if year < 1976
+
+fre *spk*
+
+*Collapse the data to summary statistics
+collapse (mean) *spk*, by(year)
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*8.3.a
+*Different markers so is easily distinguished in color or b&w
+twoway scatter spkcom year || ///
+    scatter spkmil year || ///
+    scatter spkhomo year || ///
+    scatter spkrac year || ///
+    scatter spkath year || ///
+    lpoly spkcom year || ///
+    lpoly spkmil year || ///
+    lpoly spkhomo year || ///
+    lpoly spkrac year || ///
+    lpoly spkath year || ///
+    , xlab(1976(5)2016) ylab(.5(.1)1) pcycle(5) ///
+    legend(order(6 "Communist" 7 "Militarist" 8 "Gay Man" ///
+    9 "Racist" 10 "Antitheist") pos(6) row(2) size(medsmall)) ///
+    ytitle("% Support Free Speech") ///
+    title("[8.3.a] Trends in Support for Free Speech for Each Group: 1976-2016")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-8_3_a-trend_time-5_trends.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-8_3_a-trend_time-5_trends.png){width=80% fig-alt="Scatterplot of the proportion supporting free speech in each survey year from 1976 to 2016 for five groups, with a different marker and a smoothed line for each: support for a gay man rises from about .65 to .89 and for an antitheist from about .64 to .80, support for a communist and a militarist rise from about .56 to .70, and support for a racist stays near .60 to .63."}
+
+## Fading out aspects of a graph
+
+- On the plot below, I have faded out the color of the scatterplot point by adjusting the color intensity
+  - By default, intensity = 1
+    - E.g., Specifying **color(blue)** = **color(blue\*1)**
+  - For more intense colors, specify a number \> 1; to lessen intensity and "fade out" colors, specify a number \< 1
+    - E.g., **col(\*.3)** would make a color only 30% of its original intensity
+
+```{.stata-run}
+<<dd_do>>
+*8.3.b
+*Fade out points to emphasize lines
+twoway scatter spkcom year, msym(o) col(*.3) || ///
+    scatter spkmil year, msym(o) col(*.3) || ///
+    scatter spkhomo year, msym(o) col(*.3) || ///
+    scatter spkrac year, msym(o) col(*.3) || ///
+    scatter spkath year, msym(o) col(*.3) || ///
+    lpoly spkcom year, lwidth(*1.5) || ///
+    lpoly spkmil year, lwidth(*1.5) || ///
+    lpoly spkhomo year, lwidth(*1.5) || ///
+    lpoly spkrac year, lwidth(*1.5) || ///
+    lpoly spkath year, lwidth(*1.5) || ///
+    , pcycle(5) xlab(1976(5)2016) ylab(.5(.1).9) ///
+    xtitle("") ytitle("% Support Free Speech") ///
+    title("[8.3.b] Trends in Support for Free Speech for Each Group: 1976-2016") ///
+    legend(order(6 "Communist" 7 "Militarist" 8 "Gay Man" ///
+    9 "Racist" 10 "Antitheist") pos(6) row(2) size(medsmall))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-8_3_b-trend_time-5_trends-faded.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-8_3_b-trend_time-5_trends-faded.png){width=80% fig-alt="The same trends with the yearly points faded to pale dots and the five smoothed lines drawn thicker, so the trends stand out."}
+
+- The example below fades out all aspects except for a single line to emphasize one effect (or lack thereof)
+
+```{.stata-run}
+<<dd_do>>
+*8.3.c
+*Fade out all but line of primary interest
+twoway scatter spkcom year, msym(o) col(*.1) || ///
+    scatter spkmil year, msym(o) col(*.1) || ///
+    scatter spkhomo year, msym(o) col(*.1) || ///
+    scatter spkrac year, msym(o) col(*.6) || ///
+    scatter spkath year, msym(o) col(*.1) || ///
+    lpoly spkcom year, lwid(*1.5) col(*.2) || ///
+    lpoly spkmil year, lwid(*1.5) col(*.2) || ///
+    lpoly spkhomo year, lwid(*1.5) col(*.2) || ///
+    lpoly spkrac year, lwid(*1.5) col(*1) || ///
+    lpoly spkath year, lwid(*1.5) col(*.2) || ///
+    , pcycle(5) xlab(1976(5)2016) ylab(.5(.1).9) ///
+    xtitle("") ytitle("% Support Free Speech") ///
+    title("[8.3.c] Trends in Support for Free Speech for Each Group: 1976-2016") ///
+    legend(order(6 "Communist" 7 "Militarist" 8 "Gay Man" ///
+    9 "Racist" 10 "Antitheist") pos(6) row(2) size(medsmall))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-8_3_c-trend_time-5_trends-highlight.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-8_3_c-trend_time-5_trends-highlight.png){width=80% fig-alt="The same graph with every group faded to very pale colors except support for a racist, drawn as a darker gray dashed line with gray points that stays nearly flat around .60 to .63 from 1976 to 2016."}
+
+## Combining multiple graphs in Stata
+
+- It is very easy to combine multiple graphs into a single graph
+  - By "combine," we are stitching together separate graphs into individual panels---not overlaying them
+    - **Step 1**: Create each graph individually; either save it in your working directory or save it in working memory with the **name( )** option
+    - **Step 2**: Combine graphs with the [**graph combine**](https://www.stata.com/manuals13/g-2graphcombine.pdf) command
+      - The **rows( )** and **cols( )** options are helpful to control how the combined graphs are aligned
+        - NOTE: The user-written command **grc1leg** is used to get a common legend across graphs. Otherwise, it is identical to **graph combine**
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/gss", clear
+drop if year < 1976
+
+*Create 3 graphs separately by political view
+twoway lpoly spkcom year if polviews3 == 1, lwid(*1.5) lpat(solid) || ///
+    lpoly spkmil year if polviews3 == 1, lwid(*1.5) lpat(solid) || ///
+    lpoly spkhomo year if polviews3 == 1, lwid(*1.5) lpat(solid) || ///
+    lpoly spkrac year if polviews3 == 1, lwid(*1.5) lpat(solid) || ///
+    lpoly spkath year if polviews3 == 1, lwid(*1.5) lpat(solid) || ///
+    , xlab(1976(10)2016) ylab(.5(.1)1) title("Liberals") ///
+    xtitle("") ytitle("") ///
+    legend(order(1 "Communist" 2 "Militarist" 3 "Gay Man" ///
+    4 "Racist" 5 "Antitheist") row(2) pos(6)) name(lib, replace)
+
+twoway lpoly spkcom year if polviews3 == 2, lwid(*1.5) lpat(solid) || ///
+    lpoly spkmil year if polviews3 == 2, lwid(*1.5) lpat(solid) || ///
+    lpoly spkhomo year if polviews3 == 2, lwid(*1.5) lpat(solid) || ///
+    lpoly spkrac year if polviews3 == 2, lwid(*1.5) lpat(solid) || ///
+    lpoly spkath year if polviews3 == 2, lwid(*1.5) lpat(solid) || ///
+    , xlab(1976(10)2016) ylab(.5(.1)1) title("Moderates") ///
+    xtitle("") ytitle("") ///
+    legend(order(1 "Communist" 2 "Militarist" 3 "Gay Man" ///
+    4 "Racist" 5 "Antitheist") row(2) pos(6)) name(mod, replace)
+
+twoway lpoly spkcom year if polviews3 == 3, lwid(*1.5) lpat(solid) || ///
+    lpoly spkmil year if polviews3 == 3, lwid(*1.5) lpat(solid) || ///
+    lpoly spkhomo year if polviews3 == 3, lwid(*1.5) lpat(solid) || ///
+    lpoly spkrac year if polviews3 == 3, lwid(*1.5) lpat(solid) || ///
+    lpoly spkath year if polviews3 == 3, lwid(*1.5) lpat(solid) || ///
+    , xlab(1976(10)2016) ylab(.5(.1)1) title("Conservatives") ///
+    xtitle("") ytitle("") ///
+    legend(order(1 "Communist" 2 "Militarist" 3 "Gay Man" ///
+    4 "Racist" 5 "Antitheist") row(2) pos(6)) name(con, replace)
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*8.3.d - Combine into one graph with separate panels for political view
+graph combine lib mod con, row(1) ///
+    title("[8.3.d] Proportion Who Support Free Speech for Each Group") ///
+    l1title("% Support Free Speech", size(small))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-8_3_d-trend_time-3_panels.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-8_3_d-trend_time-3_panels.png){width=80% fig-alt="Three panels side by side (Liberals, Moderates, Conservatives), each with five smoothed trend lines of support for free speech from 1976 to 2016 and its own small legend underneath; in every panel support for a gay man rises the most and support for a racist is lowest by 2016."}
+
+- Repeated legend is unnecessary and hard to read
+
+```{.stata-run}
+<<dd_do>>
+*8.3.e - The grc1leg command lets you have a single legend
+grc1leg lib mod con, row(1) ysize(3) xsize(9) legend(mod) ///
+    title("[8.3.e] Proportion Who Support Free Speech for Each Group") ///
+    l1title("% Support Free Speech", size(small))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-8_3_e-trend_time-3_panels.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-8_3_e-trend_time-3_panels.png){width=80% fig-alt="The same three panels in a wider graph with a single shared legend at the bottom (Communist red, Militarist light blue, Gay Man black, Racist gray, Antitheist purple)."}
+
+### Published example
+
+![](images/mize-manago-2022-trends.png){width=70% fig-alt="Published scatterplot with smoothed trend lines of the proportion of published articles using experiments, 1990 to 2020, in top sociology (red), economics (light blue), and political science (gray) journals: political science rises from about .03 to .24, economics from .05 to .11, and sociology stays between about .03 and .07."}
+
+\*Figure 1 from [Mize and Manago 2022](https://doi.org/10.1016/j.ssresearch.2022.102799)

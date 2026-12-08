@@ -1,0 +1,407 @@
+---
+title: "14.3 Nominal X Nominal Interactions"
+---
+
+- Interactions with two nominal variables are usually the easiest to handle because there are not multiple values of the IV to consider: e.g., for a binary variable should make predictions at 0 and 1
+  - Tables sometimes suffice to convey this information
+  - Still a good idea to make a plot for your own understanding, regardless of whether it ends up in your paper or not
+    - Direction of effects and effect size is easier to understand visually than in a table
+- Following examples from Add Health Wave 4:
+  - Pr(Alcohol Use) based on gender, parental status, education, + controls
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/addhealth4", clear
+(addhealth4_dmv.dta | Add Health Wave IV | DMV Workshop)
+
+. 
+. fre alcB
+
+alcB -- Drank Alcohol Last Month Dummy
+-----------------------------------------------------------
+              |      Freq.    Percent      Valid       Cum.
+--------------+--------------------------------------------
+Valid   0 No  |       1657      38.47      38.47      38.47
+        1 Yes |       2650      61.53      61.53     100.00
+        Total |       4307     100.00     100.00           
+-----------------------------------------------------------
+
+```
+
+## Ex: alcohol use based on gender and parental status
+
+```{.stata-run}
+. qui logit alcB i.woman##i.parrole c.age i.race i.educ c.wages, or nolog
+
+. est store alcmod
+
+. 
+. *Predictions
+. mtable, at(woman=(0 1) parrole=(0 1)) post
+
+Expression: Pr(alcB), predict()
+
+           |    woman   parrole     Pr(y)
+ ----------+-----------------------------
+         1 |        0         0     0.720
+         2 |        0         1     0.627
+         3 |        1         0     0.653
+         4 |        1         1     0.478
+
+Specified values where .n indicates no values specified with at()
+
+           |  No at()
+ ----------+---------
+   Current |       .n
+
+```
+
+## Bar charts of predictions
+
+- Bar charts (with CIs or SE bars) are a common method of visualizing interaction effects between nominal IVs
+- E.g., Experiments often have nominal X nominal interactions by design and the results are often presented using bar charts
+- **marginsplot** is limited for bar charts; the user-written command **coefplot** is a more flexible choice
+
+### Bar charts of predictions with coefplot
+
+- In order to get the spacing of the bars correct and to get different colors to indicate groups, you must make two sets of predictions using margins and store them; then, use coefplot to plot the predictions
+- I recommend copying the options I have below for a well laid out bar chart---and then adapt to your needs
+  - These make a bar chart with **recast(bar)** instead of the default dot plot
+  - It adjusts the **barwidth( )** down
+  - It adds cap-style confidence intervals
+
+```{.stata-run}
+. est restore alcmod
+(results alcmod are active now)
+
+. qui margins, at(parrole=(0 1) woman=(0)) post
+
+. est store prmen
+
+. est restore alcmod
+(results alcmod are active now)
+
+. qui margins, at(parrole=(0 1) woman=(1)) post
+
+. est store prwom
+
+. 
+. *14.3.a
+. coefplot prmen prwom, ///
+>     recast(bar) vertical barw(0.3) ciopts(recast(rcap) color(gs10)) ///
+>     citop ylab(0(.1)1) xlab(1 "No Children" 2 "Parents") ///
+>     legend(order(1 "Men" 3 "Women")) ///
+>     ytitle("Pr(Alcohol Use)") scale(1.1) ///
+>     title("[14.3.a] Prob. of Alcohol Use Based on Gender & Parental Status")
+
+```
+
+![](fig/dvs-14_3_a-nom_nom-bar_chart.png){width=80% fig-alt="Bar chart of the predicted probability of alcohol use for men (red) and women (light blue) without children and as parents, with gray capped confidence intervals: no children, men 0.72 and women 0.65; parents, men 0.63 and women 0.48."}
+
+### Published example
+
+![](images/manago-mize-2022-leaving-partner.png){width=70% fig-alt="Bar chart of the predicted probability of leaving a partner (desiring social distance) by experimental condition, with error bars: behavior only and both label plus behavior for social awareness disorder (light blue, about 0.65 and 0.46) and for erratic affect disorder (red, about 0.50 and 0.71)."}
+
+Figure from [Manago and Mize 2022 *SSR*](https://doi.org/10.1016/j.ssresearch.2021.102690)
+
+## Add information on 1^st^ and 2^nd^ differences to visuals
+
+- A low-tech way to add information on significance to plots of predictions is to add a text note about the results of the significance test of 1^st^ differences
+  - Use the [**text( )** option](https://www.stata.com/manuals/g-3added_text_options.pdf) and specify the y-x coordinates for where to place the text along with "your text in quotes". E.g.,
+
+```stata
+… text(.85 1 "1st diff p < .01") …
+```
+
+```{.stata-run}
+. *14.3.b - Add notes on significance to plot as text( )
+. est restore alcmod
+(results alcmod are active now)
+
+. margins parrole, dydx(woman) // get sig of 1st diffs
+
+Average marginal effects                                 Number of obs = 4,307
+Model VCE: OIM
+
+Expression: Pr(alcB), predict()
+dy/dx wrt:  1.woman
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+0.woman      |  (base outcome)
+-------------+----------------------------------------------------------------
+1.woman      |
+     parrole |
+No Children  |     -0.067      0.020   -3.420   0.001       -0.106      -0.029
+     Parent  |     -0.149      0.023   -6.350   0.000       -0.195      -0.103
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+
+. 
+. coefplot prmen prwom, ///
+>     recast(bar) vertical barw(0.3) ciopts(recast(rcap) color(gs10)) ///
+>     citop ylab(0(.1)1) xlab(1 "No Children" 2 "Parents") ///
+>     legend(order(1 "Men" 3 "Women")) ///
+>     ytitle("Pr(Alcohol Use)") scale(1.1) ///
+>     title("[14.3.b] Prob. of Alcohol Use Based on Gender & Parental Status") /
+> //
+>     saving(pr_mod2_bar_sig, replace) ///
+>     text(.85 1 "1st diff {it:p} < .01" .85 2 "1st diff {it:p} < .01", size(sma
+> ll))
+file pr_mod2_bar_sig.gph saved
+
+```
+
+![](fig/dvs-14_3_b-nom_nom-bar_chart-sig.png){width=80% fig-alt="The same bar chart of predicted alcohol use with the note 1st diff p < .01 above both the no children and the parents bars."}
+
+- Can also directly visualize the 1^st^ differences
+  - Dot plots and bar charts work well here
+  - Note however, these are confusing if you don't also have the plot of predictions first
+
+```{.stata-run}
+. *14.3.d - Visualize the 1st differences; add a note on significance of the 2nd
+>  diff
+. qui logit alcB i.woman##i.parrole c.age i.race i.educ c.wages, or nolog
+
+. margins parrole, dydx(woman) post
+
+Average marginal effects                                 Number of obs = 4,307
+Model VCE: OIM
+
+Expression: Pr(alcB), predict()
+dy/dx wrt:  1.woman
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+0.woman      |  (base outcome)
+-------------+----------------------------------------------------------------
+1.woman      |
+     parrole |
+No Children  |     -0.067      0.020   -3.420   0.001       -0.106      -0.029
+     Parent  |     -0.149      0.023   -6.350   0.000       -0.195      -0.103
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+
+. mlincom 2 - 1, stat(est se p) // 2nd diff test
+
+             |   lincom        se    pvalue 
+-------------+-----------------------------
+           1 |   -0.082     0.030     0.007 
+
+. 
+. coefplot, recast(bar) vertical barw(0.3) ciopts(recast(rcap) color(gs10)) ///
+>     citop ylab(-.3(.1).3) yline(0) color(black) ///
+>     title("[14.3.d] Effect of gender by parental status (1st diffs)") ///
+>     subtitle("Negative effects indicate women drink less") ///
+>     ytitle("ME(gender) = pr(women) - pr(men)") saving(me_mod2_bar_sig, replace
+> ) ///
+>     text(.07 1.5 "2nd diff {it:p} < .01")
+file me_mod2_bar_sig.gph saved
+
+```
+
+![](fig/dvs-14_3_d-me-relattendXwoman-bar_sig.png){width=80% fig-alt="Bar chart of the effect of gender (women minus men) on the probability of alcohol use with capped confidence intervals and a line at zero: about -0.07 for people without children and -0.15 for parents, with the note 2nd diff p < .01."}
+
+## Multi-panel graphs
+
+- Can combine graphs of predictions and MEs (1^st^ differences) into multiple panels to help reader follow what the second graph shows
+
+```{.stata-run}
+. *14.3.f - combined plot with sig notes
+. graph combine pr_mod2_bar_sig.gph me_mod2_bar_sig.gph, ///
+>     ysize(4) xsize(8)
+
+```
+
+![](fig/dvs-14_3_f-combined_pr_me-sig.png){width=90% fig-alt="Two panels side by side: the bar chart of predicted alcohol use by gender and parental status with 1st difference notes, and the bar chart of the gender effects by parental status with the 2nd difference note."}
+
+## Nominal X nominal interactions (multi-category IVs)
+
+- Visualizing interactions is no more difficult when your nominal IV has more than two categories. However, the number of contrasts to present increases rapidly
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/addhealth4", clear
+(addhealth4_dmv.dta | Add Health Wave IV | DMV Workshop)
+
+. 
+. fre educ
+
+educ -- Education Categories
+-----------------------------------------------------------------------------
+                                |      Freq.    Percent      Valid       Cum.
+--------------------------------+--------------------------------------------
+Valid   0 No High School Degree |        245       5.69       5.69       5.69
+        1 High School Degree    |        780      18.11      18.11      23.80
+        2 Some College          |       1766      41.00      41.00      64.80
+        3 College Degree        |       1095      25.42      25.42      90.23
+        4 Graduate Degree       |        421       9.77       9.77     100.00
+        Total                   |       4307     100.00     100.00           
+-----------------------------------------------------------------------------
+
+. 
+. qui logit alcB i.woman##i.educ c.age i.race i.parrole c.wages c.health, or nol
+> og
+
+. est store alcmod
+
+```
+
+- It is always a good idea to make a plot even if you do not present it in the paper
+  - You can use bar charts here too---though they can become busy with lots of categories
+  - Another solution is to plot points with CIs via the **recast(scatter)** option with **marginsplot**
+
+```{.stata-run}
+. *14.3.g - Scatter with CIs Plot
+. qui margins woman#educ
+
+. marginsplot, recast(scatter) xdimension(educ) ciopts(color(gs11)) ///
+>     ytitle("Pr(Alcohol Use)") xtitle("") ylab(0(0.2)1) ///
+>     title("[14.3.g] Probability of Alcohol Use", size(medium)) ///
+>     subtitle("Interaction Effect: Gender X Educational Degree")
+
+Variables that uniquely identify margins: woman educ
+
+```
+
+![](fig/dvs-14_3_g-nom_nom-scatter.png){width=80% fig-alt="Dot plot of the predicted probability of alcohol use for men (red hollow circles) and women (light blue dots) at five education levels, with gray capped confidence intervals: no high school degree 0.58 and 0.34; high school degree 0.63 and 0.55; some college 0.68 and 0.57; college degree 0.69 and 0.64; graduate degree 0.73 and 0.59."}
+
+## Dot plot of predictions with coefplot
+
+- With a little bit of cleverness we can get a nicer version of the last graph using **coefplot**
+- Make predictions separately for men and women using an **at( )** statement on **margins**
+  - **post** the results
+  - **store** the predictions
+- Use **coefplot** to make the plot
+
+```{.stata-run}
+. est restore alcmod
+(results alcmod are active now)
+
+. qui margins educ, at(woman=0) post
+
+. est store menprs
+
+. est restore alcmod
+(results alcmod are active now)
+
+. qui margins educ, at(woman=1) post
+
+. est store womprs
+
+. 
+. *14.3.h
+. *NOTE: Quirk is CIs are actually the 1st and 3rd thing being plotted;
+. *   for legend, label the 2nd and 4th (the markers)
+. coefplot menprs womprs, ///
+>     xtitle("Pr(Alcohol Use)") xlab(0(0.2)1) ///
+>     title("[14.3.h] Probability of Alcohol Use", size(medium)) ///
+>     subtitle("Interaction Effect: Gender X Educational Degree") ///
+>     legend(order(2 "Men" 4 "Women"))
+
+```
+
+![](fig/dvs-14_3_h-nom_nom-coefplot.png){width=80% fig-alt="Horizontal dot plot of the same predicted probabilities, men (red) and women (light blue) offset within each education level, with confidence interval lines in matching colors on an x-axis from 0 to 1."}
+
+```{.stata-run}
+. *14.3.i - Bar chart (note the xlab(, alt) option to offset the labels)
+. coefplot menprs womprs, ///
+>     recast(bar) vertical barw(0.3) ciopts(recast(rcap) color(gs10)) ///
+>     citop ylab(0(.1)1) legend(order(1 "Men" 3 "Women")) ///
+>     ytitle("Pr(Alcohol Use)") xlab(, alt) ///
+>     title("[14.3.i] Probability of Alcohol Use Based on Gender and Educational
+>  Attainment") ///
+>     subtitle("Interaction Effect: Gender X Educational Degree") ///
+>     saving(pr_mod3_bar.gph, replace)
+file pr_mod3_bar.gph saved
+
+```
+
+![](fig/dvs-14_3_i-nom_nom-coefplot.png){width=80% fig-alt="Bar chart of the predicted probability of alcohol use for men (red) and women (light blue) at five education levels with gray capped confidence intervals; the education labels alternate between two rows so they do not overlap."}
+
+\*Note the **xlab(, alt)** option which offsets every other value label so long value labels don't overlap
+
+## Tests of 2^nd^ difference with nominal IVs
+
+- Are the gender gaps/effects shown in the prior graph significant?
+  - Need to test this for each educational category
+  - Same basic process as before with **margins**: add the grouping variable before the comma and ask for MEs of the focal IV in the **dydx( )** option
+
+```{.stata-run}
+. *Calculate 1st diffs (effects of gender)
+. est restore alcmod
+(results alcmod are active now)
+
+. margins educ, dydx(woman) post
+
+Average marginal effects                                 Number of obs = 4,307
+Model VCE: OIM
+
+Expression: Pr(alcB), predict()
+dy/dx wrt:  1.woman
+
+-------------------------------------------------------------------------------
+              |            Delta-method
+              |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+--------------+----------------------------------------------------------------
+0.woman       |  (base outcome)
+--------------+----------------------------------------------------------------
+1.woman       |
+         educ |
+No High Sc..  |     -0.244      0.062   -3.914   0.000       -0.366      -0.122
+High Schoo..  |     -0.084      0.035   -2.402   0.016       -0.153      -0.015
+Some College  |     -0.112      0.023   -4.830   0.000       -0.158      -0.067
+College De..  |     -0.050      0.029   -1.698   0.089       -0.108       0.008
+Graduate D..  |     -0.135      0.048   -2.817   0.005       -0.229      -0.041
+-------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+
+. 
+. *14.3.j - add sig info on 1st diffs to prediction plot
+. coefplot menprs womprs, ///
+>     recast(bar) vertical barw(0.3) ciopts(recast(rcap) color(gs10)) ///
+>     citop ylab(0(.1)1) legend(order(1 "Men" 3 "Women")) ///
+>     ytitle("Pr(Alcohol Use)") xlab(, alt) ///
+>     title("[14.3.j] Probability of Alcohol Use Based on Gender and Educational
+>  Attainment") ///
+>     subtitle("Interaction Effect: Gender X Educational Degree") ///
+>     text( .85 1 "1st diff {it:p} < .01" .85 2 "1st diff {it:p} < .05" ///
+>         .85 3 "1st diff {it:p} < .01" .85 4 "1st diff {it:p} = n.s." ///
+>         .85 5 "1st diff {it:p} < .01", size(small))
+
+```
+
+![](fig/dvs-14_3_j-nom_nom-coefplot-sig.png){width=80% fig-alt="The same bar chart with a 1st difference note above each education level: p < .01 for no high school degree, p < .05 for high school degree, p < .01 for some college, n.s. for college degree, and p < .01 for graduate degree."}
+
+```{.stata-run}
+. *14.3.k - visualize the 1st differences directly
+. est restore alcmod
+(results alcmod are active now)
+
+. qui margins educ, dydx(woman) post
+
+. 
+. coefplot, vertical ylab(-.5(.1).2) yline(0) xlab(, alt) ///
+>     color(black) recast(bar) vertical barw(0.3) ciopts(recast(rcap) color(gs10
+> )) ///
+>     title("[14.3.k] Effect of gender by educational attainment (1st diffs)") /
+> //
+>     subtitle("Negative effects indicate women drink less") ///
+>     ytitle("ME(gender) = pr(women) - pr(men)") ///
+>     saving(me_mod3_bar.gph, replace)
+file me_mod3_bar.gph saved
+
+```
+
+![](fig/dvs-14_3_k--int_me-womanXeduc.png){width=80% fig-alt="Bar chart of the effect of gender (women minus men) on the probability of alcohol use at five education levels, dark bars below zero with capped confidence intervals: no high school degree -0.24, high school degree -0.08, some college -0.11, college degree -0.05 (interval crossing zero), and graduate degree -0.14."}
+
+```{.stata-run}
+. *14.3.l - combine plots of predictions and 1st diffs (MEs)
+. graph combine pr_mod3_bar.gph me_mod3_bar.gph, ///
+>     ysize(4) xsize(8)
+
+```
+
+![](fig/dvs-14_3_l-relattendXrace-combo.png){width=90% fig-alt="Two panels side by side: the bar chart of predicted alcohol use by gender and education, and the bar chart of the gender effects by education."}

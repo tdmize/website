@@ -1,0 +1,215 @@
+---
+title: "8.4 Ridgeline Plots AKA Joy Plots"
+---
+
+:::: {.columns}
+::: {.column width="60%"}
+- Ridgeline plots *"...are partially overlapping line plots that create the impression of a mountain range. They can be quite useful for visualizing changes in distributions over time or space." ([Wilke 2021](https://cran.r-project.org/web/packages/ggridges/vignettes/introduction.html))*
+  - Most often, I see **time** as the x-axis
+  - Especially useful for comparing change in distribution across time across multiple groups (e.g., countries)
+:::
+::: {.column width="40%"}
+![](images/ridgeline-temperatures.png){fig-alt="Ridgeline plot titled Temperatures in Lincoln NE in 2016: one filled density curve of the daily mean temperature (0 to 100 degrees F) for each month from January at the top to December at the bottom, colored from purple for cold to yellow for warm; the curves shift right toward summer and back left toward winter."}
+:::
+::::
+
+## Joy plot etymology
+
+:::: {.columns}
+::: {.column width="65%"}
+- I usually refer to these as ridgeline plots because the name carries useful information about what the plot looks like
+- They are also known as Joy Plots after the band Joy Division and the Unknown Pleasures album cover
+- Which FYI is radio waves from pulsar CP 1919
+  - *"As the star turns, it emits electromagnetic radiation in a beam like a lighthouse, which can be picked up by radio telescopes. Each line on the image is an individual pulse. They're not exactly the same each time as the long distance the beam travels introduces interference." ([Wikipedia](https://en.wikipedia.org/wiki/Unknown_Pleasures#Artwork_and_packaging))*
+:::
+::: {.column width="35%"}
+![](images/joy-division-unknown-pleasures.jpeg){fig-alt="Joy Division's Unknown Pleasures album cover: stacked white lines on a black background, each a pulse from a pulsar, peaking in the middle like a mountain range."}
+:::
+::::
+
+## Making ridgeline/joy plots in Stata
+
+- The plot on the Joy Division album cover is a stacked line chart
+- More often, use a "filled" plot (looks like a colored-in kernel density plot) based on some smoothed relationship between *x* (e.g., time) and *y*
+  - E.g. Use **lowess** to get relationship between *x* and *y*
+  - Show changing distribution of an outcome variable (y) of interest across range of *x* (i.e., height = amount of *y*)
+- [Naqvi 2020](https://medium.com/the-stata-guide/covid-19-visualizations-with-stata-part-8-joy-plots-ridge-line-plots-dbe022e7264d) shows how to make these plots piece by piece in Stata
+  - The [**ridgeline**](https://github.com/asjadnaqvi/stata-ridgeline) command (formerly **joyplot**) by Naqvi automates this for you
+
+```stata
+ridgeline y, by(group) time(x)
+```
+
+- Where *x* is usually time and *group* is a nominal grouping variable
+- I've found these graphs save better as .png's than as .emf's
+- Getting date and time variables setup in Stata can be tricky
+  - See [details and a guide here](https://www.stata.com/manuals13/u24.pdf)
+
+```{.stata-run}
+. *Examples in this section based on: https://github.com/asjadnaqvi/stata-joyplo
+> t
+. 
+. *Load data | covid cases in Europe from 2020 - 2023
+. use "https://tdmize.github.io/data/data/covid_cases_europe", clear
+(COVID cases in Europe from 2020 - 2023)
+
+. 
+. codebook date new_cases, c
+
+Variable     Obs Unique      Mean    Min      Max  Label
+--------------------------------------------------------------------------------
+date       34695   1285     22559  21917    23201  date
+new_cases  34689   7357  5295.358      0  2417043  New COVID cases
+--------------------------------------------------------------------------------
+
+. fre country
+
+country -- Country
+---------------------------------------------------------------------
+                        |      Freq.    Percent      Valid       Cum.
+------------------------+--------------------------------------------
+Valid   Austria         |       1285       3.70       3.70       3.70
+        Belgium         |       1285       3.70       3.70       7.41
+        Bulgaria        |       1285       3.70       3.70      11.11
+        Croatia         |       1285       3.70       3.70      14.81
+        Cyprus          |       1285       3.70       3.70      18.52
+        Czech Republic  |       1285       3.70       3.70      22.22
+        Denmark         |       1285       3.70       3.70      25.93
+        Estonia         |       1285       3.70       3.70      29.63
+        Finland         |       1285       3.70       3.70      33.33
+        France          |       1285       3.70       3.70      37.04
+        Germany         |       1285       3.70       3.70      40.74
+        Greece          |       1285       3.70       3.70      44.44
+        Hungary         |       1285       3.70       3.70      48.15
+        Ireland         |       1285       3.70       3.70      51.85
+        Italy           |       1285       3.70       3.70      55.56
+        Latvia          |       1285       3.70       3.70      59.26
+        Lithuania       |       1285       3.70       3.70      62.96
+        Luxembourg      |       1285       3.70       3.70      66.67
+        Malta           |       1285       3.70       3.70      70.37
+        Netherlands     |       1285       3.70       3.70      74.07
+        Poland          |       1285       3.70       3.70      77.78
+        Portugal        |       1285       3.70       3.70      81.48
+        Romania         |       1285       3.70       3.70      85.19
+        Slovak Republic |       1285       3.70       3.70      88.89
+        Slovenia        |       1285       3.70       3.70      92.59
+        Spain           |       1285       3.70       3.70      96.30
+        Sweden          |       1285       3.70       3.70     100.00
+        Total           |      34695     100.00     100.00           
+---------------------------------------------------------------------
+
+```
+
+```{.stata-run}
+. *NOTE: specifying a small bandwidth and distributions normalized locally
+. *   to match the guide linked above. You may want to tweak these options
+. *   depending on your data
+. *NOTE: the plotregion() option adds space left of the plot so you can read cou
+> ntry names
+. 
+. *8.4.a - default plot with filled in distributions
+. ridgeline new_cases, by(country) time(date) ///
+>     alpha(100) bwid(0.1) norm(local) plotregion(margin(l+10)) ///
+>     title("[8.4.a] Ridgeline plot of COVID-19 cases over time in different cou
+> ntries")
+
+```
+
+![](fig/dvs-8_4_a-ridgeline_plot-COVID.png){width=80% fig-alt="Ridgeline plot of new COVID-19 cases from January 2020 to July 2023 for 27 European countries (Austria at the bottom to Sweden at the top): one filled, outlined density per country in the graph scheme's colors (blue, orange, green, red, purple, brown, pink, and so on), which repeat up the plot; most countries peak in early 2022."}
+
+## Customizing with the ridgeline command
+
+- **ridgeline** is drawing both a line plot and filling in the area
+  - When using area often cleaner to omit line with **lcolor(none)** option
+- The colors do not carry information on quantity, but they can be useful to easily tell each distribution apart
+  - Can change colors of the area using the **palette( )** option
+    - Can specify any colors available with [**colorpalette**](http://repec.sowi.unibe.ch/stata/palettes/getting-started.html)
+- I generally like the filled in plots but it is technically unnecessary "data ink"
+  - With many groups it can become hard to read
+  - Use option **lines** to draw only the kernel density lines with no fill
+    - I could not find a way to overrule the line drawing options to make all lines solid
+      - Easy solution: temporarily use a different scheme for just that plot using the **scheme( )** option
+        - The **scheme(white_tableau)** option works well
+
+```{.stata-run}
+. *8.4.b - omit line at top of each distribution
+. ridgeline new_cases, by(country) time(date) lcol(none) ///
+>     alpha(100) bwid(0.1) norm(local) plotregion(margin(l+10)) ///
+>     title("[8.4.b] Ridgeline plot of COVID-19 cases over time in different cou
+> ntries")
+
+```
+
+![](fig/dvs-8_4_b-ridgeline_plot-COVID.png){width=80% fig-alt="The same ridgeline plot without the outline on top of each filled density."}
+
+```{.stata-run}
+. *8.4.c - Use a different color scheme from colorpalette; a rainbow palette
+. ridgeline new_cases, by(country) time(date) lcol(none) palette(tol PuRd) ///
+>     alpha(100) bwid(0.1) norm(local) plotregion(margin(l+10)) ///
+>     title("[8.4.c] Ridgeline plot of COVID-19 cases over time in different cou
+> ntries")
+
+```
+
+![](fig/dvs-8_4_c-ridgeline_plot-COVID.png){width=80% fig-alt="The ridgeline plot with the tol PuRd rainbow palette: purple and blue for the countries at the bottom through teal, green, and yellow to orange and red at the top."}
+
+```{.stata-run}
+. *8.4.d - draw only lines instead of filling in distributions
+. ridgeline new_cases, by(country) time(date) lines ///
+>     alpha(100) bwid(0.1) norm(local) plotregion(margin(l+10)) ///
+>     title("[8.4.d] Ridgeline plot of COVID-19 cases over time in different cou
+> ntries")
+
+```
+
+![](fig/dvs-8_4_d-ridgeline_plot-COVID.png){width=80% fig-alt="The ridgeline plot drawn as unfilled colored lines; some countries' lines are dashed or dotted because the graph scheme cycles through line patterns."}
+
+```{.stata-run}
+. *8.4.e - Use white_tableau scheme for all solid lines
+. ridgeline new_cases, by(country) time(date) lines scheme(white_tableau) ///
+>     alpha(100) bwid(0.1) norm(local) plotregion(margin(l+10)) ///
+>     title("[8.4.e] Ridgeline plot of COVID-19 cases over time in different cou
+> ntries")
+
+```
+
+![](fig/dvs-8_4_e-ridgeline_plot-COVID.png){width=80% fig-alt="The line-only ridgeline plot drawn with the white_tableau scheme, so every country's line is solid."}
+
+## Changing background color
+
+- I generally dislike dark backgrounds on plots; [**cleanplots**](../../../software/cleanplots/index.qmd) defaults to a white background
+- Ridgeline/joy plots sometimes work well with a dark background
+  - For a talk or a website---might not be a problem as it would be to print a dark (e.g., black) background
+- I don't recommend changing the background only as other aspects of the graphics scheme (e.g., the color of the font and markers) are unlikely to be effective; i.e., all aspects of a graphics scheme (including the background) are chosen to work well together
+  - Solution: use a custom scheme designed to work with a dark background
+  - E.g., The [**neon** scheme](https://github.com/asjadnaqvi/Stata-schemes) is quite good
+    - Use **scheme(neon)** on the specific graph you want to change
+
+```{.stata-run}
+. *8.4.f - Use a different color scheme from colorpalette.
+. *   NOTE: Also need to change title and y-axis label colors to white
+. ridgeline new_cases, by(country) time(date) scheme(neon) palette(tol PuRd) ///
+>     lcol(none) labcolor(white) ///
+>     alpha(100) bwid(0.1) norm(local) plotregion(margin(l+10)) ///
+>     title("[8.4.f] Ridgeline plot of COVID-19 cases over time in different cou
+> ntries", color(white))
+
+```
+
+![](fig/dvs-8_4_f-ridgeline_plot-COVID.png){width=80% fig-alt="The filled ridgeline plot on a black background with the neon scheme, white title and country labels, and the same tol PuRd rainbow colors, from purple at the bottom through blue, green, and yellow to red at the top."}
+
+- This isn't actually the most effective graph. But fun!
+
+```{.stata-run}
+. *8.4.g - Just for fun -- one mimicking the Joy Division album cover
+. *   (not actually that effective -- but fun)
+. ridgeline new_cases if date > 22425, ///
+>     by(country) time(date) overlap(10) bwid(0.1) palette(black) alpha(100) nor
+> m(local) ///
+>     lc(white) lw(0.2) xlabel(none) laboff(40) labc(none) ///
+>     xtitle("") ytitle("") scheme(neon) ///
+>     title("{fontface Arial Bold:[8.4.g] The Joy Division look}", color(white))
+
+```
+
+![](fig/dvs-8_4_g-ridgeline_plot-COVID.png){width=80% fig-alt="Ridgeline plot styled like the Joy Division album cover: thin white lines filled in black on a black background, one per country with no labels, under the bold title [8.4.g] The Joy Division look."}

@@ -1,0 +1,164 @@
+---
+title: "12.2 Incorporating Distributional Information"
+---
+<<dd_version: 2>>
+
+:::: {.columns}
+::: {.column width="50%"}
+- Distributional information about an IV can be incorporated into plots of predictions via overlaid histograms, kernel density plots, or rug plots
+  - Especially useful when a distribution deviates notably from uniform or normal
+:::
+::: {.column width="50%"}
+![](images/mize-2019-wages-age-histogram.png){fig-alt="Predicted hourly wages by age and gender from Mize 2019: curved prediction lines with dashed confidence intervals for men (blue, peaking near 21 in the mid-50s) and women (red, peaking near 15), with an outlined histogram of age along the bottom of the plot."}
+
+Figure 1 from [Mize (2019)](https://www.sociologicalscience.com/articles-v6-4-81/)
+:::
+::::
+
+## Incorporating distributions in Stata
+
+- Adding these plots is somewhat difficult in Stata
+  - I probably would not go through the effort for most exploratory graphs
+  - I would put in the effort if this was to be the focal graph in a presentation or article
+- Easier of the two option is to use the **addplot( )** option to add a histogram or kernel density plot at the bottom of a prediction plot
+  - Specify this plot to have its own y-axis with the **yaxis(2)** option (for customization) but then omit it from the final graph with the **off** option
+
+```stata
+marginsplot, addplot(hist age, yaxis(2) off) …
+```
+
+- But first, look at the basic plot made to know what options are needed
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/gss", clear
+drop if year < 2000
+drop if employed != 1
+
+qui regress wages c.age##c.age##i.woman i.college i.race
+qui margins, at(age=(18(2)90) woman=(0 1))
+
+*12.2.a - Histogram to show distribution of x
+marginsplot, addplot(hist age, yaxis(2)) ///
+    title("[12.2.a] Predicted Hourly Wages Based on Age of Worker")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_2_a-wages_add_hist.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_2_a-wages_add_hist.png){width=80% fig-alt="Default marginsplot of predicted wages by age for men (red) and women (light blue) with markers and capped confidence intervals, overlaid by a large dark gray histogram of age on a second y-axis (density) that covers much of the plot and hides the prediction lines."}
+
+```{.stata-run}
+<<dd_do>>
+*12.2.b - Nicer graph with options
+marginsplot, plotopts(msym(i)) ///
+    recastci(rline) ciopts(lpat(dash) col(gs12)) ///
+    ytitle("Hourly Wages") xtitle("Age in Years") ///
+    title("[12.2.b] Predicted Hourly Wages Based on Age of Worker") ///
+    addplot(hist age, width(1) lcol(gs10) ///
+    fcol(none) yaxis(2) yscale(range(0 0.15) off alt axis(2)) ///
+    legend(order(3 "Men" 4 "Women")) xlab(20(10)90) ylab(0(5)30))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_2_b-wages_add_hist.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_2_b-wages_add_hist.png){width=80% fig-alt="Curved prediction lines for men (red, peaking near 23.5 in the mid-50s) and women (light blue, peaking near 17) with gray dashed confidence intervals, and a short, outlined gray histogram of age along the bottom of the plot showing that most workers are between about 22 and 62."}
+
+```{.stata-run}
+<<dd_do>>
+*12.2.c - Use a kernel density plot instead of a histogram
+marginsplot, addplot(kdensity age, yaxis(2)) ///
+    title("[12.2.c] Predicted Hourly Wages Based on Age of Worker")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_2_c-wages_add_kdensity.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_2_c-wages_add_kdensity.png){width=80% fig-alt="Default marginsplot of the predictions for men and women with a teal kernel density curve of age on a second y-axis that rises steeply above the prediction lines between ages 25 and 55."}
+
+```{.stata-run}
+<<dd_do>>
+*12.2.d - Nicer graph with options
+marginsplot, plotopts(msym(i)) ///
+    recastci(rline) ciopts(lpat(dash) col(gs12)) ///
+    ytitle("Hourly Wages") xtitle("Age in Years") ///
+    title("[12.2.d] Predicted Hourly Wages Based on Age of Worker") ///
+    addplot(kdensity age, width(1) lcol(gs10) ///
+    fcol(none) yaxis(2) yscale(range(0 0.15) off alt axis(2)) ///
+    legend(order(3 "Men" 4 "Women")) xlab(20(10)90) ylab(0(5)30))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_2_d-wages_add_kdensity.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_2_d-wages_add_kdensity.png){width=80% fig-alt="The nicer prediction plot for men and women with a low gray kernel density curve of age along the bottom, flat from about 25 to 55 and falling off after 60."}
+
+## Rug plots
+
+- Rug plots add a "tick" for each observation to show where the mass of an IV's distribution is
+- In Stata, create a new variable that includes the tick you want---I find a vertical tick or "pipe" useful
+- Depending on your IV, it is often useful to jitter the variable. E.g., For age only integers are included in the data so it is hard to see exactly how many people are, e.g. 40, because everyone from 40 years old and 0 days to people 40 years old and 364 days are just coded 40
+  - Solution, add random noise to jitter the variable
+- Finally, determine where on the y-axis you want the rug and make a variable with that y-axis coordinate
+
+```{.stata-run}
+<<dd_do>>
+gen pipe = "|" if age != .       // What rug looks like
+gen agerand = age + rnormal(0,1) // "jitter" age
+gen where = 0                    // Where on y-axis to put 1st rug
+gen where2 = 1.2                 // Where on y-axis to put 2nd rug
+
+*12.2.e
+marginsplot, ylab(0(5)30) ///
+    addplot(scatter where agerand, ms(none) mlabel(pipe)) ///
+    title("[12.2.e] Predicted Hourly Wages Based on Age of Worker")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_2_e-wages_add_rug.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_2_e-wages_add_rug.png){width=80% fig-alt="Default marginsplot of the predictions for men and women with a dense teal rug of tick marks along the bottom at y = 0, one tick per worker's jittered age, thinning out after about age 75."}
+
+```{.stata-run}
+<<dd_do>>
+*12.2.f
+marginsplot, plotopts(msym(i)) ///
+    recastci(rline) ciopts(lpat(dash) col(gs12)) ///
+    ytitle("Hourly Wages") xtitle("Age in Years") ///
+    title("[12.2.f] Predicted Hourly Wages Based on Age of Worker") ///
+    addplot(scatter where agerand if woman == 0, ///
+        ms(none) mlabel(pipe) mlabcol(gs12) mlabpos(0) ///
+    legend(order(3 "Men" 4 "Women")) xlab(20(10)90) ylab(0(5)30))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_2_f-wages_add_rug.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_2_f-wages_add_rug.png){width=80% fig-alt="The nicer prediction plot for men and women with a light gray rug of ticks along the bottom showing men's ages."}
+
+```{.stata-run}
+<<dd_do>>
+*12.2.g - separate rugs for men and women
+marginsplot, plotopts(msym(i)) ///
+    recastci(rline) ciopts(lpat(dash) col(gs12)) ///
+    ytitle("Hourly Wages") xtitle("Age in Years") ///
+    title("[12.2.g] Predicted Hourly Wages Based on Age of Worker") ///
+    addplot(scatter where2 agerand if woman == 0, ///
+        ms(none) mlabel(pipe) mlabcol(red*1.2) mlabpos(0) || ///
+    scatter where agerand if woman == 1, ///
+        ms(none) mlabel(pipe) mlabcol(eltblue) mlabpos(0) ///
+    legend(order(3 "Men" 4 "Women")) xlab(20(10)90) ylab(0(5)30))
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-12_2_g-wages_add_rug.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-12_2_g-wages_add_rug.png){width=80% fig-alt="The nicer prediction plot with two rugs along the bottom: a red rug of men's ages just above a light blue rug of women's ages."}

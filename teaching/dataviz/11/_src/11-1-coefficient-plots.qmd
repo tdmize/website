@@ -1,0 +1,334 @@
+---
+title: "11.1 Coefficient Plots"
+---
+<<dd_version: 2>>
+
+:::: {.columns}
+::: {.column width="45%"}
+- Coefficient plots are very effective for replacing regression tables (of coefficients) in talks and (sometimes) in articles/reports
+  - Coefficient plots also better display multiple model results than tables---making it easy to compare estimates across models
+    - Measures of uncertainty (e.g., CIs) are also easily incorporated and visually easily processed
+:::
+::: {.column width="55%"}
+![](images/petts-mize-kaufman-2022-coefplot.png){fig-alt="Coefficient plot titled Effects of Experimental Conditions on Commitment Penalty, separate models for mothers (red hollow markers) and fathers (light blue markers), with standardized coefficients and confidence intervals for weeks paid leave taken, wage replacement, weeks leave offered, supportive workplace, maternity/paternity, and state policy; weeks paid leave taken is about -0.2 for both, and the other effects range from about -0.1 to 0.2."}
+
+Figure 1 from [Petts, Mize, and Kaufman 2022](https://drive.google.com/file/d/1jx7l6Rl9AbR4_YRxJZPwqWG-F0Ti1lgJ/view?usp=sharing)
+:::
+::::
+
+## The coefplot command
+
+- Despite the name---coefficients plots (which are really just dot plots with confidence intervals)---can be used to present almost any metric
+  - Earlier in these notes, I used a "coefficient plot" to show group means and CIs
+  - Other metrics than coefficients (which are often more helpful)---e.g., marginal effects---can also be presented in the same type of plot
+- **Stata**: [**coefplot**](https://www.stata.com/meeting/germany14/abstracts/materials/de14_jann.pdf)
+
+## Using coefplot in Stata
+
+- To plot a single model of coefficient estimates, simply estimate the model and then run **coefplot**
+- To overlay multiple models, save each set of estimates with **est store**
+  - Label the estimates in the **label( )** option on **coefplot** for the legend
+- I like to add a line to signify "no effect". For coefficients **xline(0)**
+- Dropping the constant term from the graph is optional but helps the readability of the following plot via the **drop(\_cons)** option
+- Multiple levels of the confidence intervals can be specified in a **level( )** option, e.g. **level(95 99 99.9)**
+  - Smoothed confidence intervals come from the **cismooth** option
+  - See the examples below
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/addhealth4", clear
+
+regress subjclass i.woman i.race3 c.age c.income i.college i.workstat
+
+*11.1.a
+coefplot, xline(0) xlab(-1(.5)1) baselevels ciop(col(gs12)) drop(_cons 0.woman) ///
+    title("[11.1.a] Predictors of Subjective Class Standing - Linear Regression") ///
+    note("Effects above zero indicate higher subjective class standing")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-11_1_a-reg_subjclass.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-11_1_a-reg_subjclass.png){width=80% fig-alt="Coefficient plot of a linear regression of subjective class standing, with red hollow markers, gray 95% confidence interval lines, and a dashed line at zero on an x-axis from -1 to 1: woman about 0.15; Black -0.11 and other race -0.04 (wide interval) relative to white; age and personal income about 0.01 and 0.02, close to zero; college degree 0.94; part time -0.04 and unemployed -0.11 relative to full time. Base categories (white, no college, full time) sit at zero."}
+
+## Presenting multiple model results
+
+- Coefficient plots are very effective when the goal is to compare effects across models
+- E.g., If multiple models are fit for different groups, useful to plot coefficients from each model for easy comparison of effects
+  - Confidence intervals are very important here
+- Estimate each model
+  - Save the estimates
+  - Use coefplot to plot estimates
+
+```{.stata-run}
+<<dd_do>>
+*Separate models for men and women
+regress subjclass i.race3 c.age c.income i.college i.workstat if woman == 0
+est store scmen
+
+regress subjclass i.race3 c.age c.income i.college i.workstat if woman == 1
+est store scwom
+
+*11.1.b
+coefplot (scmen, label("Men")) (scwom, label("Women")), ///
+    xline(0) xlab(-1(.5)1) baselevels ciop(col(gs12)) drop(*_cons) ///
+    title("[11.1.b] Predictors of Subjective Class Standing - Linear Regression") ///
+    subtitle("Separate Models for Men and Women") ///
+    note("Effects above zero indicate higher subjective class standing")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-11_1_b-reg_subjclass-2_models.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-11_1_b-reg_subjclass-2_models.png){width=80% fig-alt="Coefficient plot of the same predictors from separate models for men (red hollow markers) and women (light blue markers), each with gray confidence interval lines: Black 0.01 for men and -0.18 for women; other race -0.06 and -0.02, both with wide intervals; age and personal income close to zero for both; college degree 1.04 for men and 0.90 for women; part time 0.02 and -0.09; unemployed -0.19 and -0.12."}
+
+```{.stata-run}
+<<dd_do>>
+*11.1.d - Smoothed CIs
+coefplot (scmen, label("Men")) (scwom, label("Women")), ///
+    xline(0) xlab(-1(.5)1) baselevels cismooth drop(*_cons) ///
+    title("[11.1.d] Predictors of Subjective Class Standing - Linear Regression") ///
+    subtitle("Separate Models for Men and Women") ///
+    note("Effects above zero indicate higher subjective class standing")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-11_1_d-reg_subjclass-2_models.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-11_1_d-reg_subjclass-2_models.png){width=80% fig-alt="The same two-model coefficient plot with smoothed confidence intervals: each estimate's interval is a band in the marker's color (red for men, light blue for women) that fades out toward its ends."}
+
+### Published example
+
+![](images/hainmueller-2015-coefplot.png){width=70% fig-alt="Published multi-panel coefficient plot: effects of immigrant attributes (gender, origin, age, years since arrival, education, integration status, German proficiency) on rejection probability, in seven panels for a behavioral benchmark and six survey designs (paired conjoint, paired conjoint forced choice, paired vignette, single conjoint, single vignette, and a student sample), with colored dots and confidence intervals around zero."}
+
+Figure 1 from [Hainmueller, Hangartner, and Yamamoto 2015](https://doi.org/10.1073/pnas.1416587112)
+
+## Standardized coefficients
+
+- A brief primer (or reminder) of what standardized coefficients are in the linear regression context
+- Standardized coefficients convert the metric of the coefficient (β) into standard deviation units
+  - We can **x-standardize** so the coefficient is in terms of a standard deviation increase in x\*
+  - We can **y-standardize** so the coefficient is in terms of a standard deviation of y
+  - We can **fully (xy) standardize** (apply both x and y standardization)
+
+\*Note that we only x-standardize continuous IVs
+
+- To **x-standardize**:
+
+$$y = \beta_{0} + \left( \sigma_{1}\beta_{1} \right)\frac{x_{1}}{\sigma_{1}} + \left( \sigma_{2}\beta_{2} \right)\frac{x_{2}}{\sigma_{2}} + \varepsilon$$
+
+- Interpretation: *For a standard deviation increase in x, y is expected to change by β*
+- To **y-standardize**:
+
+$$\frac{y}{\sigma_{y}} = \frac{\beta_{0}}{\sigma_{y}} + \frac{\beta_{1}}{\sigma_{y}}x_{1} + \frac{\beta_{2}}{\sigma_{y}}x_{2} + \frac{\varepsilon}{\sigma_{y}}$$
+
+- Interpretation: *For a one-unit increase in x, y is expected to change by β standard deviations*
+- To **xy** AKA **fully-standardize** (sometimes called "beta" coefficients):
+
+$$\frac{y}{\sigma_{y}} = \frac{\beta_{0}}{\sigma_{y}} + \left( \frac{\sigma_{1}\beta_{1}}{\sigma_{y}} \right)\frac{x_{1}}{\sigma_{1}} + \left( \frac{\sigma_{2}\beta_{2}}{\sigma_{y}} \right)\frac{x_{2}}{\sigma_{2}} + \frac{\varepsilon}{\sigma_{y}}$$
+
+- Interpretation: *For a standard deviation increase in x, y is expected to change by β standard deviations*
+
+## Standardized coefficients example in Stata
+
+- Consider a very simple example predicting hourly wages (in \$ units) with years of education completed
+
+```{.stata-run}
+. tabstat wages edyrs, stat(mean sd) col(stat) format(%4.2f)
+
+    variable |      mean        sd
+-------------+--------------------
+       wages |     15.98     12.65
+       edyrs |     13.54      2.90
+----------------------------------
+
+. reg wages edyrs
+
+      Source |       SS           df       MS      Number of obs   =    21,688
+-------------+----------------------------------   F(1, 21686)     =   2579.70
+       Model |  368917.734         1  368917.734   Prob > F        =    0.0000
+    Residual |  3101269.72    21,686  143.007919   R-squared       =    0.1063
+-------------+----------------------------------   Adj R-squared   =    0.1063
+       Total |  3470187.46    21,687  160.012333   Root MSE        =    11.959
+
+------------------------------------------------------------------------------
+       wages |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+       edyrs |      1.422      0.028   50.791   0.000        1.367       1.477
+       _cons |     -3.277      0.388   -8.450   0.000       -4.037      -2.517
+------------------------------------------------------------------------------
+
+. di 1.422 * 2.90     // x-standardized coef
+4.1238
+
+. di 1.422 / 12.65    // y-standardized coef
+.11241107
+
+. di (1.422 * 2.90) / 12.65   // xy (fully) standardized coef
+.32599209
+```
+
+- The [Long and Freese (2014)](https://www.stata.com/bookstore/regression-models-categorical-dependent-variables/) SPost command **listcoef** with the **std** option reports x, y, and xy standardized coefficients
+
+```{.stata-run}
+. listcoef, std
+
+  Observed SD: 12.6496
+
+-------------------------------------------------------------------------------
+             |         b        t    P>|t|    bStdX    bStdY   bStdXY     SDofX
+-------------+-----------------------------------------------------------------
+       edyrs |    1.4220   50.791    0.000    4.124    0.112    0.326     2.900
+    constant |   -3.2770   -8.450    0.000        .        .        .         .
+-------------------------------------------------------------------------------
+```
+
+## Standardized coefficients with coefplot
+
+- **coefplot** doesn't directly support standardized coefficients
+  - But, fairly easy to do yourself ([see discussion and examples here](https://repec.sowi.unibe.ch/stata/coefplot/estimates.html#h-5))
+- For x-standardized coefficients, first standardize each continuous IV
+- Then, refit the model with these new variables
+- Then, use **coefplot** per usual
+
+```{.stata-run}
+<<dd_do>>
+egen ageSD = std(age)
+lab var ageSD "Age +SD"
+egen incomeSD = std(income)
+lab var incomeSD "Income +SD"
+
+regress subjclass i.woman i.race3 c.ageSD c.incomeSD i.college i.workstat
+
+*11.1.e
+coefplot, xline(0) xlab(-1(.5)1) baselevels ciop(col(gs12)) ///
+    drop(_cons 0.woman) ///
+    title("[11.1.e] Predictors of Subjective Class Standing - Linear Regression") ///
+    subtitle("x-standardized coefficients for continuous IVs") ///
+    note("Effects above zero indicate higher subjective class standing")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-11_1_e-reg_subjclass_SD_coefs.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-11_1_e-reg_subjclass_SD_coefs.png){width=80% fig-alt="The single-model coefficient plot with the continuous IVs standardized: Age +SD about 0.02 and Income +SD about 0.52, while the other estimates are unchanged (woman 0.15, Black -0.11, other race -0.04, college degree 0.94, part time -0.04, unemployed -0.11)."}
+
+## Alternative method using the rescale( ) option
+
+- Can accomplish the same goal using the **rescale( )** option
+  - First, calculate SD of each continuous IV
+  - Then, rescale those coefficient by their SD
+    - Note **rescale( )** multiplies the coefficient by the specified value
+
+```{.stata-run}
+<<dd_do>>
+sum age income
+
+qui regress subjclass i.woman i.race3 c.age c.income i.college i.workstat
+
+*11.1.f
+coefplot, xline(0) xlab(-1(.5)1) baselevels ciop(col(gs12)) drop(_cons 0.woman) ///
+    title("[11.1.f] Predictors of Subjective Class Standing - Linear Regression") ///
+    subtitle("x-standardized coefficients for continuous IVs") ///
+    note("Effects above zero indicate higher subjective class standing") ///
+    rescale(age = 1.800729 income = 27.21086)
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-11_1_f-reg_subjclass_SD_coefs.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-11_1_f-reg_subjclass_SD_coefs.png){width=80% fig-alt="The same x-standardized estimates made with rescale( ) on the original model: age about 0.02 and personal income about 0.52 per standard deviation, other estimates unchanged."}
+
+## y-standardized coefficients
+
+- To y-standardize the coefficients, use the **transform( )** option
+  - Divide the coefficients by the SD of y
+- Some notes:
+  - Use **\*** to refer to all coefficients
+  - Use **@** to refer to the values (coefficients) to be transformed
+  - Place the mathematical expression in quotes
+
+```{.stata-run}
+<<dd_do>>
+sum subjclass
+
+*11.1.g
+coefplot, xline(0) xlab(-1(.5)1) baselevels ciop(col(gs12)) ///
+    drop(_cons 0.woman) rescale(age = 1.8 income = 27.2) ///
+    title("[11.1.g] Predictors of Subjective Class Standing - Linear Regression") ///
+    subtitle("y-standardized coefficients") ///
+    note("Effects above zero indicate higher subjective class standing") ///
+    transform(* = "@ / 1.686847")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-11_1_g-reg_subjclass_y-SD_coefs.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-11_1_g-reg_subjclass_y-SD_coefs.png){width=80% fig-alt="Coefficient plot with every estimate divided by the standard deviation of subjective class standing (1.69), so all are smaller: woman about 0.09, Black -0.06, other race -0.03, age 0.01, personal income 0.31, college degree 0.56, part time -0.02, and unemployed -0.06."}
+
+## Coefficient plots: not just for coefficients
+
+- Increasingly, most health and social science fields are moving towards reporting marginal effects for categorical models instead of coefficients (more on marginal effects in [Section 13](../13/index.qmd))
+- A "coefficient plot" can be used to plot any effect
+- After you estimate the regression model use **margins** to calculate the marginal effects
+  - Make sure to **post** the results
+  - Store the estimates
+  - Use **coefplot** to plot the estimates
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/pew16", clear
+
+logit trump i.woman c.age ib4.educ i.religB c.income ib3.region, or
+margins, dydx(*) post
+est store ames
+
+*11.2.a - Traditional CIs
+coefplot ames, xline(0) xlab(-.4(.1).4) ciop(col(gs12)) ///
+    baselevels drop(0.woman 0.religB) ///
+    title("[11.2.a] Binary Logit: Average Marginal Effects of Support for Trump vs Clinton") ///
+    note("Effects above zero indicate more support for Trump")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-11_2_a-ames_CIs.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-11_2_a-ames_CIs.png){width=80% fig-alt="Coefficient plot of average marginal effects on the probability of supporting Trump versus Clinton, with red hollow markers and gray 95% confidence interval lines on an x-axis from -0.4 to 0.4: woman -0.14; age and income about 0; less than HS -0.20 (wide interval), HS degree 0.14, and some college 0.06 relative to bachelor's; graduate degree -0.17; religious 0.19; Northeast -0.11, Midwest -0.01, and West -0.09 relative to the South."}
+
+```{.stata-run}
+<<dd_do>>
+*11.2.b - Traditional CIs but with "caps" at each end
+coefplot ames, xline(0) xlab(-.4(.1).4) ciopts(recast(rcap) col(gs12)) ///
+    baselevels drop(0.woman 0.religB) ///
+    title("[11.2.b] Binary Logit: Average Marginal Effects of Support for Trump vs Clinton") ///
+    note("Effects above zero indicate more support for Trump")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-11_2_b-ames_CIs_rcap.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-11_2_b-ames_CIs_rcap.png){width=80% fig-alt="The same average marginal effects with capped gray confidence intervals."}
+
+```{.stata-run}
+<<dd_do>>
+*11.2.c - Confidence intervals with multiple levels (99.9 99 95)
+coefplot ames, xline(0) xlab(-.4(.1).4) levels(99.9 99 95) ///
+    ciop(col(gs14 gs12 gs10)) ///
+    baselevels drop(0.woman 0.religB) ///
+    title("[11.2.c] Binary Logit: Average Marginal Effects of Support for Trump vs Clinton") ///
+    note("Effects above zero indicate more support for Trump")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-11_2_c-ames_CIs_levels.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-11_2_c-ames_CIs_levels.png){width=80% fig-alt="The same average marginal effects with three nested confidence intervals for each estimate: a thin, light gray 99.9% interval, a thicker 99% interval, and the thickest, darkest 95% interval."}

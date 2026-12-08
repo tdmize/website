@@ -1,0 +1,68 @@
+---
+title: "Stata Factor Syntax"
+---
+<<dd_version: 2>>
+
+- You should always use factor syntax when fitting regression models in Stata
+- Factor syntax provides information to Stata about whether an IV should be treated as continuous or as nominal/binary
+  - Extremely important for calculations of predictions and marginal effects
+  - Also important when you have "linked" IVs such as polynomials, e.g. *age* and *age^2^*
+- The "**c.**" prefix to an IV tells Stata that an IV is to be treated as continuous
+- The "**i.**" prefix tells Stata the IV should be treated as nominal/binary
+
+## Regression models with factor syntax
+
+- For linear regression models in Stata, use the **regress** command:
+
+```stata
+regress depvar indepvar1 indepvar2 indepvar3 …
+```
+
+```{.stata-run}
+. regress occprest c.age i.woman i.college
+
+      Source |       SS           df       MS      Number of obs   =    58,302
+-------------+----------------------------------   F(3, 58298)     =   6234.67
+       Model |  2768406.58         3  922802.195   Prob > F        =    0.0000
+    Residual |  8628761.96    58,298  148.011286   R-squared       =    0.2429
+-------------+----------------------------------   Adj R-squared   =    0.2429
+       Total |  11397168.5    58,301  195.488389   Root MSE        =    12.166
+
+-------------------------------------------------------------------------------
+     occprest |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+--------------+----------------------------------------------------------------
+          age |      0.041      0.003   14.025   0.000        0.035       0.047
+              |
+        woman |
+       Women  |     -0.183      0.101   -1.807   0.071       -0.381       0.015
+              |
+      college |
+College De..  |     16.432      0.121  136.164   0.000       16.195      16.668
+        _cons |     36.629      0.157  233.660   0.000       36.322      36.936
+-------------------------------------------------------------------------------
+```
+
+## Giant regression tables in talks = ☹
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/gss", clear
+
+qui reg logwages woman
+est store m1
+qui reg logwages woman i.degree i.race age
+est store m2
+qui reg logwages woman i.degree i.race age married numchild i.relig i.metro i.region4
+est store m3
+<</dd_do>>
+<<dd_do: quietly>>
+set linesize 120
+<</dd_do>>
+<<dd_do>>
+esttab m1 m2 m3, nobase b(2) se(2) wide label nomtitles ///
+    title("[11.0] Linear Regression Results - Log Hourly Wages")
+<</dd_do>>
+<<dd_do: quietly>>
+set linesize 80
+<</dd_do>>
+```

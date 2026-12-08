@@ -1,0 +1,135 @@
+---
+title: "8.1 Arrow Plots"
+---
+
+:::: {.columns}
+::: {.column width="65%"}
+- Arrow plots work well when there are only two time points
+  - Plot the value at time 1 as a dot / beginning of arrow
+  - Plot the value at time 2 as the end of an arrow
+  - **Direction** of arrow helps emphasize direction of change over time
+  - **Length** of arrow displays amount of change over time
+- Often, plot observed values at times 1 and 2 with the arrow showing the amount of change (as example here shows)
+  - This makes clear the absolute starting and ending values
+:::
+::: {.column width="35%"}
+![](images/arrow-plot-example.png){fig-alt="Example arrow plot titled Scores before vs. after stimulation: one horizontal arrow per participant from the score before (a dot) to the score after (the arrowhead), on a scale from -2 to 2; most arrows point right."}
+:::
+::::
+
+## Arrow plot options
+
+:::: {.columns}
+::: {.column width="65%"}
+- An alternative structure is to plot the **amount of change** between the two time points
+  - Instead of starting the arrow at the initial value, instead center all arrows at a starting value at 0
+  - Make time 2's plotted value (end of the arrow) be the change since time 1
+- The change plot is useful when you don't need to know the initial or ending value
+  - But, it obscures the absolute starting and ending values of the variables being plotted
+:::
+::: {.column width="35%"}
+![](images/arrow-plot-change-example.png){fig-alt="The same data as a change plot titled Changes in scores: every arrow starts at 0 and ends at the participant's change, sorted from the largest increase (about 2) at the top to the largest decrease (about -1) at the bottom."}
+:::
+::::
+
+## Arrow plots with twoway pcarrow
+
+- In Stata, [**twoway pcarrow**](https://www.stata.com/manuals/g-2graphtwowaypcarrow.pdf)
+
+```stata
+twoway pcarrow group dv_start group dv_end
+```
+
+- Where you have a grouping variable and two variables representing the beginning and ending values of the outcome variable (*dv*)
+- Often, want to overlay both an arrow plot and a scatter plot
+  - The scatter plot can show a point for where the starting value is
+
+```stata
+twoway pcarrow group dv_start group dv_end || ///
+    scatter group dv_start
+```
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/gss", clear
+(gss.dta | GSS 1972 - 2016 Data | DMV Workshop)
+
+. drop if degree >= .
+(173 observations deleted)
+
+. 
+. *Generate variables to indicate specific year
+. gen gayok16 = gayokB if year == 2016
+(60,490 missing values generated)
+
+. gen gayok74 = gayokB if year == 1974
+(60,933 missing values generated)
+
+. 
+. *Collapse data to summary statistics
+. collapse (mean) gayok16 gayok74, by(degree)
+
+. 
+. *8.1.a
+. twoway pcarrow degree gayok74 degree gayok16, lcolor(black) mcolor(black) || /
+> //
+>     scatter degree gayok74, ///
+>     msym(oh) mcol(black) ylabel(, valuelabel) ytitle("") ///
+>     legend(off) xlab(0(.2)1) ///
+>     title("[8.1.a] Shift in Opinion of Same-Sex Relationships from 1974 - 2016
+> ") ///
+>     subtitle("Broken Down by Level of Education") ///
+>     xtitle(`"Proportion Viewing Same-Sex Relationships as "Not Wrong at All""'
+> )
+
+```
+
+![](fig/dvs-8_1_a-arrow_ss_relations.png){width=80% fig-alt="Arrow plot with one horizontal black arrow per education level, from a hollow circle at the 1974 proportion viewing same-sex relationships as not wrong at all to the arrowhead at the 2016 proportion: lt high school about .08 to .28, high school .14 to .49, junior college .30 to .57, bachelor .27 to .61, and graduate .24 to .72."}
+
+## Plotting amount of change
+
+- First, create an amount of change variable
+
+```stata
+gen change_var = dv_end - dv_start
+```
+
+- Also, create a placeholder variable with zeroes to place the start of the arrow at zero on the plot
+
+```stata
+gen zero = 0
+```
+
+- Use **twoway pcarrow** to make the plot (I don't find a **scatter** needed here)
+  - Add a x-axis line at 0 to emphasize where no change is with **xline(0)**
+
+```{.stata-run}
+. *8.1.b - Plot amount of change rather than actual values
+. 
+. *Create amount of change variable
+. gen change74_16 = gayok16 - gayok74
+
+. lab var change74_16 "Change in opinion 1974 to 2016"
+
+. 
+. *Need a variable to align effects at zero (starting levels)
+. gen zero = 0
+
+. 
+. twoway pcarrow degree zero degree change74_16, ///
+>     xline(0) lcolor(black) mcolor(black) ///
+>     msym(oh) mcol(black) ylabel(, valuelabel) ytitle("") ///
+>     legend(off) xlab(-.5(.1).6) ///
+>     title("[8.1.b] Change in Support for Same-Sex Relationships from 1974 - 20
+> 16") ///
+>     subtitle("Broken Down by Level of Education") ///
+>     xtitle("Proportion Change In View of Same-Sex Relationships")
+
+```
+
+![](fig/dvs-8_1_b-arrow_ss_relations.png){width=80% fig-alt="Change arrow plot with every arrow starting at a dashed vertical line at 0 and pointing right to the 1974 to 2016 change for each education level: about .20 for lt high school, .35 for high school, .27 for junior college, .34 for bachelor, and .48 for graduate."}
+
+### Published example
+
+![](images/mize-kaufman-petts-2021-arrow-plot.png){width=70% fig-alt="Published change arrow plot (Figure 1. Shifts in gendered parenting attitudes from pre- to mid-COVID-19): arrows starting at 0 for 10 attitudes about fathers (light blue) and 9 about mothers (red), pointing left for less traditional and right for more traditional, with dashed arrows for nonsignificant changes; most fathers' arrows point right, and the mothers' arrows point both ways."}
+
+\*Plot from [Mize, Kaufman, and Petts 2021](https://doi.org/10.1177/23780231211013128)

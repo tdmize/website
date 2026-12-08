@@ -1,0 +1,314 @@
+---
+title: "9.5 General Advice: Color"
+---
+<<dd_version: 2>>
+
+:::: {.columns}
+::: {.column width="35%"}
+![](images/healy-color-schemes.png){fig-alt="Five example color scales from Healy 2018: Sequential Grayscale, Sequential Blue to Gray, Sequential Terrain (green to tan to white), Diverging (blue through white to dark red), and Unordered Hues (five distinct pastel colors)."}
+
+\*Color chart from [Healy 2018](http://socviz.co/lookatdata.html)
+:::
+::: {.column width="65%"}
+- The color scheme (sequence of colors) on your graph should work for you---not against you
+- **Nominal** (unordered) color schemes are best when you want distinct visual separation for each aspect of the plot
+  - E.g., For a nominal variable such as race/ethnicity
+- **Ordinal** (sequential) color schemes work best for representing data that has a natural order
+  - E.g., Age groups (e.g., generations) or Likert response options
+- **Diverging** color schemes have a natural midpoint and diverge to both extremes
+  - E.g., Political views
+:::
+::::
+
+## More general advice on color
+
+- Graphs that require many ordinal values necessitate a distinguishable gradient
+  - Most any color can be distinguished for ≈5 different ordered shades
+  - For \> 5 shades, grayscale is the most effective gradient for visually discerning differences
+- The main colors on a graphic should be distinguishable even when printed in black & white
+  - Most all journals allow color figures for the online version
+    - However, most only print in black & white
+  - But if your color scheme also works in black & white, no need to make two figures (more in the [Graphics Schemes section](9-9-graphics-schemes.qmd))
+- Avoid combining red and green
+  - Red-green colorblindness is by far the most common type of colorblindness, [affecting up to 8%](https://nei.nih.gov/health/color_blindness/facts_about) of some groups (more discussion of colorblind friendly colors in the [Graphics Schemes section](9-9-graphics-schemes.qmd))
+
+## Nominal scheme color limits
+
+- With a nominal scheme, it is hard to distinguish more than ≈6 colors and *"...the task of matching colors to categories becomes too burdensome to be useful..." ([Wilke 2019](https://clauswilke.com/dataviz/index.html) p.234)*
+
+```{.stata-run}
+<<dd_do>>
+*Mize 2025 SPQ data on stereotypes
+use "https://tdmize.github.io/data/data/cgr", clear
+
+*collapse to means by experimental condition
+collapse compSS warmSS if ordcond == 2, by(cond)
+list
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*9.5.a - discrete color for each marker
+twoway scatter warmSS compSS, ///
+    colorvar(cond) colordiscrete coloruseplegend ///
+    zlabel(, valuelabel) colorrule(phue) ///
+    ytitle("Warmth") xtitle("Competence") ylab(3(1)7) xlab(3(1)7) ///
+    title("[9.5.a] Warmth and competence stereotypes of gender X racial-ethnic groups")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_5_a-scatter_discrete_color.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_5_a-scatter_discrete_color.png){width=80% fig-alt="Scatterplot of mean warmth against mean competence stereotypes for 26 gender by racial-ethnic groups, each marker a different color with a long legend of all 26 group names; so many similar colors make it nearly impossible to match a marker to its group."}
+
+Data from [Mize 2025](../../../research/mize_2025_spq.qmd)
+
+- With many categories, can be more effective to directly label the markers/lines
+
+```{.stata-run}
+<<dd_do>>
+*9.5.b - directly labelled markers
+twoway scatter warmSS compSS, mlabel(cond) ///
+    ytitle("Warmth") xtitle("Competence") ylab(3(1)7) xlab(3(1)7) ///
+    title("[9.5.b] Warmth and competence stereotypes of gender X racial-ethnic groups")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_5_b-scatter_direct_labels.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_5_b-scatter_direct_labels.png){width=80% fig-alt="The same scatterplot with each red marker labeled directly with its group name; most groups sit at competence 5 to 6.5 and warmth 4 to 6, with some overlapping labels, while Pakistani, Middle Eastern, Iranian, and Saudi Arabian women are rated low on competence (about 3.3 to 3.8)."}
+
+Data from [Mize 2025](../../../research/mize_2025_spq.qmd)
+
+## Use logical colors
+
+- The colors you chose should not fight against logic or the audience's inclinations
+  - E.g., When you think of Democrats: what color do you think of? For Republicans? For the Green Party?
+    - But depends on your context and audience!
+
+![](images/franconeri-2021-climate-colors.png){width=80% fig-alt="Figure from Franconeri 2021: a line graph of global temperature in Fahrenheit from 1850 to about 2018, rising from about 56.7 to 58.5, next to The Economist's climate issue cover, which shows the same data as vertical stripes colored from blue for colder years to red for hotter years."}
+
+\*From [Franconeri 2021](https://doi.org/10.1177/09637214211009512). The colors correspond to the values of the temperature; the blue (for colder temps) and red (for hotter temps) are logical choices
+
+## General advice: color options in Stata
+
+- The [**full_palette**](https://ideas.repec.org/c/boc/bocode/s431401.html) user-written command in Stata is very useful to quickly see what the name of commonly used Stata colors are
+  - See example below
+- A quirk of **full_palette** is that for this purpose (showing all available colors) it should be run when no data is loaded in memory
+  - I recommend using it immediately upon opening Stata
+
+### Stata graphics color options: via full_palette
+
+```{.stata-run}
+<<dd_do>>
+clear
+full_palette
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_5-full_palette.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_5-full_palette.png){width=80% fig-alt="Grid from full_palette of about 65 named Stata colors, each shown as a swatch with its name and RGB code, such as blue 0 0 255, cranberry 193 5 52, navy 26 71 111, and the grays gs0 to gs16."}
+
+- Note: RGB codes listed along with color name
+
+## More color options via colorpalette
+
+- The [**colorpalette**](https://repec.sowi.unibe.ch/stata/palettes/colors.html#collections) command allows you to visualize and save numerous color schemes ([Jann 2023](https://doi.org/10.1177/1536867X231175264))
+  - Here are Stata's built-in color schemes:
+
+```{.stata-run}
+<<dd_do>>
+*see all the options here:
+*   https://repec.sowi.unibe.ch/stata/palettes/colors.html#collections
+
+*9.5.c - show built-in Stata color schemes
+colorpalette, lcolor(black): st / s2 / s1 / s1r / economist / mono
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_5_c-colorpalette_stata.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_5_c-colorpalette_stata.png){width=80% fig-alt="Rows of color swatches for Stata's built-in color schemes st, s2, s1, s1r, economist, and mono."}
+
+### Available options with colorpalette
+
+- There are **a lot** of available color schemes with **colorpalette**
+  - I include a few I like below
+  - See them [all visualized here](https://repec.sowi.unibe.ch/stata/palettes/colors.html#collections)
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/colorpalette-tol.png){fig-alt="Swatches of the tol sequential, rainbow, and diverging palettes: YlOrBr, iridescent, PuRd, PuBr, WhRd, WhBr, sunset, BuRd, and PRGn."}
+:::
+::: {.column width="50%"}
+![](images/colorpalette-ptol.png){fig-alt="Swatches of the ptol qualitative, rainbow, and diverging palettes with 4 to 12 colors each."}
+:::
+::::
+
+:::: {.columns}
+::: {.column width="50%"}
+![](images/colorpalette-colorbrewer.png){fig-alt="Swatches of the ColorBrewer sequential single-hue palettes Blues, Greens, Greys, Oranges, Purples, and Reds, each with 9 shades from light to dark."}
+:::
+::: {.column width="50%"}
+![](images/colorpalette-wes-anderson.png){fig-alt="Swatches of the Wes Anderson palettes in colorpalette (BottleRocket1, BottleRocket2, Rushmore1, Royal1, Royal2, Zissou1, Darjeeling1, Darjeeling2, Chevalier1, FantasticFox1), with the colorpalette command that draws them."}
+:::
+::::
+
+## Specifying specific colors
+
+- Stata allows you to [specify custom colors](https://www.stata.com/manuals13/g-4colorstyle.pdf), e.g., via the RGB (red/green/blue) code
+  - A useful [Hex code to RGB converter](https://www.rapidtables.com/convert/color/hex-to-rgb.html?hex=cfb991)
+
+:::: {.columns}
+::: {.column width="40%"}
+![](images/purdue-logo.jpeg){fig-alt="Purdue University logo: the gold and black Motion P next to the word PURDUE UNIVERSITY."}
+:::
+::: {.column width="60%"}
+![](images/purdue-brand-colors.png){fig-alt="Purdue brand colors with hex codes: primary colors Boilermaker Gold CFB991 and Black 000000, and supporting colors Aged 8E6F3E, Rush DAAA00, Field DDB945, Dust EBD99F, Steel 555960, Cool Gray 6F727B, Railway Gray 9D9795, and Steam C4BFC0."}
+:::
+::::
+
+### Example of custom colors
+
+- Simply list the RGB values in a **color( )** option rather than a color name
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/gss", clear
+
+*9.5.e - specify custom (Purdue) colors via RGB values
+graph bar, over(degree) asyvars ///
+    bar(1, color(207 185 145)) bar(2, color(0 0 0)) bar(3, color(221 185 69)) ///
+    bar(4, color(85 89 96)) bar(5, color(235 217 159)) ///
+    title("[9.5.e] Using custom RGB values for colors (Purdue colors)")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_5_e-Purdue_colors.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_5_e-Purdue_colors.png){width=80% fig-alt="Bar chart of the percent of GSS respondents with each highest degree in Purdue colors: lt high school about 21 percent in Boilermaker Gold, high school about 51 in black, junior college about 5.5 in Field gold, bachelor about 14.5 in Steel gray, and graduate about 7 in Dust."}
+
+![](images/mcap-logo.png){width=40% fig-alt="The Methodology Center at Purdue University logo, drawn in Purdue gold, black, and gray."}
+
+\*[Read about The Methodology Center logo](https://www.purdue.edu/research/mcap/about/About%20Our%20Logo.php)
+
+## Saving colors with colorpalette
+
+- A neat feature of **colorpalette** is you can save the color names as locals or globals that contain the RGB values to then use for subsequent graphs
+  - Use the **locals** or **globals** option
+- Personally, I use a nominal color scheme as my default ([**cleanplots**](../../../software/cleanplots/index.qmd))
+  - But, for some graphs I want an ordinal or diverging color scheme
+  - For these, I would use **colorpalette** to save the colors and use them for that specific graph without changing my graphics scheme
+
+```{.stata-run}
+<<dd_do>>
+*9.5.d - show an ordinal color scheme
+colorpalette: Purples
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_5_d-colorpalette_Purples.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_5_d-colorpalette_Purples.png){width=80% fig-alt="The nine shades of the ColorBrewer Purples palette, numbered 1 (nearly white) to 9 (dark purple)."}
+
+### Saving color names as globals
+
+- Use the **globals** option and the color names can then be used in a subsequent graph command by specifying the **\$*globalname***
+
+```{.stata-run}
+<<dd_do>>
+*9.5.f - use saved colors (save the colors as globals for use)
+colorpalette Purples, globals
+<</dd_do>>
+```
+
+- E.g., To call the 7^th^ purple specify **\$p7** in your graph code ([details on **globals** and **locals** in Stata](https://www.stata.com/manuals/pmacro.pdf))
+
+```{.stata-run}
+<<dd_do>>
+*use saved globals for colors
+graph bar, over(degree) asyvars ///
+    bar(1, color($p2)) bar(2, color($p4)) bar(3, color($p6)) ///
+    bar(4, color($p8)) bar(5, color($p9)) ///
+    title("[9.5.f] Using colorpalette's saved globals for ordinal color scheme")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_5_f-colorpalette_Purples_global.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_5_f-colorpalette_Purples_global.png){width=80% fig-alt="The same bar chart of highest degree with the bars in Purples shades that get darker with each higher degree, from very light purple for lt high school to dark purple for graduate."}
+
+## Stata 18's colorvar( ) option
+
+- Stata 18 introduced a new [**colorvar( )**](https://www.stata.com/manuals/g-3colorvar_options.pdf) option for the [**twoway**](https://www.stata.com/manuals/g-2graphtwoway.pdf) suite of commands (for bivariate plots)
+  - I find the option quite cool but find the **twoway** commands limited (e.g., I rarely use **twoway bar** as there are better bar chart commands as I've shown in these notes)
+- **colorvar( )** allows you to specify a variable that patterns the colors on the plot
+  - Can be one of the two variables making up the plot (e.g., to emphasize categories of one)
+  - Or, can be a third variable (though unless the relationship is very strong this is often not very effective/hard to see relationship visually)
+- Often, useful to use the color to emphasize ordinality
+  - To do so, specify a **colorstart( )** and **colorend( )**
+    - By default, will cycle through colors of the rainbow
+      - Create a linear spectrum instead with **colorrule(linear)**
+  - Or, specify custom colors in a **colorlist( )**
+- Examples below from [Jan Kabátek's site](https://github.com/jankabatek/stata_gradients) (bar chart) and [The Stata News](https://www.stata.com/stata-news/news38-4/color-coded-twoway-graphs/) (scatterplot)
+
+```{.stata-run}
+<<dd_do>>
+*9.5.g - bar chart with patterned colors
+*NOTE: This ex from https://github.com/jankabatek/stata_gradients
+use "https://tdmize.github.io/data/data/feechanges", clear
+
+twoway bar FEE_CHANGE id, ///
+    colorvar(FEE_CHANGE) colorstart(red) colorend(blue) colorrule(linear) ///
+    colorcuts(-75(1)75) clegend(off) barwidth(0.9) horizontal ///
+    ylabel(1(1)27,val labs(small)) xlabel(-75(25)125) ytitle("") ///
+    xtitle("[9.5.g] Change in student fees (%)")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_5_g-colorvar_bars.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_5_g-colorvar_bars.png){width=80% fig-alt="Horizontal bar chart of the change in student fees for 27 fields of study, sorted from Agriculture (about -59 percent) at the top to History, Philosophy, Legal Studies (about 117 percent) at the bottom, with the bars shading from red for the largest decreases through purple to blue for the largest increases."}
+
+```{.stata-run}
+<<dd_do>>
+*9.5.h - scatterplot with patterned colors
+*NOTE: This ex from https://www.stata.com/stata-news/news38-4/color-coded-twoway-graphs/
+webuse nhanes2, clear
+
+scatter height weight, ///
+    colorvar(bmi) colorcuts(18.4 24.9 29.9 34.9 39.9) ///
+    title("[9.5.h] BMI categories shown by weight and height")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_5_h-colorvar_scatter.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_5_h-colorvar_scatter.png){width=80% fig-alt="Scatterplot of height against weight for adults with markers colored by BMI category: diagonal bands of dark blue (BMI under 18.4), light blue, green, light green, orange, and red (BMI over 39.9) from the upper left to the lower right, with a legend for body mass index."}
+
+```{.stata-run}
+<<dd_do>>
+*9.5.i - Use a 3rd variable for coloring (not very effective)
+scatter height weight, ///
+    colorvar(age) colorcuts(30 40 50 60 75) ///
+    colorlist(yellow orange orange_red red cranberry) ///
+    title("[9.5.i] BMI categories shown by weight and height") ///
+    subtitle("Colors show different age groups")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-9_5_i-colorvar_scatter.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-9_5_i-colorvar_scatter.png){width=80% fig-alt="The same scatterplot of height against weight with markers colored by age group from yellow (youngest) through orange to dark red (oldest); the colors are mixed throughout the cloud, so no pattern by age is visible."}

@@ -1,0 +1,267 @@
+---
+title: "7.6 Correlation Matrices as Heat Plots"
+---
+
+:::: {.columns}
+::: {.column width="60%"}
+- The methods in this section tend to focus on bivariate relationships
+- Correlation matrices show bivariate relationships but can be used to show many bivariate relationships at once (similar in spirit to the scatterplot matrices made earlier with **graph matrix** but focusing on the estimated correlation itself)
+- Visualizing correlation matrices allows for color to be used to emphasize sizes of relationships
+:::
+::: {.column width="40%"}
+![](images/correlation-heat-map-example.png){fig-alt="Example correlation heat map of six car variables (mpg, disp, hp, drat, wt, qsec) showing only the lower triangle, with squares colored from blue (correlation of -1) through white (0) to red (1)."}
+:::
+::::
+
+## Using heatplot for correlation matrices
+
+- The **heatplot** command can be used to visualize correlation matrices
+- First, estimate the correlations using **corr** or any other correlation command (e.g., **tetrachoric** or **polychoric** depending on the measurement level of your variables; **corr** will estimate Pearson correlations which assumes continuous variables)\*
+- Then, save the estimates as a matrix
+- Plot the matrix using **heatplot**
+
+\*For a crash course in estimating correlations with non-continuous variables, [see my IRT slides](https://drive.google.com/file/d/1G9sWGLMAN6SGWzw3XqOXyBw7MC-R_hGI/view?usp=drive_link)
+
+### Estimate and save correlation matrix
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_ah4", clear
+(cda_ah4.dta | Add Health Wave 4 - | )
+
+. 
+. codebook wages income hhincome occprest hrswork vidtv, c
+
+Variable    Obs Unique      Mean   Min     Max  Label
+--------------------------------------------------------------------------------
+wages      4914    938  17.10618  2.13     500  Wages Estimate
+income     4989    354  32.59629     0     150  Personal Income
+hhincome   4761     12   61435.1  2500  150000  Household Income
+occprest   5090     95  63.89352     1     100  Occupational Prestige
+hrswork    5023     57  40.96954    10      70  Hours Worked Week
+vidtv      4911    102  16.36775     0     168  TV Vid Game Hours
+--------------------------------------------------------------------------------
+
+. 
+. *Estimate Pearson correlations and store matrix
+. corr wages income hhincome occprest hrswork vidtv
+(obs=4,509)
+
+             |    wages   income hhincome occprest  hrswork    vidtv
+-------------+------------------------------------------------------
+       wages |   1.0000
+      income |   0.6930   1.0000
+    hhincome |   0.3399   0.5637   1.0000
+    occprest |   0.0797   0.1152   0.1246   1.0000
+     hrswork |   0.0009   0.3488   0.2055   0.0032   1.0000
+       vidtv |  -0.0166  -0.0961  -0.0736  -0.0165  -0.0776   1.0000
+
+
+. matrix Corrs = r(C)
+
+```
+
+```{.stata-run}
+. *7.6.a - default plot
+. heatplot Corrs, ///
+>     title("[7.6.a] Correlation matrix of labor market variables")
+
+```
+
+![](fig/dvs-7_6_a-heatplot-corr_matrix.png){width=80% fig-alt="Heat plot of the full 6 by 6 correlation matrix of wages, income, hhincome, occprest, hrswork, and vidtv, colored from dark purple (about -0.06) to yellow (1); the yellow diagonal of 1s stands out, wages and income are green (about .69), and most other cells are dark."}
+
+```{.stata-run}
+. *7.6.b - Omit the upper triangle of redundant information and the 1s on the di
+> agonal
+. heatplot Corrs, lower nodiagonal ///
+>     title("[7.6.b] Correlation matrix of labor market variables")
+
+```
+
+![](fig/dvs-7_6_b-heatplot-corr_matrix.png){width=80% fig-alt="The same heat plot showing only the lower triangle without the diagonal; the color scale now runs up to about .67, so the wages-income cell is yellow, income-hhincome light green, income-hrswork and wages-hhincome teal, and the rest dark."}
+
+```{.stata-run}
+. *7.6.c - Add values to plot instead of in legend
+. heatplot Corrs, lower nodiagonal values legend(off) ///
+>     title("[7.6.c] Correlation matrix of labor market variables")
+
+```
+
+![](fig/dvs-7_6_c-heatplot-corr_matrix.png){width=80% fig-alt="The lower-triangle heat plot with each correlation printed in its cell to seven digits (e.g., .6929706 for wages and income) and no legend; the long numbers are hard to read in the dark cells."}
+
+```{.stata-run}
+. *7.6.d - Format the values
+. heatplot Corrs, lower nodiagonal values(format(%4.2f)) legend(off) ///
+>     title("[7.6.d] Correlation matrix of labor market variables")
+
+```
+
+![](fig/dvs-7_6_d-heatplot-corr_matrix.png){width=80% fig-alt="The same heat plot with the correlations rounded to two decimals: 0.69 for wages and income, 0.56 for income and hhincome, 0.34 for wages and hhincome, 0.35 for income and hrswork, and values between -0.10 and 0.21 elsewhere."}
+
+```{.stata-run}
+. *7.6.e - Use a different ascending color scheme
+. heatplot Corrs, lower nodiagonal values(format(%4.2f)) color(BuPu) legend(off)
+>  ///
+>     title("[7.6.e] Correlation matrix of labor market variables")
+
+```
+
+![](fig/dvs-7_6_e-heatplot-corr_matrix.png){width=80% fig-alt="The same heat plot in the BuPu colors, from near white for correlations near zero through light blue to dark purple for the largest (0.69), so the strong correlations stand out and all the printed values are readable."}
+
+## Bivariate relationships of categorical variables
+
+- There are relatively fewer options for visually displaying the relationships between categorical (e.g., binary, nominal, ordinal) variables and continuous variables than between two nominal or two continuous variables
+- Methods for calculating correlations among categorical variables are well-established (see [my notes here](https://drive.google.com/file/d/1G9sWGLMAN6SGWzw3XqOXyBw7MC-R_hGI/view?usp=sharing) for exact details)
+  - Using these methods will show the true size of bivariate relationships; using **corr**'s Pearson correlation will underestimate the true size of the relationship
+
+**Names of correlations based on measurement level of variables**
+
+| | **Continuous** | **Ordinal** | **Binary** |
+|---|---|---|---|
+| **Continuous** | Pearson | | |
+| **Ordinal** | Polyserial | Polychoric | |
+| **Binary** | Biserial | Polychoric | Tetrachoric |
+
+## Example tetrachoric correlations among binary variables
+
+- The [**tetrachoric**](https://www.stata.com/manuals/rtetrachoric.pdf) command can be used when all variables are binary
+- Consider these GSS items about support for free speech rights for six potentially controversial subjects (LGBT rights, communism, racism, atheism, militarism, and Muslim clergy who preach hatred of the United States)
+  - Note how much a Pearson correlation (**corr**) underestimates the strength of the relationships between the variables
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_gss", clear
+(cda_gss.dta |  GSS 1972-2021 CDA - Categorical Data Analysis | date created 202
+> 3)
+
+. keep if year == 2018
+(66,498 observations deleted)
+
+. 
+. codebook spk*, c
+
+Variable    Obs Unique      Mean  Min  Max  Label
+--------------------------------------------------------------------------------
+spkhomo    1554      2  .8886744    0    1  allow homosexual to speak
+spkcom     1508      2  .6996021    0    1  allow communist to speak
+spkrac     1539      2  .5789474    0    1  allow racist to speak
+spkath     1562      2  .8021767    0    1  allow anti-religionist to speak
+spkmil     1543      2  .7161374    0    1  allow militarist to speak
+spkmslm    1547      2  .4621849    0    1  allow muslim clergymen preaching ...
+--------------------------------------------------------------------------------
+
+. 
+. *Use tetrachoric command as variables are binary
+. corr spk*
+(obs=1,446)
+
+             |  spkhomo   spkcom   spkrac   spkath   spkmil  spkmslm
+-------------+------------------------------------------------------
+     spkhomo |   1.0000
+      spkcom |   0.3644   1.0000
+      spkrac |   0.2022   0.4271   1.0000
+      spkath |   0.3654   0.4760   0.3909   1.0000
+      spkmil |   0.2883   0.4553   0.3882   0.4178   1.0000
+     spkmslm |   0.2601   0.4904   0.4729   0.3776   0.4272   1.0000
+
+
+. tetrachoric spk*
+(obs=1,446)
+
+             |  spkhomo   spkcom   spkrac   spkath   spkmil  spkmslm
+-------------+------------------------------------------------------
+     spkhomo |   1.0000 
+      spkcom |   0.6611   1.0000 
+      spkrac |   0.4092   0.6450   1.0000 
+      spkath |   0.6364   0.7308   0.6556   1.0000 
+      spkmil |   0.5384   0.6771   0.6000   0.6594   1.0000 
+     spkmslm |   0.5814   0.7645   0.6888   0.6978   0.6864   1.0000 
+
+. matrix TCorrs = r(Rho)
+
+```
+
+```{.stata-run}
+. *7.6.f - plot using all accumulated options from above
+. heatplot TCorrs, lower nodiagonal values(format(%4.2f)) color(BuPu) legend(off
+> ) ///
+>     title("[7.6.f] Tetrachoric correlation matrix of support for free speech (
+> 2018 GSS)")
+
+```
+
+![](fig/dvs-7_6_f-heatplot-tetrachoric_matrix.png){width=80% fig-alt="Lower-triangle heat plot of the tetrachoric correlations among spkhomo, spkcom, spkrac, spkath, spkmil, and spkmslm in the BuPu colors, with values from 0.41 (spkhomo and spkrac, near white) to 0.76 (spkcom and spkmslm, darkest purple); most cells are 0.6 or higher."}
+
+## Using polychoric for a mix of variable measurement levels
+
+- The **polychoric** command will calculate correlations for any mix of variable types
+  - Will calculate correlation appropriate for the two variables (e.g., Pearson, tetrachoric, polychoric, polyserial, biserial)
+  - Consider a mix of continuous, binary, and ordinal variables
+
+```{.stata-run}
+. codebook income age spk* help*, c
+
+Variable    Obs Unique      Mean    Min     Max  Label
+--------------------------------------------------------------------------------
+income     1363     26  36013.44  350.5  160000  Personal Income
+age        2341     72  48.97138     18      89  age of respondent
+spkhomo    1554      2  .8886744      0       1  allow homosexual to speak
+spkcom     1508      2  .6996021      0       1  allow communist to speak
+spkrac     1539      2  .5789474      0       1  allow racist to speak
+spkath     1562      2  .8021767      0       1  allow anti-religionist to speak
+spkmil     1543      2  .7161374      0       1  allow militarist to speak
+spkmslm    1547      2  .4621849      0       1  allow muslim clergymen preac...
+helpful    1411      2  .5081502      0       1  people helpful or looking ou...
+helppoor   1519      5  2.844635      1       5  should govt improve standard...
+helpnot    1491      5  2.936955      1       5  should govt do more or less?
+helpsick   1528      5  2.346204      1       5  should govt help pay for med...
+helpblk    1493      5  3.144005      1       5  should govt aid blacks?
+--------------------------------------------------------------------------------
+
+. 
+. polychoric income age spk* help*
+
+Polychoric correlation matrix
+
+              income         age     spkhomo      spkcom      spkrac
+  income           1
+     age   .29521427           1
+ spkhomo   .31422892  -.20205702           1
+  spkcom   .20330657  -.12662849   .67099862           1
+  spkrac   .09193637   .04756551   .40501997   .73162988           1
+  spkath   .19756147  -.05592956    .6123803   .71906961   .68247271
+  spkmil  -.01103132  -.19302979   .51948047   .63837987   .61966001
+ spkmslm   .16098401   .02321176   .71449786   .72598194   .67964572
+ helpful   .13109096   .17806395   .13252009    .2009247   .14750934
+helppoor   .10635045   .10362763   .01006442   .03669684   .23217961
+ helpnot   .19615875   .10351304   .22437777   .14372348   .16778505
+helpsick   .22974934   .13751304   .07972914   .04095857   .22796902
+ helpblk   .04768418   .18870547  -.01919806    -.051699   .16944471
+
+              spkath      spkmil     spkmslm     helpful    helppoor
+  spkath           1
+  spkmil   .66692191           1
+ spkmslm   .67375287   .73775699           1
+ helpful   .22866097   .19242536   .17048586           1
+helppoor   .13846718   .11461437   .07206586  -.05521874           1
+ helpnot   .24716596   .10465336   .08919187    .0655379   .56437746
+helpsick   .23430735   .05657139   .07435856   .04096248   .59445971
+ helpblk   .17274116   .16093453   .01180757  -.08511269     .549884
+
+             helpnot    helpsick     helpblk
+ helpnot           1
+helpsick   .57357349           1
+ helpblk   .48350373   .59671049           1
+
+. matrix PCorrs = r(R)
+
+```
+
+```{.stata-run}
+. *7.6.g - plot using all accumulated options from above
+. heatplot PCorrs, lower nodiagonal values(format(%4.2f)) color(BuPu) legend(off
+> ) ///
+>     title("[7.6.g] Correlation matrix of variables with different measurement 
+> levels (2018 GSS)", span)
+
+```
+
+![](fig/dvs-7_6_g-heatplot-polychoric_matrix.png){width=80% fig-alt="Larger lower-triangle heat plot of the correlations among income, age, the six free speech items, and the five help items; the free speech items correlate strongly with each other (about 0.4 to 0.74, mostly dark purple), four of the help items (helppoor, helpnot, helpsick, helpblk) correlate about 0.5 to 0.6 with each other, and most other cells are light, from about -0.2 to 0.3."}

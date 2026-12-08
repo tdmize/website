@@ -1,0 +1,138 @@
+---
+title: "15.1 Scatterplot Smoothing"
+---
+
+- Earlier we learned one method for assessing nonlinearities:
+  - Scatterplot smoothers like **lowess** and **lpoly** (see [7.2](../07/7-2-fitted-lines.qmd))
+- Relationship observed may suggest a parametric solution (e.g., add a squared term if only one turn in line)
+- With polynomials you can add an additional polynomial per turns in the prediction line
+  - E.g., Two turns? Need *x*, *x^2^*, and *x^3^*
+    - *x* will determine the initial relationship, *x^2^* how the line turns the first time, and *x^3^* how the line turns the second time
+- Consider this data on the careers of STEM scientists (from [Scott Long](https://sociology.indiana.edu/about/emeriti/long-j.html))
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/regjob3", clear
+(Long's data on academic jobs of biochemists \ 2009-03-13)
+
+. sort phd // Helps connected lines for plot
+
+. 
+. codebook job phd, c
+
+Variable   Obs Unique      Mean  Min  Max  Label
+--------------------------------------------------------------------------------
+job        408     80  2.233431    1  4.8  Prestige of 1st job on 1 to 5 scale
+phd        408     89  3.200564    1  4.8  PhD prestige on 1 to 5 scale
+--------------------------------------------------------------------------------
+
+. 
+. *15.1.a - lowess; note the gen() will keep a variable to save the predicted
+. *   lowess line values for future use
+. lowess job phd, bwidth(0.4) gen(lowpr) ///
+>     title("[15.1.a] Relationship between PhD department prestige and 1st job p
+> restige") ///
+>     subtitle("With lowess smoothed line")
+
+```
+
+![](fig/dvs-15_1_a-lowess-job_phd.png){width=80% fig-alt="Scatterplot of the prestige of a scientist's first job (1 to 5) by the prestige of their PhD department (1 to 5), red hollow markers with a light blue lowess line (bandwidth 0.4): the line rises from about 1.2 at PhD prestige 1 to about 2.5 at 3.5, flattens and dips slightly until about 4.3, then rises steeply to about 4 at 4.8."}
+
+Do you think we can model this relationship in a regression model?
+
+## Comparing lowess and regression
+
+- The lowess plot above suggests one major turn and two minor turns
+  - Each additional higher order polynomial term added to a model allows an additional change of direction (a "bend") in the prediction line
+    - So, try *phd* and *phd^2^*
+    - Also try *phd*, *phd^2^*, *phd^3^*, and *phd^4^*
+
+```{.stata-run}
+. *Label new var for future use
+. lab var lowpr "Lowess"
+
+. 
+. // Try a few parametric models //
+. qui regress job c.phd
+
+. est store job1
+
+. qui mgen, at(phd=(1(.1)5)) stub(job1) replace
+
+. lab var job1xb "Phd Regression"
+
+. 
+. qui regress job c.phd##c.phd
+
+. est store job2
+
+. qui mgen, at(phd=(1(.1)5)) stub(job2) replace
+
+. lab var job2xb "Phd^2 Regression"
+
+. 
+. qui regress job c.phd##c.phd##c.phd
+
+. est store job3
+
+. qui mgen, at(phd=(1(.1)5)) stub(job3) replace
+
+. lab var job3xb "Phd^3 Regression"
+
+. 
+. qui regress job c.phd##c.phd##c.phd##c.phd
+
+. est store job4
+
+. qui mgen, at(phd=(1(.1)5)) stub(job4) replace
+
+. lab var job4xb "Phd^4 Regression"
+
+. 
+. est table job1 job2 job3 job4, ///
+>     title("Prestige of first job by prestige of PhD") ///
+>     b(%5.3f) star(.05 .01 .001) stat(r2)
+
+Prestige of first job by prestige of PhD
+
+------------------------------------------------------------------
+    Variable |    job1         job2         job3         job4     
+-------------+----------------------------------------------------
+         phd |   0.371***     0.678*       2.304       -7.696     
+             |
+ c.phd#c.phd |               -0.050       -0.636        5.166     
+             |
+ c.phd#c.phd#|
+       c.phd |                             0.065       -1.333*    
+             |
+ c.phd#c.phd#|
+ c.phd#c.phd |                                          0.119*    
+             |
+       _cons |   1.046***     0.621       -0.752        5.210     
+-------------+----------------------------------------------------
+          r2 |   0.132        0.134        0.138        0.147     
+------------------------------------------------------------------
+                             Legend: * p<.05; ** p<.01; *** p<.001
+
+```
+
+- The coefficient on *phd^4^* is statistically significant, indicating that including it in the model significantly improves the fit of the model to the data (see also the R^2^)
+
+```{.stata-run}
+. *15.1.b - Comparison of various approaches
+. *   NOTE: This a more advanced plot mainly just meant for illustrative purpose
+> s.
+. *   Above, I use mgen to make and store predictions to plot.
+. graph twoway ///
+>     connected lowpr phd, sort || ///
+>     connected job1xb job1phd, msym(none) lwid(medthick) || ///
+>     connected job4xb job1phd, msym(none) lwid(medthick) || ///
+>     , ytitle("Prestige of first job") ///
+>     title("[15.1.b] Comparison of Predictions from Lowess and Parametric Regre
+> ssion") ///
+>     ylab(1(1)5)
+
+```
+
+![](fig/dvs-15_1_b-lowess-job_phd.png){width=80% fig-alt="Predicted prestige of first job by PhD prestige from three approaches: the lowess line (red with markers), a straight linear regression line (light blue) rising from about 1.4 to 2.9, and the quartic (phd to the fourth) regression line (black), which follows the lowess line closely, including its flat stretch between about 3.3 and 4.3 and its steep rise at the top."}
+
+\*The quartic model fits very well---though I do worry about overfitting the data here

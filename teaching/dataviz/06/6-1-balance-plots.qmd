@@ -1,0 +1,207 @@
+---
+title: "6.1 Balance Plots"
+---
+
+:::: {.columns}
+::: {.column width="55%"}
+- Balance plots are a visual tool for plotting standardized imbalance statistics
+  - A standardized measure is necessary to compare across variables with different metrics
+    - E.g., Gender differences across wages, age, education, etc.
+:::
+::: {.column width="45%"}
+![](images/covariate-balance-example.png){fig-alt="Example balance plot titled Covariate Balance: standardized mean differences for ten covariates (distance, age, educ, race_black, race_hispan, race_white, married, nodegree, re74, re75), with red dots for the unadjusted sample spread from about -1.9 to 1.8 and teal dots for the adjusted sample all near zero."}
+:::
+::::
+
+## Balance plots
+
+- Balance plots come from the experimental and causal inference (matching) literature
+  - E.g., In an experiment the treatment and control groups should be "balanced" due to random assignment (i.e., covariate distributions should be the same across conditions)
+  - E.g., When using a causal inference matching method the pre-matched sample is imbalanced but the post-matched sample should be balanced
+  - However, balance plots are applicable in any analysis of groups
+- [Rosenbaum and Rubin (1985)](https://www.tandfonline.com/doi/abs/10.1080/00031305.1985.10479383) proposed the commonly used measure of "standardized difference" or "bias" to quantify differences in balance across groups:
+
+$$d = \frac{\overline{x}_{1} - \overline{x}_{2}}{\sqrt{\frac{s_{1}^{2} + s_{2}^{2}}{2}}}$$
+
+- Standardized imbalance is useful to compare degrees of imbalance across variables on different metrics
+  - *d* is in standard deviation units (Rosenbaum and Rubin multiplied it by 100 to express it as a percentage)
+
+## The balanceplot command in Stata
+
+- I wrote a [**balanceplot**](../../../software/balanceplot/index.qmd) command to easily graph imbalance statistics across groups
+
+```stata
+balanceplot varlist, group(groupvar)
+```
+
+- The *groupvar* is the grouping variable of interest
+- Where *varlist* is the variables for which you want imbalance statistics calculated and plotted (idea is these will be covariates in a subsequent model to determine the effect of *groupvar* on an outcome)
+  - You should use factor syntax for the *varlist*, specifying binary and nominal variables with **i.** so that appropriate statistics are calculated
+- **outcome(*varname*)** uses the outcome of that subsequent model for listwise deletion, so the sample matches the model (the outcome is not plotted)
+- With more than two categories of the grouping variable, each category is compared with the base category; choose the base category with **base(#)**
+- Read about additional options in the [**balanceplot** help file](../../../software/balanceplot/help.qmd)
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/pew16", clear
+(pew16_dmv.dta | Pew 2016 Pre-Election Data | DMV Workshop)
+
+. fre trump polparty3
+
+trump -- Voting for Trump
+---------------------------------------------------------------
+                  |      Freq.    Percent      Valid       Cum.
+------------------+--------------------------------------------
+Valid   0 Clinton |        899      56.05      56.05      56.05
+        1 Trump   |        705      43.95      43.95     100.00
+        Total     |       1604     100.00     100.00           
+---------------------------------------------------------------
+
+polparty3 -- Political Party 3
+-------------------------------------------------------------------
+                      |      Freq.    Percent      Valid       Cum.
+----------------------+--------------------------------------------
+Valid   1 Republican  |        489      30.49      30.49      30.49
+        2 Independent |        458      28.55      28.55      59.04
+        3 Democrat    |        657      40.96      40.96     100.00
+        Total         |       1604     100.00     100.00           
+-------------------------------------------------------------------
+
+```
+
+```{.stata-run}
+. *6.1.a
+. *2 groups (one set of imbalance statistics)
+. balanceplot woman c.age ib4.educ i.race religB c.income ib3.region, ///
+>     group(trump) table graphop(xlab(-.6(.2).6) ///
+>     title("[6.1.a] Imbalance in Covariates Across Groups of Trump") ///
+>     subtitle("0 = Clinton Voter; 1 = Trump Voter"))
+
+
+Base category = 0_Clinton
+Base selected by the 0/1 two-group default.
+
+
+N used in balance calculations
+- N for trump = 0_Clinton: 899
+- N for trump = 1_Trump: 705
+
+Balance results: Clinton (N=899) vs Trump (N=705)
+
+                         |   trump=0  |   trump=1  | Standard~d |      _     
+               Covariate |       Mean |       Mean |  Imbalance |    p-value 
+-------------------------+------------+------------+------------+-----------
+                         |            |            |            |           
+                 Woman R |      0.534 |      0.410 |     -0.250 |      0.000 
+                Age of R |     52.016 |     55.411 |      0.202 |      0.000 
+-------------------------+------------+------------+------------+-----------
+Educational Degree       |            |            |            |           
+Less than HS (ref = Bac~ |      0.036 |      0.016 |     -0.127 |      0.014 
+HS Degree (ref = Bachel~ |      0.149 |      0.252 |      0.260 |      0.000 
+Some College (ref = Bac~ |      0.240 |      0.298 |      0.130 |      0.010 
+  Bachelors Degree (ref) |      0.314 |      0.304 |      0.000 |      1.000 
+Graduate Degree (ref = ~ |      0.261 |      0.130 |     -0.334 |      0.000 
+-------------------------+------------+------------+------------+-----------
+Race-Ethnicity of R      |            |            |            |           
+              White(ref) |      0.679 |      0.909 |      0.000 |      1.000 
+     Black (ref = White) |      0.160 |      0.006 |     -0.583 |      0.000 
+  Hispanic (ref = White) |      0.107 |      0.043 |     -0.246 |      0.000 
+Other Race (ref = White) |      0.055 |      0.043 |     -0.056 |      0.273 
+-------------------------+------------+------------+------------+-----------
+                         |            |            |            |           
+  Attends Relig Services |      0.418 |      0.618 |      0.409 |      0.000 
+           Income(1000s) |     84.677 |     82.833 |     -0.034 |      0.502 
+-------------------------+------------+------------+------------+-----------
+US Census Region         |            |            |            |           
+ Northeast (ref = South) |      0.206 |      0.149 |     -0.149 |      0.003 
+   Midwest (ref = South) |      0.205 |      0.241 |      0.088 |      0.081 
+              South(ref) |      0.344 |      0.433 |      0.000 |      1.000 
+      West (ref = South) |      0.246 |      0.177 |     -0.168 |      0.001 
+
+```
+
+![](fig/dvs-6_1_a-balanceplot-2_groups.png){width=80% fig-alt="Balance plot of standardized imbalance, with confidence intervals, between Clinton and Trump voters on gender, age, education, race-ethnicity, religious attendance, income, and census region. The largest imbalances are for Black (about -0.58), attending religious services (about 0.41), graduate degree (about -0.33), and HS degree (about 0.26); most others fall within about plus or minus 0.25."}
+
+```{.stata-run}
+. *6.1.b
+. *3 groups (two sets of imbalance statistics)
+. balanceplot woman c.age ib4.educ i.race religB c.income ib3.region, ///
+>     group(polparty3) base(2) table graphop(xlab(-.6(.2).6) legend(pos(6) rows(
+> 1)) ///
+>     title("[6.1.b] Imbalance in Covariates Across Groups of Polparty3"))
+
+
+Base category = 2_Independent
+
+
+N used in balance calculations
+- N for polparty3 = 1_Republican: 489
+- N for polparty3 = 2_Independent: 458
+- N for polparty3 = 3_Democrat: 657
+
+Balance results: Independent (N=458) vs Republican (N=489)
+
+                         | polparty~2 | polparty~1 | Standard~d |      _     
+               Covariate |       Mean |       Mean |  Imbalance |    p-value 
+-------------------------+------------+------------+------------+-----------
+                         |            |            |            |           
+                 Woman R |      0.356 |      0.462 |      0.217 |      0.001 
+                Age of R |     52.026 |     55.080 |      0.185 |      0.005 
+-------------------------+------------+------------+------------+-----------
+Educational Degree       |            |            |            |           
+Less than HS (ref = Bac~ |      0.015 |      0.020 |      0.039 |      0.550 
+HS Degree (ref = Bachel~ |      0.181 |      0.239 |      0.143 |      0.029 
+Some College (ref = Bac~ |      0.264 |      0.313 |      0.108 |      0.099 
+  Bachelors Degree (ref) |      0.345 |      0.307 |      0.000 |      1.000 
+Graduate Degree (ref = ~ |      0.194 |      0.121 |     -0.203 |      0.002 
+-------------------------+------------+------------+------------+-----------
+Race-Ethnicity of R      |            |            |            |           
+              White(ref) |      0.786 |      0.910 |      0.000 |      1.000 
+     Black (ref = White) |      0.068 |      0.010 |     -0.300 |      0.000 
+  Hispanic (ref = White) |      0.081 |      0.041 |     -0.167 |      0.010 
+Other Race (ref = White) |      0.066 |      0.039 |     -0.120 |      0.064 
+-------------------------+------------+------------+------------+-----------
+                         |            |            |            |           
+  Attends Relig Services |      0.454 |      0.650 |      0.402 |      0.000 
+           Income(1000s) |     87.332 |     83.231 |     -0.076 |      0.243 
+-------------------------+------------+------------+------------+-----------
+US Census Region         |            |            |            |           
+ Northeast (ref = South) |      0.166 |      0.139 |     -0.075 |      0.250 
+   Midwest (ref = South) |      0.229 |      0.233 |      0.009 |      0.888 
+              South(ref) |      0.391 |      0.444 |      0.000 |      1.000 
+      West (ref = South) |      0.214 |      0.184 |     -0.075 |      0.249 
+
+Balance results: Independent (N=458) vs Democrat (N=657)
+
+                         | polparty~2 | polparty~3 | Standard~d |      _     
+               Covariate |       Mean |       Mean |  Imbalance |    p-value 
+-------------------------+------------+------------+------------+-----------
+                         |            |            |            |           
+                 Woman R |      0.356 |      0.578 |      0.457 |      0.000 
+                Age of R |     52.026 |     53.371 |      0.080 |      0.193 
+-------------------------+------------+------------+------------+-----------
+Educational Degree       |            |            |            |           
+Less than HS (ref = Bac~ |      0.015 |      0.040 |      0.149 |      0.019 
+HS Degree (ref = Bachel~ |      0.181 |      0.170 |     -0.028 |      0.642 
+Some College (ref = Bac~ |      0.264 |      0.231 |     -0.076 |      0.210 
+  Bachelors Degree (ref) |      0.345 |      0.286 |      0.000 |      1.000 
+Graduate Degree (ref = ~ |      0.194 |      0.272 |      0.185 |      0.003 
+-------------------------+------------+------------+------------+-----------
+Race-Ethnicity of R      |            |            |            |           
+              White(ref) |      0.786 |      0.679 |      0.000 |      1.000 
+     Black (ref = White) |      0.068 |      0.170 |      0.321 |      0.000 
+  Hispanic (ref = White) |      0.081 |      0.105 |      0.083 |      0.175 
+Other Race (ref = White) |      0.066 |      0.046 |     -0.087 |      0.149 
+-------------------------+------------+------------+------------+-----------
+                         |            |            |            |           
+  Attends Relig Services |      0.454 |      0.435 |     -0.038 |      0.534 
+           Income(1000s) |     87.332 |     81.925 |     -0.098 |      0.106 
+-------------------------+------------+------------+------------+-----------
+US Census Region         |            |            |            |           
+ Northeast (ref = South) |      0.166 |      0.222 |      0.143 |      0.021 
+   Midwest (ref = South) |      0.229 |      0.205 |     -0.058 |      0.342 
+              South(ref) |      0.391 |      0.332 |      0.000 |      1.000 
+      West (ref = South) |      0.214 |      0.240 |      0.063 |      0.301 
+
+```
+
+![](fig/dvs-6_1_b-balanceplot-3_groups.png){width=80% fig-alt="Balance plot comparing Independents with Republicans (hollow red markers) and with Democrats (solid blue markers) on the same covariates. The two comparisons often go in opposite directions; for example, Black is about -0.3 for Republicans and about 0.32 for Democrats, while attending religious services is about 0.4 for Republicans and near 0 for Democrats."}

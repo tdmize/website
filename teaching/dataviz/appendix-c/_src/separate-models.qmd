@@ -1,0 +1,115 @@
+---
+title: "Separate Models for Different Groups"
+---
+<<dd_version: 2>>
+
+- Another popular approach to approaching interaction effects is to estimate separate models for different groups that would otherwise be involved in the interaction term
+  - E.g., Instead of including gender in the interaction term, estimate separate models for each gender
+  - E.g., [Mize 2016](https://doi.org/10.1177/0003122416674025) makes the argument for allowing all factors to vary for men and women:
+
+> *"Men and women follow different paths to eventual labor market outcomes, with certain factors differentially affecting men and women. For example, parenthood has different effects based on gender---therefore, I estimate and present separate models for men and for women. Estimating separate models allows the effect of all the model variables to vary for men and women, including the effect of sexual orientation." ([Mize 2016](https://doi.org/10.1177/0003122416674025))*
+
+## Pros and cons of separate model approach
+
+- Estimating separate models has the (potentially) advantageous effect of letting ***all*** independent variables' effects vary across groups
+  - Compared to only those that are interacted with the grouping variable
+- It can also be clearer to present interactions when estimating separate models
+  - Separate set of estimates for each group make clear what effects for each group are
+- The choice is largely one of a bias-efficiency trade-off:
+  - Estimating separate models includes estimating many more coefficients and is thus generally more accurate\* / less biased\*
+  - But, this may be more complicated than warranted and can be an inefficient use of the data (increasing chance of a Type II error \[false negative\])
+    - See [Blackwell and Olson 2021](http://www.doi.org/10.1017/pan.2021.19) for details
+- See [Mize, Doan, and Long 2019](https://doi.org/10.1177/0081175019852763) for details on how to estimate separate models for groups and compare predictions and marginal effects
+
+\*More accurate only if you want the effect to reflect differences in control variable effects and distributions across groups (see below)
+
+## Group comparisons: An important aside on which observations to use
+
+- The title of this subsection may provoke confusion---surely the answer is always... all of them?
+  - Not necessarily so! The answer is: **it depends on what you want to know**
+- Imagine a binary *race-ethnicity* comparison (e.g., *white or black*) X continuous (*age*) interaction effect. Consider this a group comparison question: Of primary interest is how effects (e.g., of aging) differ for black and white adults
+  - Should you use the observations of white adults to estimate the AME of age for black adults?
+    - Usually---we **do** indeed include all observations when we estimate the AME of age for one group
+  - However, we *could* only use the observations for, e.g., black adults, when we estimate the predictions and/or AME of age for black adults
+- Sometimes, the decision about which observations to use can change your answer; this is particularly the case with highly nonlinear effects and where the distribution of the other variable (age here) and/or the control variables differ dramatically across the groups
+
+![](images/long-mustillo-2021-group-comparisons.png){width=70% fig-alt="Figure 4 from Long and Mustillo 2021, group comparisons of discrete change at representatives and average discrete changes: predicted probability of diabetes by age (50 to 90) for nonwhite (dashed line, higher, peaking near 0.31 around age 77) and white (solid line, lower, peaking near 0.19) adults, with markers for observed values; the x-axis marks the mean age of white adults, of all adults, and of nonwhite adults, which differ."}
+
+\*Figure from [Long and Mustillo 2021](https://doi.org/10.1177/0049124118799374)
+
+## Which observations should I use?
+
+- What is the causal question of interest to you?
+- **If black and white adults had similar characteristics *except for their race* would the effects of aging be the same?**
+  - Use all observations treating race as a counterfactual
+  - This helps control for the differences across groups
+    - This is the **margins** default and what you get with **at( )**
+- ***Given that black and white adults have different characteristics*, what is the effect of aging for each group?**
+  - Use only the observations for a given group when calculating predictions and MEs for that group
+    - Reflects the fact that groups differ on many factors which will affect how a change in a focal IV affects them
+  - You can calculate this with the **over( )** option on **margins**
+
+### Which observations to use?
+
+- Neither causal question above is better or always preferred
+  - We usually ask the first question: This is the goal of any regression model and why we include control variables; We attempt to set "all else equal" and then examine the unique effect remaining of our focal IV
+  - FWIW this is what we are typically taught to do/how to think about regression modeling so I find it to be a good default in most cases
+- However, if you are proposing an intervention---how that will actually affect people will depend on the characteristics of that population; so, the second causal question is of greater interest
+  - E.g., The age of most people in that group will matter for the intervention's success
+  - Note that in categorical models the results can differ not just because of differences in distributions of the focal IV **but also** because of differences in distributions of the control variables due to the inherent interactions in these models ([Long 1997](https://us.sagepub.com/en-us/nam/regression-models-for-categorical-and-limited-dependent-variables/book6071); [Long and Freese 2014](https://www.stata.com/bookstore/regression-models-categorical-dependent-variables/))
+
+### Using over( ) with nominal IVs to select observations
+
+- The default for **margins/mtable/mchange** is to make predictions for all observations in the sample at specified values of the IVs (with controls at observed values) and then average the predictions
+- To select only the observations specific to a nominal group, use the **over( )** option
+  - This specifies that predictions/MEs be calculated separately across the observations at each level of the **over( )** variable
+  - E.g. **over(woman)** makes predictions for women = 1 using only the observations for women; women = 0 using only the observations for men
+
+```{.stata-run}
+. margins, dydx(role) at(woman=(0 1))
+
+Average marginal effects                        Number of obs     =      4,307
+Model VCE    : OIM
+
+Expression   : Pr(depB), predict()
+dy/dx w.r.t. : role
+
+1._at        : woman           =           0
+
+2._at        : woman           =           1
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   Std. Err.      z    P>|z|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+role         |
+         _at |
+          1  |     -0.036      0.005   -6.839   0.000       -0.046      -0.026
+          2  |     -0.029      0.007   -4.349   0.000       -0.041      -0.016
+------------------------------------------------------------------------------
+```
+
+This method uses all observations in the sample---both men and women---for each ME calculation
+
+```{.stata-run}
+. margins, dydx(role) over(woman)
+
+Average marginal effects                        Number of obs     =      4,307
+Model VCE    : OIM
+
+Expression   : Pr(depB), predict()
+dy/dx w.r.t. : role
+over         : woman
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   Std. Err.      z    P>|z|     [95% Conf. Interval]
+-------------+----------------------------------------------------------------
+role         |
+       woman |
+        Man  |     -0.037      0.005   -6.687   0.000       -0.047      -0.026
+      Woman  |     -0.028      0.006   -4.382   0.000       -0.041      -0.016
+------------------------------------------------------------------------------
+```
+
+This method uses only the group specific observations (men or women) for each ME calculation

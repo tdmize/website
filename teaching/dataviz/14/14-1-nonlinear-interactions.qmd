@@ -1,0 +1,361 @@
+---
+title: "14.1 Nonlinear Interaction Effects"
+---
+
+- Things get complicated quickly when we combine interaction effects with nonlinearities
+  - Often the case even in the "linear" regression model
+  - Models for categorical DVs are inherently nonlinear and interactive
+- From earlier analyses, I already know that: (a) age has a nonlinear effect (squared term was significant), and that (b) age has a different effect for men and women (coefficient on interaction/product term is significant)
+- Note (below) that to correctly model the nonlinear interaction effect you need five coefficients: *age*, *age^2^*, *woman*, *woman\*age*, and *woman\*age^2^*
+  - All five coefficients are necessary to properly estimate the nonlinear interaction effect
+  - Easy to do in Stata: make sure to use **c.** or **i.** as appropriate and add **\##** between each variable in the interaction
+
+## The limits of coefficients
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_gss", clear
+(cda_gss.dta |  GSS 1972-2021 CDA - Categorical Data Analysis | date created 202
+> 3)
+
+. 
+. qui regress occprest c.age##c.age##i.woman i.college
+
+. est store opintnlmod
+
+. est table opintnlmod, ///
+>     title("Occupational prestige linear regression model" ///
+>         "Nonlinear interaction effects") ///
+>     b(%5.3f) star(.05 .01 .001)
+
+Occupational prestige linear regression model Nonlinear interaction effects
+
+---------------------------
+    Variable | opintnlmod  
+-------------+-------------
+         age |   0.328***  
+             |
+ c.age#c.age |  -0.003***  
+             |
+       woman |
+      Women  |   3.116***  
+             |
+ woman#c.age |
+      Women  |  -0.095**   
+             |
+ woman#c.age#|
+       c.age |
+      Women  |   0.000     
+             |
+     college |
+College D..  |  16.216***  
+       _cons |  29.749***  
+---------------------------
+Legend: * p<.05; ** p<.01; *** p<.001
+
+```
+
+::: {.callout-note appearance="simple" icon="false"}
+I find the coefficients more or less useless in nonlinear interactive models (see a more nuanced argument in [Mize 2019](https://sociologicalscience.com/articles-v6-4-81/)).
+
+Here, I would go straight to a plot of predictions (include CIs!). Based on what the plot shows, I would then use that to guide further investigation---specifically, what MEs are likely to be informative.
+:::
+
+What do the coefficients mean? Can you interpret this model from the βs?
+
+![](images/shrug-emoticon.jpeg){width=35% fig-alt="Shrug emoticon: a figure with raised arms."}
+
+## Testing nonlinear interactions
+
+- With nonlinear models, you cannot rely on the coefficient(s) on the interaction (product) term(s) as a test of interaction
+  - Consider the β coefficient(s) ***nuisance parameter(s):*** you need to estimate/include them to obtain accurate predictions---but you are not interested in the β coefficient(s) estimate(s) in and of itself
+- In a categorical DV model, the coefficient on the interaction (product) term is **not** a test of interaction in the natural metric of the DV
+  - E.g., Predicted probability in logit/probit
+- With nonlinear models, you must test for the interaction effect in terms of the **second difference** in the effect on the predictions
+  - The overall spirit of my recommendation *is test what your hypothesis predicts in the metric of interest; do not assume the coefficients are in this metric*
+- See [Mize 2019](https://www.sociologicalscience.com/articles-v6-4-81/) for details
+
+## Summary of recommendations ([Mize 2019](https://sociologicalscience.com/articles-v6-4-81/))
+
+- Include a product (interaction) term in the model if you want to investigate whether the effect of one independent variable is contingent on the level of a second independent variable
+- Ignore the coefficient of the product term: It does not necessarily provide accurate information about the significance, magnitude, or even the direction of the underlying interaction effect on the predictions
+- Plot the predictions to determine the nature of the underlying interaction effect on the metric of interest
+- Determine the size and significance of the effects of interest using marginal effects, not regression coefficients
+- Use tests of second differences (whether two marginal effects are equal) to determine whether an interaction effect is significant for specific values of interest of your independent variables
+- Absent substantive or theoretically interesting values of the focal independent or control variables to test the interaction effect, use average marginal effects to summarize whether there is an interaction effect present on average in the data
+
+```{.stata-run}
+. qui margins, at(age=(20(5)80) woman=(0 1))
+
+. 
+. *14.1.a
+. marginsplot, ///
+>     title("[14.1.a] Predicted Occupational Prestige Based on Person's Age and 
+> Gender") ///
+>     subtitle("Interactive and Nonlinear Effect", size(small)) ///
+>     ytitle("Occupational Prestige") ///
+>     recastci(rline) ciopts(lpat(dash) col(gs14)) ylab(38(2)46)
+
+Variables that uniquely identify margins: age woman
+
+```
+
+![](fig/dvs-14_1_a-interaction_nonlinear.png){width=80% fig-alt="Predicted occupational prestige by age, 20 to 80, for men (red) and women (light blue), curved lines with markers and light gray dashed confidence intervals: women start higher (about 40.3 vs 38.9 at age 20), the lines cross near age 40, men peak near 43.7 around age 62 and women near 42.8 around age 55, and both decline to about 43.0 (men) and 41.4 (women) at age 80."}
+
+\*While the coefficients are incomprehensible this plot is fairly straightforward
+
+## Visualizing significant group differences
+
+- The graph above is most effective at emphasizing the effect of age
+  - What about the effect of gender?
+    - Remember the issue with overlapping CIs: does not necessarily indicate a lack of significant group difference
+- Fortunately, there are fairly straightforward ways to calculate and visualize significance information for group differences
+- The first method I recommend is to calculate and then plot the marginal effect of *gender* across the *range of age*
+  - Go back to the last graph. What is the ME of gender? It is simply the gap between the red and blue lines. That shows you the difference between men and women at each age
+  - Use **margins, dydx( )** to get ME of gender and specify range of age in an **at( )** statement
+- Compare the last graph to the one below
+
+```{.stata-run}
+. *14.1.b - Plot marginal effect of gender over the range of age
+. qui margins, dydx(woman) at(age=(20(5)80))
+
+. marginsplot, ///
+>     recastci(rline) ciopts(lpat(dash) col(gs14)) yline(0) ylab(-2(1)2) ///
+>     plotop(mcol(black) lcol(black)) ///
+>     title("[14.1.b] Marginal Effect of Gender across Range of Age") ///
+>     subtitle("Effects above zero indicate women have higher job prestige", siz
+> e(small)) ///
+>     ytitle("Effect of Gender: Women - Men")
+
+Variables that uniquely identify margins: age
+
+```
+
+![](fig/dvs-14_1_b-interaction_nonlinear-ME.png){width=80% fig-alt="Marginal effect of gender (women minus men) on occupational prestige by age, a black line with markers, light gray dashed confidence intervals, and a dashed line at zero: about 1.4 at age 20, crossing zero near age 40, and falling to about -1.6 at age 80; the confidence interval includes zero from about age 37 to 45."}
+
+## Interpreting ME graphs for group differences
+
+- A ME graph like the one above shows a direct test of the effect of gender
+  - I.e., The test is whether Pr(men) -- Pr(women) = 0
+  - Thus, whenever the confidence interval overlaps zero = no significant group difference (see interpretation below)
+- I always add a **yline(0)** to put a horizontal line at zero to easily see when the effect is null
+- Add a **subtitle( )** or a **note( )** to explain how to read the graph is necessary
+  - Ultimately arbitrary which gender categories are coded 0, 1 so need to help the reader out
+
+**Example interpretation of the ME plot above**
+
+> *As Figure \# shows, at younger ages, women have **higher** occupational prestige than men (from age 20 to about age 37). From ages 37 to 45, men and women have similar occupational prestige scores. A gender gap reappears after age 45; however, at these older ages, the gender gap reverses, with **men having higher** occupational prestige than do women.*
+
+### Published example
+
+![](images/petts-mize-kaufman-2025-likeability.png){width=80% fig-alt="Figure 1 from Petts, Mize, and Kaufman 2025: perceptions of likeability of workers by number of weeks of parental leave taken (0 to 17). Left panel: predictions for fathers (red, rising and then falling after about 10 weeks) and mothers (blue, rising steadily). Right panel: the marginal effect of parent gender (moms minus dads) with dashed confidence intervals, slightly negative from about 3 to 9 weeks and rising above zero after about 12 weeks."}
+
+\*I like including both graphs in a single paper (often as separate panels) to help the reader follow what the second graph shows. Example from [Petts, Mize, and Kaufman 2025](../../../research/petts_mize_kaufman_2025_CWF.qmd)
+
+## Alternative methods to visualize group differences
+
+- You can alternatively add information about significant group differences to the original plot of predictions (with separate lines for men and women)
+  - Using solid lines when group difference is significant; dashed when not
+- Conceptually, this is straightforward
+  - From a coding perspective: this is far more convoluted and difficult to do than the examples shown so far, but I have included an example (and code with lots of comments in the collapsed box below) for how to do this
+    - The basic approach:
+      - Make plots of predictions as dashed lines and include CIs
+      - Calculate where ME (group difference) is significant
+        - Overlay solid lines *only where* the difference is significant
+- If you can only include one graph, I find this the most effective way to present a model like this
+  - But, if you can include two graphs I find it most effective to include both the prediction and ME plots as shown above
+
+![](fig/dvs-14_1_c-interaction_nonlinear-Groups.png){width=80% fig-alt="Predicted occupational prestige by age for women (light blue) and men (red) with gray shaded confidence intervals; each line is solid where the gender difference is significant (ages 20 to about 37 and after about 45) and dashed in between, with the note: group difference is significant at the p < 0.05 level when lines are solid."}
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Stata code for this graph
+
+```{.stata-run}
+. *14.1.c - Add group difference information to plot
+. est restore opintnlmod
+(results opintnlmod are active now)
+
+. *Pred. for Men
+. mgen, at(woman=0 age=(20(1)80)) atmeans stub(Men) predname(pr) replace
+
+Predictions from: margins, at(woman=0 age=(20(1)80)) atmeans
+
+Variable   Obs Unique      Mean       Min       Max  Label
+--------------------------------------------------------------------------------
+Menpr       61     61   42.4914  38.92603  43.73792  xb from margins
+Menll       61     61  42.24741  38.54815  43.52236  95% lower limit
+Menul       61     61  42.73539  39.30389   43.9541  95% upper limit
+Menage      61     61        50        20        80  age of respondent
+--------------------------------------------------------------------------------
+
+Specified values of covariates
+
+                   1.
+    woman    college 
+--------------------
+        0   .2256792 
+
+. *Pred. for Women
+. mgen, at(woman=1 age=(20(1)80)) atmeans stub(Wom) predname(pr) replace
+
+Predictions from: margins, at(woman=1 age=(20(1)80)) atmeans
+
+Variable   Obs Unique      Mean       Min       Max  Label
+--------------------------------------------------------------------------------
+Wompr       61     61  42.13581  40.32745  42.84042  xb from margins
+Womll       61     61  41.91616  39.96986  42.64527  95% lower limit
+Womul       61     61  42.35546  40.68504  43.03557  95% upper limit
+Womage      61     61        50        20        80  age of respondent
+--------------------------------------------------------------------------------
+
+Specified values of covariates
+
+                   1.
+    woman    college 
+--------------------
+        1   .2256792 
+
+. 
+. *Calculate where group difference is significant
+. est restore opintnlmod
+(results opintnlmod are active now)
+
+. mtable, dydx(woman) at(age=(20(1)80)) stat(est se p)
+
+Expression: Linear prediction, predict()
+
+           |      age      d xb        se         p
+ ----------+---------------------------------------
+         1 |       20     1.401     0.265     0.000
+         2 |       21     1.325     0.248     0.000
+         3 |       22     1.250     0.232     0.000
+         4 |       23     1.175     0.217     0.000
+         5 |       24     1.102     0.202     0.000
+         6 |       25     1.029     0.189     0.000
+         7 |       26     0.957     0.177     0.000
+         8 |       27     0.886     0.166     0.000
+         9 |       28     0.816     0.157     0.000
+        10 |       29     0.747     0.148     0.000
+        11 |       30     0.679     0.141     0.000
+        12 |       31     0.612     0.135     0.000
+        13 |       32     0.545     0.131     0.000
+        14 |       33     0.480     0.127     0.000
+        15 |       34     0.415     0.125     0.001
+        16 |       35     0.352     0.124     0.005
+        17 |       36     0.289     0.123     0.019
+        18 |       37     0.227     0.124     0.067
+        19 |       38     0.166     0.125     0.183
+        20 |       39     0.106     0.126     0.401
+        21 |       40     0.047     0.128     0.714
+        22 |       41    -0.011     0.130     0.930
+        23 |       42    -0.069     0.132     0.602
+        24 |       43    -0.125     0.134     0.350
+        25 |       44    -0.181     0.136     0.184
+        26 |       45    -0.235     0.138     0.088
+        27 |       46    -0.289     0.140     0.039
+        28 |       47    -0.342     0.141     0.016
+        29 |       48    -0.394     0.143     0.006
+        30 |       49    -0.445     0.144     0.002
+        31 |       50    -0.495     0.145     0.001
+        32 |       51    -0.545     0.146     0.000
+        33 |       52    -0.593     0.146     0.000
+        34 |       53    -0.640     0.146     0.000
+        35 |       54    -0.687     0.146     0.000
+        36 |       55    -0.733     0.146     0.000
+        37 |       56    -0.777     0.146     0.000
+        38 |       57    -0.821     0.146     0.000
+        39 |       58    -0.864     0.146     0.000
+        40 |       59    -0.906     0.146     0.000
+        41 |       60    -0.947     0.146     0.000
+        42 |       61    -0.988     0.147     0.000
+        43 |       62    -1.027     0.147     0.000
+        44 |       63    -1.065     0.149     0.000
+        45 |       64    -1.103     0.150     0.000
+        46 |       65    -1.139     0.153     0.000
+        47 |       66    -1.175     0.156     0.000
+        48 |       67    -1.210     0.160     0.000
+        49 |       68    -1.244     0.165     0.000
+        50 |       69    -1.277     0.171     0.000
+        51 |       70    -1.309     0.178     0.000
+        52 |       71    -1.340     0.186     0.000
+        53 |       72    -1.371     0.195     0.000
+        54 |       73    -1.400     0.205     0.000
+        55 |       74    -1.429     0.216     0.000
+        56 |       75    -1.456     0.228     0.000
+        57 |       76    -1.483     0.241     0.000
+        58 |       77    -1.509     0.255     0.000
+        59 |       78    -1.534     0.270     0.000
+        60 |       79    -1.558     0.286     0.000
+        61 |       80    -1.581     0.303     0.000
+
+Specified values where .n indicates no values specified with at()
+
+           |  No at()
+ ----------+---------
+   Current |       .n
+
+. 
+. *Create variable for significance information of group differences
+. gen WomSig1 = Wompr
+(68,785 missing values generated)
+
+. gen MenSig1 = Menpr
+(68,785 missing values generated)
+
+. gen WomSig2 = Wompr
+(68,785 missing values generated)
+
+. gen MenSig2 = Menpr
+(68,785 missing values generated)
+
+. 
+. *Replace value as missing if group difference is not sig at p<0.05
+. replace WomSig1 = . if Womage <= 45
+(26 real changes made, 26 to missing)
+
+. replace MenSig1 = . if Womage <= 45
+(26 real changes made, 26 to missing)
+
+. replace WomSig2 = . if Womage >= 37
+(44 real changes made, 44 to missing)
+
+. replace MenSig2 = . if Womage >= 37
+(44 real changes made, 44 to missing)
+
+. lab var WomSig1 "Women"
+
+. lab var MenSig1 "Men"
+
+. 
+. *NOTE: Showing group differences with a solid line when they are
+. *   sig different and a dashed line when not sig. different
+. twoway (rarea Womll Womul Womage, col(gs14)) ///
+>     (rarea Menll Menul Womage, col(gs14)) ///
+>     (connected Wompr Womage, lpat(dash) lcol(eltblue) msym(i)) ///
+>     (connected WomSig1 Womage, lpat(solid) lcol(eltblue) lwid(medthick) msym(i
+> )) ///
+>     (connected WomSig2 Womage, lpat(solid) lcol(eltblue) lwid(medthick) msym(i
+> )) ///
+>     (connected Menpr Womage, lpat(dash) lcol(red*1.2) msym(i)) ///
+>     (connected MenSig1 Womage, lpat(solid) lcol(red*1.2) lwid(medthick) msym(i
+> )) ///
+>     (connected MenSig2 Womage, lpat(solid) lcol(red*1.2) lwid(medthick) msym(i
+> )), ///
+>     title("[14.1.c] Predicted Occupational Prestige Based on Age and Gender") 
+> ///
+>     subtitle("Interactive Effect and Nonlinearity", size(small)) ///
+>     ytitle("Occupational Prestige") ylab(38(2)46) ///
+>     xlab(20(5)80) legend(order(4 7)) ///
+>     note("NOTE: Group difference (men vs women) is significant at the {it:p} <
+>  0.05 level when lines are solid")
+
+. 
+. *Explanation of graph code:
+. *   This first plots the confidence intervals (rarea)
+. *   Next, a dashed line (the Wompr and Menpr "connected") and then overlays
+. *   a solid line for places where the groups differences are
+. *   significant (The WomSig1 WomSig2 MenSig1 MenSig2 "connected").
+. *   For "msym(i)", "i" stands for invisible and removes the markers at each
+. *   point -- you see the line more clearly that way.
+. *   "legend" option suppresses the repeated labels for each line.
+```
+:::

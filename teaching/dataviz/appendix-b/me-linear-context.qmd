@@ -1,0 +1,269 @@
+---
+title: "Marginal Effects in the Linear Context"
+---
+
+## Regression results for occupational prestige (DV)
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_gss", clear
+(cda_gss.dta |  GSS 1972-2021 CDA - Categorical Data Analysis | date created 202
+> 3)
+
+. 
+. // Linear effect example //
+. regress occprest c.age i.woman i.college
+
+      Source |       SS           df       MS      Number of obs   =    58,304
+-------------+----------------------------------   F(3, 58300)     =   6232.46
+       Model |  2765051.56         3  921683.852   Prob > F        =    0.0000
+    Residual |  8621657.35    58,300  147.884346   R-squared       =    0.2428
+-------------+----------------------------------   Adj R-squared   =    0.2428
+       Total |  11386708.9    58,303  195.302281   Root MSE        =    12.161
+
+-------------------------------------------------------------------------------
+     occprest | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+--------------+----------------------------------------------------------------
+          age |      0.041      0.003   14.027   0.000        0.035       0.047
+              |
+        woman |
+       Women  |     -0.178      0.101   -1.756   0.079       -0.376       0.021
+              |
+      college |
+College De..  |     16.422      0.121  136.142   0.000       16.185      16.658
+        _cons |     36.621      0.157  233.710   0.000       36.314      36.928
+-------------------------------------------------------------------------------
+
+. est store occmod
+
+. 
+. *13.1.b
+. qui margins woman, at(age=(20(5)80))
+
+. marginsplot, ///
+>     recastci(rline) ciopts(lpat(dash) col(gs12)) ylab(38(2)46) ///
+>     title("[13.1.b] Predicted Occupational Prestige Based on Person's Age") //
+> /
+>     ytitle("Occupational Prestige")
+
+Variables that uniquely identify margins: age woman
+
+```
+
+![](fig/dvs-13_1_b-PRs_occprest.png){width=80% fig-alt="Predicted occupational prestige by age (20 to 80) for men (red) and women (light blue), two parallel straight lines with dashed confidence intervals rising from about 41.2 at age 20 to about 43.6 at age 80, with women's line slightly below men's."}
+
+## Calculating marginal effects
+
+$$\widehat{occprest} = 36.62 + 0.04 \times age_{i} - 0.18 \times woman_{i} + 16.42 \times college_{i}$$
+
+**To calculate the marginal effect of age, where should we hold the other variables constant?**
+
+Calculate the effect of aging from 40 to 50 for women without college degrees:
+
+```{.stata-run}
+. *Calculate marginal effects of age by hand
+. di 36.62 + 0.04*40 - 0.18*1 + 16.42*0
+38.04
+
+. di 36.62 + 0.04*50 - 0.18*1 + 16.42*0
+38.44
+
+. di 38.44 - 38.04
+.4
+
+```
+
+Calculate the effect of aging from 40 to 50 for women with college degrees:
+
+```{.stata-run}
+. di 36.62 + 0.04*40 - 0.18*1 + 16.42*1
+54.46
+
+. di 36.62 + 0.04*50 - 0.18*1 + 16.42*1
+54.86
+
+. di 54.86 - 54.46
+.4
+
+```
+
+### Simple interpretation due to linearity
+
+**Continuous variables**
+
+- Interpretation: for a unit increase in *x~k~* the expected change in y is β~k~, holding other variables constant
+  - Remember, in the case of linear additive effects in linear regression: ${ME}_{x_{k} + 1} = \beta_{x_{k}}$
+
+> *For each additional year a person ages, their job prestige is expected to be 0.04 points higher, holding other variables constant*
+>
+> *For ten additional years of age, a person's job prestige is expected to increase by 0.4 points, holding other variables constant*
+
+**Note:** 0.04 \* 10 = 0.40
+
+Plot the effects for women, separately for those who went to college or not:
+
+```{.stata-run}
+. *13.1.c
+. qui margins, at(age=(20(5)90) woman=(1) college=(0 1))
+
+. marginsplot, ///
+>     recastci(rline) ciopts(lpat(dash) col(gs12)) ylab(35(5)60) ///
+>     title("[13.1.c] Predicted Occupational Prestige Based on Person's Age") //
+> /
+>     subtitle("Women Respondents Only", size(small)) ///
+>     ytitle("Occupational Prestige")
+
+Variables that uniquely identify margins: age college
+
+```
+
+![](fig/dvs-13_1_c-PRs_occprest.png){width=80% fig-alt="Predicted occupational prestige by age (20 to 90) for women without a college degree (red, rising from about 37.3 to 40.1) and women with a college degree (light blue, rising from about 53.7 to 56.5): two parallel straight lines about 16 points apart."}
+
+## Calculating marginal effects for a binary variable
+
+$$\widehat{occprest} = 36.62 + 0.04 \times age_{i} - 0.18 \times woman_{i} + 16.42 \times college_{i}$$
+
+Calculate the effect of having a college degree for a 40 year old woman:
+
+```{.stata-run}
+. *Calculate marginal effects of college by hand
+. di 36.62 + 0.04*40 - 0.18*1 + 16.42*0
+38.04
+
+. di 36.62 + 0.04*40 - 0.18*1 + 16.42*1
+54.46
+
+. di 54.46 - 38.04
+16.42
+
+```
+
+Calculate the effect of having a college degree for a 40 year old man:
+
+```{.stata-run}
+. di 36.62 + 0.04*40 - 0.18*0 + 16.42*0
+38.22
+
+. di 36.62 + 0.04*40 - 0.18*0 + 16.42*1
+54.64
+
+. di 54.64 - 38.22
+16.42
+
+```
+
+### Interpreting binary variables coded as 0 and 1
+
+- Interpretation: having characteristic *x~k~* (as opposed to not having the characteristic) results in an expected change of β~k~ in y, holding other variables constant
+  - Note these are usually group comparisons. Interpretations are more natural when you state these as comparisons
+    - E.g. "A one unit increase in being a woman" doesn't make sense. Talk about these in terms of one group compared to another, e.g. "men compared to women."
+  - Again, in the case of linear additive effects: ${ME}_{x_{k} + 1} = \beta_{x_{k}}$
+
+> *On average, those with college degrees hold jobs that are 16.42 points more prestigious than jobs held by those without a college degree (accounting for other factors)*
+
+## Calculating marginal effects with mtable and mlincom
+
+- Can use **mtable** to make predictions at the mean and one standard deviation above the mean
+  - Two options are important here: "**atmeans**" tells Stata to hold the control variables constant at their means; "**post**" allows you to test the predictions with subsequent commands
+- **mlincom** allows you test whether the predictions that **mtable** gave you are significantly different (i.e. whether the marginal effect for that independent variable is statistically significant)
+- **mlincom**'s syntax refers to the row number of the prediction from **mtable**: the first column of **mtable** tells you the row number for that prediction
+
+```{.stata-run}
+. // Calculate MEs using mtable //
+. mtable, at(age=(46.165 63.32191)) atmeans post
+
+Expression: Linear prediction, predict()
+
+           |      age        xb
+ ----------+-------------------
+         1 |     46.2    42.133
+         2 |     63.3    42.840
+
+Specified values of covariates
+
+           |        1.         1.
+           |    woman    college
+ ----------+--------------------
+   Current |     .542       .226
+
+. mlincom 2 - 1
+
+             |   lincom    pvalue        ll        ul 
+-------------+---------------------------------------
+           1 |    0.707     0.000     0.608     0.806 
+
+```
+
+::: {.callout-note appearance="simple" icon="false"}
+**Note:** the "Specified values of covariates" are the sample means for the control variables
+:::
+
+## Calculating marginal effects with mchange
+
+**mchange** is a command that automatically calculates marginal effects for you. By default, for continuous independent variables **mchange** calculates discrete changes of mean + 1, mean + SD, and the instantaneous change (labeled as "marginal"). For binary variables it reports 1 vs. 0 (note this is one of the reasons it is vital to use the **c.** and **i.** prefixes in your regression command so you get the correct MEs)
+
+::: {.callout-note appearance="simple" icon="false"}
+NOTE: The default in Stata is to calculate AMEs---so **mtable**, **mchange**, or **margins** run without the "**atmeans**" options will calculate AMEs
+
+For MEMs, use: **mchange... , atmeans**
+:::
+
+```{.stata-run}
+. // Calculating MEs with mchange
+. est restore occmod
+(results occmod are active now)
+
+. mchange age college
+
+regress: Changes in xb | Number of obs = 58304
+
+Expression: Linear prediction, predict()
+
+                                 |    Change    p-value 
+---------------------------------+---------------------
+age                              |                     
+                              +1 |     0.041      0.000 
+                             +SD |     0.707      0.000 
+                        Marginal |     0.041      0.000 
+college                          |                     
+ College Degree vs No Col Degree |    16.422      0.000 
+
+Average prediction
+
+   42.133 
+
+
+```
+
+> *On average, a standard deviation increase in age (about 17 years) is predicted to increase occupational prestige by 0.707 points*
+
+```{.stata-run}
+. * AMEs
+. est restore occmod
+(results occmod are active now)
+
+. mtable, at(age=(46.165 63.32191)) post
+
+Expression: Linear prediction, predict()
+
+           |      age        xb
+ ----------+-------------------
+         1 |     46.2    42.133
+         2 |     63.3    42.840
+
+Specified values where .n indicates no values specified with at()
+
+           |  No at()
+ ----------+---------
+   Current |       .n
+
+. mlincom 2 - 1
+
+             |   lincom    pvalue        ll        ul 
+-------------+---------------------------------------
+           1 |    0.707     0.000     0.608     0.806 
+
+```
+
+::: {.callout-note appearance="simple" icon="false"}
+Compare these results (and code) to those above. The only difference is where the control variables are held. The **No at( )** listing in the table indicates that control variables were held at their observed values for each observation (i.e. AMEs). The difference in the code is the omission of **atmeans** (which would lead to a MEM)
+:::

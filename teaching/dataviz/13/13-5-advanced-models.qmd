@@ -1,0 +1,141 @@
+---
+title: "13.5 Marginal Effects from More Advanced Models"
+---
+
+- Marginal effects are especially useful for more complicated models---especially those with many outcome categories like ordinal and nominal models
+- Visualizations can greatly simplify the presentation of results even for these relatively complex models
+  - Easy to compare effects across categories (within models) and across models
+- Both **marginsplot** and **coefplot** can be used to visualize MEs
+  - The code for these plots takes more effort and some won't be familiar with these models, so it is in the collapsed box below; see [Long and Freese 2014](https://www.stata.com/bookstore/regression-models-categorical-dependent-variables/) for details on the models
+
+![](fig/dvs-13_5_c-MEs_ologit_vs_mlogit.png){width=80% fig-alt="Two panels of bar charts of the average marginal effect of gender (woman = 1) on the probability of each of five party affiliations, with capped confidence intervals. Ordinal logit (left): Strong Dem 0.04 and Democrat 0.03, Independent -0.01, Republican -0.035, and Strong Repub -0.03. Multinomial logit (right): Strong Dem 0.047, Democrat 0.013 and Independent 0.001 (intervals crossing zero), Republican -0.049, and Strong Repub -0.012."}
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Stata code for this graph
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_gss", clear
+(cda_gss.dta |  GSS 1972-2021 CDA - Categorical Data Analysis | date created 202
+> 3)
+
+. drop if year < 2010
+(53,043 observations deleted)
+
+. drop if missing(partyid5, woman, edyrs, age, parent, married, ///
+>     faminc, employed, region4, year)
+(2,373 observations deleted)
+
+. 
+. *Ordinal logit
+. qui ologit partyid5 c.age i.woman c.edyrs i.parent i.married ///
+>     c.faminc i.employed i.region4 i.year, or
+
+. est store oparty
+
+. 
+. qui margins, dydx(woman) predict(outcome(0)) post
+
+. est store ome0
+
+. est restore oparty
+(results oparty are active now)
+
+. qui margins, dydx(woman) predict(outcome(1)) post
+
+. est store ome1
+
+. est restore oparty
+(results oparty are active now)
+
+. qui margins, dydx(woman) predict(outcome(2)) post
+
+. est store ome2
+
+. est restore oparty
+(results oparty are active now)
+
+. qui margins, dydx(woman) predict(outcome(3)) post
+
+. est store ome3
+
+. est restore oparty
+(results oparty are active now)
+
+. qui margins, dydx(woman) predict(outcome(4)) post
+
+. est store ome4
+
+. 
+. *13.5.a
+. coefplot (ome0, color(blue)) (ome1, color(ltblue)) (ome2, color(gs9)) ///
+>     (ome3, color(red*.5)) (ome4, color(red)), ///
+>     recast(bar) barw(0.1) vertical yline(0) ylab(-.075(.025).075, format(%4.2f
+> )) ///
+>     ciopts(recast(rcap) color(gs8)) citop ///
+>     legend(order(1 "Strong Dem" 3 "Democrat" 5 "Independent" ///
+>         7 "Republican" 9 "Strong Repub") position(6) rows(3)) ///
+>     ytitle("Effect of Gender (Woman = 1)") xlab(1 "Political Party Affiliation
+> ") ///
+>     title("[13.5.a] Ordinal Logit", size(large)) name(ome, replace)
+
+. 
+. *Multinomial logit
+. qui mlogit partyid5 c.age i.woman c.edyrs i.parent i.married ///
+>     c.faminc i.employed i.region4 i.year
+
+. est store mparty
+
+. 
+. qui margins, dydx(woman) predict(outcome(0)) post
+
+. est store me0
+
+. est restore mparty
+(results mparty are active now)
+
+. qui margins, dydx(woman) predict(outcome(1)) post
+
+. est store me1
+
+. est restore mparty
+(results mparty are active now)
+
+. qui margins, dydx(woman) predict(outcome(2)) post
+
+. est store me2
+
+. est restore mparty
+(results mparty are active now)
+
+. qui margins, dydx(woman) predict(outcome(3)) post
+
+. est store me3
+
+. est restore mparty
+(results mparty are active now)
+
+. qui margins, dydx(woman) predict(outcome(4)) post
+
+. est store me4
+
+. 
+. *13.5.b
+. coefplot (me0, color(blue)) (me1, color(ltblue)) (me2, color(gs9)) ///
+>     (me3, color(red*.5)) (me4, color(red)), ///
+>     recast(bar) barw(0.1) vertical yline(0) ylab(-.075(.025).075, format(%4.3f
+> )) ///
+>     ciopts(recast(rcap) color(gs8)) citop ///
+>     legend(order(1 "Strong Dem" 3 "Democrat" 5 "Independent" ///
+>         7 "Republican" 9 "Strong Repub") position(6) rows(3)) ///
+>     ytitle("Effect of Gender (Woman = 1)") xlab(1 "Political Party Affiliation
+> ") ///
+>     title("[13.5.b] Multinomial Logit", size(large)) name(mme, replace)
+
+. 
+. *13.5.c - Combine graphs for comparison
+. graph combine ome mme, ///
+>     title("[13.5.c] Comparison of MEs from ordinal and multinomial logit model
+> s")
+
+```
+:::

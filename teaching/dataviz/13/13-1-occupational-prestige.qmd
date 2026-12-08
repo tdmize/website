@@ -1,0 +1,125 @@
+---
+title: "13.1 Example: Occupational Prestige"
+---
+
+Data is from pooled General Social Survey (GSS) data from 1972 -- 2021
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/cda_gss", clear
+(cda_gss.dta |  GSS 1972-2021 CDA - Categorical Data Analysis | date created 202
+> 3)
+
+. 
+. *13.1.a
+. hist occprest, percent fcol(none) ylab(0(2)10) ///
+>     title("[13.1.a] Distribution of occupational prestige scores")
+(bin=47, start=12, width=1.5744681)
+
+```
+
+![](fig/dvs-13_1_a-hist_occprest.png){width=80% fig-alt="Histogram of occupational prestige scores in percent, with outlined bars from about 15 to 85: most scores fall between 20 and 50, with the tallest bar (about 9 percent) near 50 and several other peaks between 30 and 47."}
+
+## Polynomials of continuous IVs
+
+- Let's fit an occupational prestige model and include a polynomial term for age. Note if you include a higher order polynomial (e.g. *age^2^*) in a regression model you need to also include the lower order terms (here, *age*)
+
+$${occupational\ prestige}_{i} = \beta_{0} + \beta_{age}{age}_{i} + \beta_{{age}^{2}}{{age}^{2}}_{i} \ldots$$
+
+```{.stata-run}
+. qui regress occprest c.age##c.age i.woman i.college
+
+. est store opmod
+
+. est table, title("Occupational prestige linear regression model") ///
+>     b(%5.3f) star(.05 .01 .001)
+
+Occupational prestige linear regression model
+
+---------------------------
+    Variable |   opmod     
+-------------+-------------
+         age |   0.284***  
+             |
+ c.age#c.age |  -0.002***  
+             |
+       woman |
+      Women  |  -0.159     
+             |
+     college |
+College D..  |  16.238***  
+       _cons |  31.359***  
+---------------------------
+Legend: * p<.05; ** p<.01; *** p<.001
+
+```
+
+## Interpreting polynomial IVs
+
+- The *age^2^* coefficient is statistically significant---which is what we usually use to determine whether we should keep it in the model or not
+  - If it was not significant, I would go back to a model with only *age*
+- The linear term (*age*) tells us the slope for how the regression line will start: here, a positive effect
+- The squared term (*age^2^*) tells us how the regression line's slope will change: here, become more negative/less positive
+- The coefficients don't tell us at what age the effect becomes more negative; they do not tell us if the slope of age just becomes less positive or if it ever becomes negative (i.e., direction of effect reverses)
+  - To answer these questions, we need to make and plot predictions
+
+```{.stata-run}
+. qui margins, at(age=(20(5)80))
+
+. 
+. *13.2.a
+. marginsplot, ///
+>     recastci(rline) ciopts(lpat(dash) col(gs12)) ylab(38(2)46) ///
+>     title("[13.2.a] Predicted Occupational Prestige Based on Person's Age") //
+> /
+>     subtitle("Quadratic Term for Age", size(small)) ///
+>     ytitle("Occupational Prestige")
+
+Variables that uniquely identify margins: age
+
+```
+
+![](fig/dvs-13_2_a-PRs_occprest-age2.png){width=80% fig-alt="Predicted occupational prestige by age from 20 to 80, a red curved line with markers every five years and gray dashed confidence intervals: it rises from about 39.6 at age 20 to a peak of about 43.2 around ages 55 to 60, then falls to about 42.1 at age 80."}
+
+ME~age~ is now different depending on what starting and ending values are used to calculate ME~age~
+
+## Marginal effects with nonlinearities
+
+**Marginal effect of *x~k~* for linear additive (non-interactive) effects**
+
+- The size of the effect *does not* depend on the value of *x*~k~
+- The size of the effect *does not* depend on the values of other IVs
+
+**Marginal effect of *x~k~* for nonlinear effects**
+
+- The size of the effect *does* depend on the value of *x*~k~
+- The size of the effect *does* depend on the values of other IVs
+
+## Calculating marginal effects for nonlinear effects
+
+$$\widehat{occprest} = 31.36 + 0.28*{age}_{i} - 0.002*{{age}^{2}}_{i} - 0.165*{woman}_{i} + 16.25*{college}_{i}$$
+
+*To calculate the marginal effect of age we must include a value of age in the linear term, and that same value squared for the quadratic term:*
+
+Calculate the effect of aging from 40 to 50:
+
+$$\widehat{occprest} = 31.36 + 0.28*40 - 0.002*1600 - 0.165*0 + 16.25*0 = 39.36$$
+
+$$\widehat{occprest} = 31.36 + 0.28*50 - 0.002*2500 - 0.165*0 + 16.25*0 = 40.36$$
+
+$$40.36 - 39.36 = 1.00$$
+
+Calculate the effect of aging from 70 to 80:
+
+$$\widehat{occprest} = 31.36 + 0.28*70 - 0.002*4900 - 0.165*0 + 16.25*0 = 41.16$$
+
+$$\widehat{occprest} = 31.36 + 0.28*80 - 0.002*6400 - 0.165*0 + 16.25*0 = 40.96$$
+
+$$40.96 - 41.16 = -0.20$$
+
+## Interpreting marginal effects for nonlinear effects
+
+Interpretation is now limited to the specific value of age the marginal effect is calculated at:
+
+> *For someone who is 40 years old, ten additional years of age is predicted to **increase** job prestige by about 1 point, accounting for other factors*
+>
+> *For someone who is 70 years old, ten additional years of age is predicted to **decrease** job prestige by about 0.2 points, accounting for other factors*

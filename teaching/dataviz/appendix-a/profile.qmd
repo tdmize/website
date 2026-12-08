@@ -1,0 +1,150 @@
+---
+title: "Customizing Stata with a Profile"
+---
+
+- A profile do-file sets defaults every time you open Stata
+  - Your *profile.do* must be named exactly *profile.do* and must be in the first folder of your Stata installation
+    - You can find this folder by opening Stata and typing **sysdir**
+      - The first path listed beside the heading "**STATA:**" is where your *profile.do* should be saved
+- I set the path for my personal and plus folders in my profile to ensure: (a) I have permission to download files to the download folders, and (b) these get installed in the same place every time
+
+```stata
+sysdir  set PERSONAL "C:/Users/tmize/Desktop/Stata16/ado/personal"
+sysdir  set PLUS "C:/Users/tmize/Desktop/Stata16/ado/plus"
+net  set ado PLUS
+```
+
+## Setting default options
+
+- If the Stata output from a given command is more than can fit on the screen it will require you to click to see it all ("---more---")
+  - It is annoying -- I want to see all of the output and just scroll up to see any not shown on the screen
+  - You can change this with **set more off, perm** in your profile.do
+
+![](images/more-prompt.png){width=70% fig-alt="Stata Results window with output stopped partway and a --more-- prompt at the bottom."}
+
+- You can set your default graphics scheme in your profile as well (see [Section 09](../09/index.qmd) in these notes for details)
+  - E.g. For the graphic scheme used in these notes (my own [**cleanplots**](../../../software/cleanplots/index.qmd)):
+
+```stata
+set scheme cleanplots, perm
+```
+
+## Setting the default font for graphics\*
+
+- Stata graphics schemes are not allowed to set the font for graphs, so I also include this in my profile.do
+  - Most file types for graphics (e.g. .emfs or .pngs) will save with the same font as the font in the graph window and can be set via **graph set window fontface "*font"***
+  - Some graphics formats have a limited number of fonts available. For example, I use the .eps format for graphs in LaTeX and the font I usually use (Cambria) is not available. I set this specific font via **graph set eps fontface *"font"***
+    - Read more about the details [here](https://www.stata.com/manuals13/g-2graphset.pdf)
+
+```stata
+graph set window fontface  "Cambria"
+graph set eps fontface  "Times New Roman"
+```
+
+\*See my advice about good fonts to choose in [Section 09](../09/index.qmd)
+
+### More settings for default output options
+
+- I find Stata's default of providing 6+ decimal places in the output annoying---we are almost never interested in this much precision (and it is often foolhardy to believe this much precision from sample data...)
+  - Stata also annoyingly sometimes provides an inconsistent number of decimal places even within the output of a single command
+  - Decimal places don't always align which makes things hard to read
+
+```{.stata-run}
+. reg income i.degree
+
+      Source |       SS           df       MS      Number of obs   =    36,483
+-------------+----------------------------------   F(4, 36478)     =   1644.15
+       Model |  4373465.89         4  1093366.47   Prob > F        =    0.0000
+    Residual |  24258022.9    36,478  665.004192   R-squared       =    0.1528
+-------------+----------------------------------   Adj R-squared   =    0.1527
+       Total |  28631488.8    36,482  784.811382   Root MSE        =    25.788
+
+---------------------------------------------------------------------------------
+         income |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+----------------+----------------------------------------------------------------
+         degree |
+   high school  |   6.726873   .4120767    16.32   0.000     5.919191    7.534555
+junior college  |   12.26169   .6334724    19.36   0.000     11.02006    13.50331
+      bachelor  |   23.20017   .4900997    47.34   0.000     22.23956    24.16078
+      graduate  |   38.66757   .5819443    66.45   0.000     37.52694     39.8082
+                |
+          _cons |    19.4223   .3682451    52.74   0.000     18.70053    20.14407
+---------------------------------------------------------------------------------
+```
+
+- Stata allows you to change these reporting settings with the **set** command
+
+> **cformat** specifies how coefficients, SEs, and CIs are shown
+>
+> **pformat** specifies how p-values are shown
+>
+> **sformat** specifies how test statistics are shown
+
+- I use Stata's **%f** format settings. **%4.3f** specifies four total character spaces (including the "." itself; so three decimal places), and the **f** makes the output right justified
+
+```{.stata-run}
+. set cformat %4.3f
+. set pformat %4.3f
+. set sformat %4.3f
+
+. reg income i.degree
+<snip>
+---------------------------------------------------------------------------------
+         income |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+----------------+----------------------------------------------------------------
+         degree |
+   high school  |      6.727      0.412   16.324   0.000        5.919       7.535
+junior college  |     12.262      0.633   19.356   0.000       11.020      13.503
+      bachelor  |     23.200      0.490   47.338   0.000       22.240      24.161
+      graduate  |     38.668      0.582   66.445   0.000       37.527      39.808
+                |
+          _cons |     19.422      0.368   52.743   0.000       18.701      20.144
+---------------------------------------------------------------------------------
+```
+
+- If you want more decimal places, simply change the settings in your *profile.do* or via the command line
+  - E.g. %5.4f would specify right-justified output with four decimal places
+
+```{.stata-run}
+. set cformat %5.4f
+
+. reg income i.degree
+<snip>
+---------------------------------------------------------------------------------
+         income |      Coef.   Std. Err.      t    P>|t|     [95% Conf. Interval]
+----------------+----------------------------------------------------------------
+         degree |
+   high school  |     6.7269     0.4121   16.324   0.000       5.9192      7.5346
+junior college  |    12.2617     0.6335   19.356   0.000      11.0201     13.5033
+      bachelor  |    23.2002     0.4901   47.338   0.000      22.2396     24.1608
+      graduate  |    38.6676     0.5819   66.445   0.000      37.5269     39.8082
+                |
+          _cons |    19.4223     0.3682   52.743   0.000      18.7005     20.1441
+---------------------------------------------------------------------------------
+```
+
+**\*TIP:** I use the **%f** format because it right-justifies the output. This ensures the decimal places align in your output
+
+**\*TIP:** For the example above I only changed the **cformat** so the coefs, SEs, and CIs have four decimal places but the *p*-values and *t*-stats are still set to three decimal places. E.g. You can choose different setting for different parts of the output
+
+## Example profile.do settings
+
+- An example *profile.do* is below
+
+```stata
+sysdir set PERSONAL "C:/Users/tmize/Desktop/Stata16/ado/personal"
+sysdir set PLUS "C:/Users/tmize/Desktop/Stata16/ado/plus"
+net set ado PLUS
+
+set more off, permanently
+set scheme cleanplots, perm
+set cformat %4.3f
+set pformat %4.3f
+set sformat %4.3f
+set linesize 80
+
+graph set window fontface "Cambria"
+graph set eps fontface "Times New Roman"
+
+noisily c
+```

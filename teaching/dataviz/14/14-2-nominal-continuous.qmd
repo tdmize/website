@@ -1,0 +1,115 @@
+---
+title: "14.2 Nominal X Continuous Interactions: Summary Advice"
+---
+
+- Understanding and visualizing interactions is only slightly more complicated when we have a 3+ category nominal IV instead of a binary IV
+- Example data from [Doan, Miller, and Loehr 2015](https://doi.org/10.1093/sf/sov047)
+  - IVs:
+    - Heterosexual couple; Lesbian couple; Gay couple
+  - Moderating IV:
+    - How in love do you think this couple is? (0 to 10 scale)
+  - DV:
+    - Do you think they should be allowed to **legally marry**? (yes or no)
+
+```{.stata-run}
+. use "https://tdmize.github.io/data/data/doan_love_SF", clear
+(TESS03 - Analysis Dataset for TESS01 - Main Paper)
+
+. 
+. *Binary DV: Support for Legal Marriage
+. qui logit Bmarry i.cond##c.love10 rfem age rce_wht ed_coll ///
+>     ed_hs inc_50k married childyn children ideo evangel ///
+>     mainline blackprot catholic ofaithV2, or
+
+. est store marry_mod
+
+. 
+. *14.2.a - plot predictions
+. qui margins cond, at(love10=(0(0.5)10))
+
+. marginsplot, xlab(0(2)10) ylab(0(.2)1.1) ciopt(recast(rline) lpat(dash) col(*.
+> 4)) ///
+>     title("[14.2.a] Pred Prob of Supporting Legal Marriage by Perceptions of L
+> ove", size(medium)) ///
+>     ytitle("Pr(Support Marriage)") xtitle("Perceptions of Love") ///
+>     legend(title("Couple Type"))
+
+Variables that uniquely identify margins: love10 cond
+
+```
+
+![](fig/dvs-14_2_a-int-1_03-02-conXbin-love-02.png){width=80% fig-alt="Predicted probability of supporting legal marriage by perceptions of the couple's love, 0 to 10, for three couple types, lines with markers and dashed confidence intervals in lighter shades: heterosexual couple (red) flat near 0.97 to 0.99; lesbian couple (gray) rising from about 0.37 to 0.71; gay couple (light blue) rising steeply from about 0.10 to 0.79."}
+
+\*Replication of Figure 1.c from [Doan, Miller, and Loehr 2015](https://doi.org/10.1093/sf/sov047)
+
+## Calculating 2^nd^ differences with mtable and mlincom
+
+```{.stata-run}
+. *1st differences
+. mtable, dydx(love10) at(cond=(1 2 3)) stat(est p) post
+
+Expression: Pr(Bmarry), predict()
+
+           |     cond   d Pr(y)         p
+ ----------+-----------------------------
+         1 |        1     0.002     0.689
+         2 |        2     0.071     0.000
+         3 |        3     0.033     0.032
+
+Specified values where .n indicates no values specified with at()
+
+           |  No at()
+ ----------+---------
+   Current |       .n
+
+. 
+. *Heterosexual vs gay couple 2nd difference
+. mlincom 2 - 1, stat(est p)
+
+             |   lincom    pvalue 
+-------------+-------------------
+           1 |    0.068     0.000 
+
+. 
+. *Heterosexual vs lesbian couple 2nd difference
+. mlincom 3 - 1, stat(est p)
+
+             |   lincom    pvalue 
+-------------+-------------------
+           1 |    0.031     0.063 
+
+```
+
+::: {.callout-note appearance="simple" icon="false"}
+Perceptions that the couple is in love increase the probability of supporting marriage rights for gay and lesbian couples. However, love has no effect on support for marriage for heterosexual couples.
+:::
+
+::: {.callout-note appearance="simple" icon="false"}
+The effect of love is stronger for gay compared to heterosexual couples (2^nd^ diff *p* \< .001).
+:::
+
+```{.stata-run}
+. *14.2.b - Show ME of gay vs hetero & of lesbian vs hetero
+. est restore marry_mod
+(results marry_mod are active now)
+
+. qui margins, dydx(cond) at(love=(0(0.5)10))
+
+. 
+. marginsplot, recastci(rline) ci1opts(lpat(dash) col(eltblue*.4)) ///
+>     ci2opts(lpat(dash) col(gs10*.4)) ///
+>     plot1op(lcol(eltblue) msym(none) lwid(medthick)) ///
+>     plot2op(lcol(gs10) msym(none) lwid(medthick)) ///
+>     ylab(-1(0.2)0.2) xlab(0(1)10) yline(0, lcol(black)) ///
+>     title("[14.2.b] Difference in Support for Marriage: Gay/Lesbian vs Heteros
+> exual Couple", size(medsmall)) ///
+>     subtitle("Effects Below Zero Indicate Lower Support for Gay/Lesbian Couple
+> 's Marriage Rights", size(small)) ///
+>     ytitle("Pr(Support): Gay/Lesbian - Heterosexual") ///
+>     legend(order(3 "Gay vs Hetero" 4 "Lesbian vs Hetero") pos(6) row(1))
+
+Variables that uniquely identify margins: love10 _deriv
+
+```
+
+![](fig/dvs-14_2_b-int-1_03-03-conXbin-love-03.png){width=80% fig-alt="Marginal effects of couple type relative to a heterosexual couple on the probability of supporting legal marriage, by perceptions of love from 0 to 10, with dashed confidence intervals and a line at zero: gay vs heterosexual (light blue) rises from about -0.86 to -0.20; lesbian vs heterosexual (gray) rises from about -0.60 to -0.28; both stay below zero."}

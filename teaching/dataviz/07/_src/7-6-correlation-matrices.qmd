@@ -1,0 +1,178 @@
+---
+title: "7.6 Correlation Matrices as Heat Plots"
+---
+<<dd_version: 2>>
+
+:::: {.columns}
+::: {.column width="60%"}
+- The methods in this section tend to focus on bivariate relationships
+- Correlation matrices show bivariate relationships but can be used to show many bivariate relationships at once (similar in spirit to the scatterplot matrices made earlier with **graph matrix** but focusing on the estimated correlation itself)
+- Visualizing correlation matrices allows for color to be used to emphasize sizes of relationships
+:::
+::: {.column width="40%"}
+![](images/correlation-heat-map-example.png){fig-alt="Example correlation heat map of six car variables (mpg, disp, hp, drat, wt, qsec) showing only the lower triangle, with squares colored from blue (correlation of -1) through white (0) to red (1)."}
+:::
+::::
+
+## Using heatplot for correlation matrices
+
+- The **heatplot** command can be used to visualize correlation matrices
+- First, estimate the correlations using **corr** or any other correlation command (e.g., **tetrachoric** or **polychoric** depending on the measurement level of your variables; **corr** will estimate Pearson correlations which assumes continuous variables)\*
+- Then, save the estimates as a matrix
+- Plot the matrix using **heatplot**
+
+\*For a crash course in estimating correlations with non-continuous variables, [see my IRT slides](https://drive.google.com/file/d/1G9sWGLMAN6SGWzw3XqOXyBw7MC-R_hGI/view?usp=drive_link)
+
+### Estimate and save correlation matrix
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/cda_ah4", clear
+
+codebook wages income hhincome occprest hrswork vidtv, c
+
+*Estimate Pearson correlations and store matrix
+corr wages income hhincome occprest hrswork vidtv
+matrix Corrs = r(C)
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*7.6.a - default plot
+heatplot Corrs, ///
+    title("[7.6.a] Correlation matrix of labor market variables")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_6_a-heatplot-corr_matrix.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_6_a-heatplot-corr_matrix.png){width=80% fig-alt="Heat plot of the full 6 by 6 correlation matrix of wages, income, hhincome, occprest, hrswork, and vidtv, colored from dark purple (about -0.06) to yellow (1); the yellow diagonal of 1s stands out, wages and income are green (about .69), and most other cells are dark."}
+
+```{.stata-run}
+<<dd_do>>
+*7.6.b - Omit the upper triangle of redundant information and the 1s on the diagonal
+heatplot Corrs, lower nodiagonal ///
+    title("[7.6.b] Correlation matrix of labor market variables")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_6_b-heatplot-corr_matrix.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_6_b-heatplot-corr_matrix.png){width=80% fig-alt="The same heat plot showing only the lower triangle without the diagonal; the color scale now runs up to about .67, so the wages-income cell is yellow, income-hhincome light green, income-hrswork and wages-hhincome teal, and the rest dark."}
+
+```{.stata-run}
+<<dd_do>>
+*7.6.c - Add values to plot instead of in legend
+heatplot Corrs, lower nodiagonal values legend(off) ///
+    title("[7.6.c] Correlation matrix of labor market variables")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_6_c-heatplot-corr_matrix.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_6_c-heatplot-corr_matrix.png){width=80% fig-alt="The lower-triangle heat plot with each correlation printed in its cell to seven digits (e.g., .6929706 for wages and income) and no legend; the long numbers are hard to read in the dark cells."}
+
+```{.stata-run}
+<<dd_do>>
+*7.6.d - Format the values
+heatplot Corrs, lower nodiagonal values(format(%4.2f)) legend(off) ///
+    title("[7.6.d] Correlation matrix of labor market variables")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_6_d-heatplot-corr_matrix.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_6_d-heatplot-corr_matrix.png){width=80% fig-alt="The same heat plot with the correlations rounded to two decimals: 0.69 for wages and income, 0.56 for income and hhincome, 0.34 for wages and hhincome, 0.35 for income and hrswork, and values between -0.10 and 0.21 elsewhere."}
+
+```{.stata-run}
+<<dd_do>>
+*7.6.e - Use a different ascending color scheme
+heatplot Corrs, lower nodiagonal values(format(%4.2f)) color(BuPu) legend(off) ///
+    title("[7.6.e] Correlation matrix of labor market variables")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_6_e-heatplot-corr_matrix.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_6_e-heatplot-corr_matrix.png){width=80% fig-alt="The same heat plot in the BuPu colors, from near white for correlations near zero through light blue to dark purple for the largest (0.69), so the strong correlations stand out and all the printed values are readable."}
+
+## Bivariate relationships of categorical variables
+
+- There are relatively fewer options for visually displaying the relationships between categorical (e.g., binary, nominal, ordinal) variables and continuous variables than between two nominal or two continuous variables
+- Methods for calculating correlations among categorical variables are well-established (see [my notes here](https://drive.google.com/file/d/1G9sWGLMAN6SGWzw3XqOXyBw7MC-R_hGI/view?usp=sharing) for exact details)
+  - Using these methods will show the true size of bivariate relationships; using **corr**'s Pearson correlation will underestimate the true size of the relationship
+
+**Names of correlations based on measurement level of variables**
+
+| | **Continuous** | **Ordinal** | **Binary** |
+|---|---|---|---|
+| **Continuous** | Pearson | | |
+| **Ordinal** | Polyserial | Polychoric | |
+| **Binary** | Biserial | Polychoric | Tetrachoric |
+
+## Example tetrachoric correlations among binary variables
+
+- The [**tetrachoric**](https://www.stata.com/manuals/rtetrachoric.pdf) command can be used when all variables are binary
+- Consider these GSS items about support for free speech rights for six potentially controversial subjects (LGBT rights, communism, racism, atheism, militarism, and Muslim clergy who preach hatred of the United States)
+  - Note how much a Pearson correlation (**corr**) underestimates the strength of the relationships between the variables
+
+```{.stata-run}
+<<dd_do>>
+use "https://tdmize.github.io/data/data/cda_gss", clear
+keep if year == 2018
+
+codebook spk*, c
+
+*Use tetrachoric command as variables are binary
+corr spk*
+tetrachoric spk*
+matrix TCorrs = r(Rho)
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*7.6.f - plot using all accumulated options from above
+heatplot TCorrs, lower nodiagonal values(format(%4.2f)) color(BuPu) legend(off) ///
+    title("[7.6.f] Tetrachoric correlation matrix of support for free speech (2018 GSS)")
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_6_f-heatplot-tetrachoric_matrix.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_6_f-heatplot-tetrachoric_matrix.png){width=80% fig-alt="Lower-triangle heat plot of the tetrachoric correlations among spkhomo, spkcom, spkrac, spkath, spkmil, and spkmslm in the BuPu colors, with values from 0.41 (spkhomo and spkrac, near white) to 0.76 (spkcom and spkmslm, darkest purple); most cells are 0.6 or higher."}
+
+## Using polychoric for a mix of variable measurement levels
+
+- The **polychoric** command will calculate correlations for any mix of variable types
+  - Will calculate correlation appropriate for the two variables (e.g., Pearson, tetrachoric, polychoric, polyserial, biserial)
+  - Consider a mix of continuous, binary, and ordinal variables
+
+```{.stata-run}
+<<dd_do>>
+codebook income age spk* help*, c
+
+polychoric income age spk* help*
+matrix PCorrs = r(R)
+<</dd_do>>
+```
+
+```{.stata-run}
+<<dd_do>>
+*7.6.g - plot using all accumulated options from above
+heatplot PCorrs, lower nodiagonal values(format(%4.2f)) color(BuPu) legend(off) ///
+    title("[7.6.g] Correlation matrix of variables with different measurement levels (2018 GSS)", span)
+<</dd_do>>
+<<dd_do: quietly>>
+graph export "fig/dvs-7_6_g-heatplot-polychoric_matrix.png", replace width(1400)
+<</dd_do>>
+```
+
+![](fig/dvs-7_6_g-heatplot-polychoric_matrix.png){width=80% fig-alt="Larger lower-triangle heat plot of the correlations among income, age, the six free speech items, and the five help items; the free speech items correlate strongly with each other (about 0.4 to 0.74, mostly dark purple), four of the help items (helppoor, helpnot, helpsick, helpblk) correlate about 0.5 to 0.6 with each other, and most other cells are light, from about -0.2 to 0.3."}
