@@ -41,12 +41,11 @@ spmap yvar using "shape_file.dta"
 
 - A great [beginner's guide to using **spmap** here](https://www.stata.com/support/faqs/graphics/spmap-and-maps/) (start with this)
   - Then, a fantastic two-part guide to making maps using **spmap** with tons of examples from Naqvi: [Part 1](https://medium.com/the-stata-guide/covid-19-visualizations-with-stata-part-4-maps-fbd4fe2642f6) and [Part 2](https://medium.com/the-stata-guide/maps-in-stata-ii-fcb574270269)
-- In R, **ggplot2** draws the coordinates with **geom_polygon( )**
-  - Merge the data onto the coordinates with **left_join( )** (by the identifier for the geographic area), then map the fill to the variable to plot
+- In R, merge the data onto the map with **left_join( )** (e.g., by **GEOID**, the Census Bureau's ID for each state and county), then map the fill to the variable to plot with **geom_sf( )**
 
 ```r
-ggplot(map_data, aes(x = x, y = y, group = piece, fill = yvar)) +
-  geom_polygon()
+ggplot(map_data) +
+  geom_sf(aes(fill = yvar))
 ```
 
 ## Example code: spmap and ggplot2
@@ -80,24 +79,19 @@ library(haven)              # load Stata datasets
 library(ggplot2)            # main graphics package
 library(dplyr)              # data manipulation tools
 library(patchwork)          # combine graphs
+library(sf)                 # map data
+library(tigris)             # US maps from the Census Bureau
+library(rnaturalearth)      # world maps
 library(cleanplots)         # Mize's graphics scheme
 
 ## Use cleanplots colors, markers, lines, and theme for all graphs ##
 cleanplots_defaults()
 theme_update(plot.title.position = "plot")   # titles start at left edge of graph
 
-# Read a Stata (spmap) coordinate file: a row with missing coordinates starts
-#   each new polygon, so piece numbers the polygons for geom_polygon( )
-read_coords <- function(file) {
-  read_dta(file) %>%
-    mutate(start = is.na(`_X`) | is.na(`_Y`),
-           piece = cumsum(start)) %>%
-    filter(!start) %>%
-    rename(x = `_X`, y = `_Y`)
-}
+options(tigris_use_cache = TRUE)   # save the downloaded maps to reuse
 ```
 
-R reads the coordinate files straight from the web, so there is nothing to download first.
+In R, **tigris** downloads the US maps when the code runs, and **rnaturalearth** has the world maps, so there is nothing to download first.
 
 :::
 
@@ -126,19 +120,20 @@ R reads the coordinate files straight from the web, so there is nothing to downl
 ## R
 
 ```{r}
-#| fig-alt: "Map of the contiguous US states with states that had an LGB employment discrimination policy in pink and states with no policy in white; the pink states are on the West Coast, in the Mountain West, the Upper Midwest, and the Northeast."
-# State level US data merged onto the state coordinates (Albers projection)
+#| fig-alt: "Map of the lower 48 US states with the states that have LGB employment discrimination policies in pink (the West Coast, the Southwest, the upper Midwest, and the Northeast) and the other states in white."
+# State level US data merged onto the map of the lower 48 states (Albers projection)
 usstates <- read_dta("https://tdmize.github.io/data/data/usstates.dta")
 
-states_map <- read_coords("https://tdmize.github.io/data/data/state_albers.dta") %>%
-  left_join(usstates, by = "_ID") %>%
-  filter(!NAME %in% c("Alaska", "Hawaii"))
+states_map <- states(cb = TRUE, resolution = "20m", progress_bar = FALSE) %>%
+  filter(!STUSPS %in% c("AK", "HI", "PR")) %>%
+  st_transform(5070) %>%
+  left_join(select(usstates, GEOID, lgbpolicy, clintonwon, pcttrump, propclint, shift_pct),
+            by = "GEOID")
 
 # 10.2.a - LGB Policy
-ggplot(states_map, aes(x = x, y = y, group = piece, fill = as_factor(lgbpolicy))) +
-  geom_polygon(color = "black", linewidth = .2) +
+ggplot(states_map) +
+  geom_sf(aes(fill = as_factor(lgbpolicy))) +
   scale_fill_manual(values = c("white", "pink")) +
-  coord_equal() +
   theme_void() +
   labs(fill = "", title = "[10.2.a] LGB Employment Discrimination Policies by State")
 ```
@@ -168,12 +163,12 @@ ggplot(states_map, aes(x = x, y = y, group = piece, fill = as_factor(lgbpolicy))
 ## R
 
 ```{r}
-# County level US data merged onto the county coordinates (Mercator projection)
-uscounty <- read_dta("https://tdmize.github.io/data/data/uscounty.dta")
+# County level US data: GEOID is the 5 digit county code, e.g., "01001"
+uscounty <- read_dta("https://tdmize.github.io/data/data/uscounty.dta") %>%
+  mutate(GEOID = sprintf("%05d", county))
 
-indiana_map <- read_coords("https://tdmize.github.io/data/data/county_mercator.dta") %>%
-  left_join(uscounty, by = "_ID") %>%
-  filter(state == "IN") %>%
+indiana_map <- counties(state = "IN", cb = TRUE, progress_bar = FALSE) %>%
+  left_join(select(uscounty, GEOID, pct_college, popu2016), by = "GEOID") %>%
   mutate(college = cut(pct_college, breaks = c(0, 12.5, 20, 27.5, 35, 42.5, 100),
                        labels = c("0 - 12.5%", "12.5 - 20%", "20 - 27.5%",
                                   "27.5 - 35%", "35 - 42.5%", "42.5 +")),
@@ -182,11 +177,10 @@ indiana_map <- read_coords("https://tdmize.github.io/data/data/county_mercator.d
                                      "50 - 100k", "100 - 200k", "200k+")))
 
 # 10.5.a - saved; shown with 10.5.b below
-indiana_college <- ggplot(indiana_map, aes(x = x, y = y, group = piece, fill = college)) +
-  geom_polygon(color = "black", linewidth = .2) +
+indiana_college <- ggplot(indiana_map) +
+  geom_sf(aes(fill = college)) +
   scale_fill_grey(start = 1, end = 0) +             # white to black
   guides(fill = guide_legend(reverse = TRUE)) +     # highest group at top
-  coord_equal() +
   theme_void() +
   labs(fill = "", title = "[10.5.a] % Adults in County with\nCollege Degree - 2016")
 ```
@@ -226,13 +220,12 @@ variable popu2016 was long now double
 ## R
 
 ```{r}
-#| fig-alt: "Two maps of Indiana counties side by side, shaded in grays from white to black: the percent of adults with a college degree in 2016 (darkest around Indianapolis and Bloomington) and county population in 2016 (darkest for Marion, Lake, Allen, and other large counties)."
+#| fig-alt: "Two county maps of Indiana side by side in shades of gray. Left: percent of adults with a college degree, darkest in a few counties such as those around Indianapolis and Bloomington, with most counties light. Right: population size, darkest in the Indianapolis area and in counties in the north such as Lake, St. Joseph, and Allen."
 # 10.5.b
-indiana_pop <- ggplot(indiana_map, aes(x = x, y = y, group = piece, fill = population)) +
-  geom_polygon(color = "black", linewidth = .2) +
+indiana_pop <- ggplot(indiana_map) +
+  geom_sf(aes(fill = population)) +
   scale_fill_grey(start = 1, end = 0) +
   guides(fill = guide_legend(reverse = TRUE)) +
-  coord_equal() +
   theme_void() +
   labs(fill = "", title = "[10.5.b] Population Size per\nCounty - 2016")
 
@@ -265,17 +258,16 @@ indiana_college + indiana_pop
 ## R
 
 ```{r}
-#| fig-alt: "World map with the Mercator projection with countries shaded in five greens by income group, from dark green for high income OECD countries (e.g., the United States, Canada, Western Europe, Australia) to the lightest green for low income countries, many in Africa."
-world <- read_dta("https://tdmize.github.io/data/data/world.dta")
+#| fig-alt: "World map with the Mercator projection with countries shaded in five greens by income group, from dark green for high income OECD countries (e.g., the United States, Canada, Western Europe, Australia) to very light green for low income countries (mostly in Africa)."
+# World countries; income_grp holds the World Bank income groups
+world <- ne_countries(returnclass = "sf") %>%
+  filter(continent != "Antarctica")
 
 # 10.6.a - 5 Income Groups (Mercator projection)
-read_coords("https://tdmize.github.io/data/data/worldcoor_merc.dta") %>%
-  left_join(world, by = "_ID") %>%
-  filter(NAME != "Antarctica") %>%
-  ggplot(aes(x = x, y = y, group = piece, fill = as_factor(income_grp))) +
-  geom_polygon(color = "black", linewidth = .1) +
+ggplot(world) +
+  geom_sf(aes(fill = income_grp), linewidth = .1) +
   scale_fill_brewer(palette = "Greens", direction = -1) +   # darkest for highest income
-  coord_equal() +
+  coord_sf(crs = "+proj=merc") +
   theme_void() +
   labs(fill = "", title = "[10.6.a]")
 ```
@@ -300,14 +292,11 @@ read_coords("https://tdmize.github.io/data/data/worldcoor_merc.dta") %>%
 
 ```{r}
 #| fig-alt: "The same income group map drawn from unprojected xy coordinates: wider and flatter, with a much smaller Greenland and Russia."
-# 10.6.b - switch to xy coordinates
-read_coords("https://tdmize.github.io/data/data/worldcoor.dta") %>%
-  left_join(world, by = "_ID") %>%
-  filter(NAME != "Antarctica") %>%
-  ggplot(aes(x = x, y = y, group = piece, fill = as_factor(income_grp))) +
-  geom_polygon(color = "black", linewidth = .1) +
+# 10.6.b - switch to xy coordinates with no projection
+ggplot(world) +
+  geom_sf(aes(fill = income_grp), linewidth = .1) +
   scale_fill_brewer(palette = "Greens", direction = -1) +
-  coord_equal() +
+  coord_sf(crs = "+proj=eqc") +
   theme_void() +
   labs(fill = "", title = "[10.6.b] Using xy coordinates with no projection")
 ```
@@ -337,13 +326,11 @@ read_coords("https://tdmize.github.io/data/data/worldcoor.dta") %>%
 ## R
 
 ```{r}
-#| fig-alt: "Map of the 2016 presidential election winner in each contiguous state, red for Trump and blue for Clinton; most of the map's area is red, with blue on the West Coast, in Nevada, Colorado, New Mexico, Minnesota, Illinois, Virginia, and the Northeast."
+#| fig-alt: "Map of the lower 48 US states in the 2016 presidential election: blue for the states Clinton won (the West Coast, the Northeast, Illinois, Minnesota, Colorado, New Mexico, Nevada, Virginia) and red for the states Trump won."
 # 10.2.b - 2016 US Election - Mapping Who Won Each State (Binary)
-ggplot(states_map, aes(x = x, y = y, group = piece,
-                       fill = factor(clintonwon, labels = c("Trump", "Clinton")))) +
-  geom_polygon(color = "black", linewidth = .2) +
+ggplot(states_map) +
+  geom_sf(aes(fill = factor(clintonwon, labels = c("Trump", "Clinton")))) +
   scale_fill_manual(values = c("red", "blue")) +
-  coord_equal() +
   theme_void() +
   labs(fill = "", title = "[10.2.b] 2016 US Presidential Election Results")
 ```
@@ -376,15 +363,14 @@ ggplot(states_map, aes(x = x, y = y, group = piece,
 ## R
 
 ```{r}
-#| fig-alt: "Map of the percent of votes cast for Trump in each contiguous state, shaded in bins from very light pink (20 to 25 percent) to dark red (65 to 70 percent); the darkest states are in the Plains and the South, such as Wyoming, Oklahoma, and West Virginia."
+#| fig-alt: "Map of the lower 48 US states shaded from light pink to dark red by percent of votes cast for Trump in 2016, darkest in Wyoming, West Virginia, Oklahoma, and much of the South and Plains, and lightest in California, the Northeast, and Illinois."
 # 10.2.c - Red for % Republican: also exclude DC
 states_map %>%
-  filter(NAME != "District of Columbia") %>%
-  ggplot(aes(x = x, y = y, group = piece, fill = pcttrump)) +
-  geom_polygon(color = "black", linewidth = .2) +
+  filter(STUSPS != "DC") %>%
+  ggplot() +
+  geom_sf(aes(fill = pcttrump)) +
   scale_fill_steps(low = "mistyrose", high = "darkred", breaks = seq(.2, .7, .05),
                    limits = c(.2, .7), labels = scales::label_percent(accuracy = 1)) +
-  coord_equal() +
   theme_void() +
   theme(legend.key.height = unit(3, "lines")) +   # taller legend so labels fit
   labs(fill = "", title = "[10.2.c] Percent of Votes Cast for Trump - 2016 US Election")
@@ -418,16 +404,15 @@ states_map %>%
 ## R
 
 ```{r}
-#| fig-alt: "Map of the percent of the two-party vote for Clinton in each contiguous state on a diverging scale: red for low Clinton shares, white for close states (47.5 to 52.5 percent) such as Michigan, Wisconsin, and Pennsylvania, and blue for high Clinton shares such as California."
+#| fig-alt: "Map of the lower 48 US states with a diverging scale centered at 50 percent: purple-blue states where Clinton won more of the vote (e.g., California, New York, Massachusetts), red states where she won less (e.g., Wyoming, West Virginia), and near-white states with close results (e.g., Pennsylvania, Michigan, Wisconsin, Florida)."
 # 10.2.e - Blue to Red for % Democrat -> Republican
 states_map %>%
-  filter(NAME != "District of Columbia") %>%
-  ggplot(aes(x = x, y = y, group = piece, fill = propclint)) +
-  geom_polygon(color = "black", linewidth = .2) +
+  filter(STUSPS != "DC") %>%
+  ggplot() +
+  geom_sf(aes(fill = propclint)) +
   scale_fill_steps2(low = "red", mid = "white", high = "blue", midpoint = .5,
                     breaks = c(.2, .3, .375, .425, .475, .525, .575, .625, .7, .8),
                     limits = c(.2, .8), labels = scales::label_percent(accuracy = .1)) +
-  coord_equal() +
   theme_void() +
   theme(legend.key.height = unit(3, "lines"), legend.title = element_text()) +
   labs(fill = "% Vote for Clinton",
@@ -461,16 +446,15 @@ states_map %>%
 ## R
 
 ```{r}
-#| fig-alt: "Map of the percent change in voter turnout from 2012 to 2016 in each contiguous state on a diverging scale from gold (decreases, darkest in Wisconsin and Mississippi) to purple (increases, darkest in Pennsylvania)."
+#| fig-alt: "Map of the lower 48 US states with a diverging scale from gold (turnout fell from 2012 to 2016) through white to purple (turnout rose): turnout rose in most states, most of all in Pennsylvania and Oregon, and fell in a few such as Wisconsin, Mississippi, Minnesota, and Iowa."
 # 10.2.f - Shift in Turnout 2012 to 2016
 states_map %>%
-  filter(NAME != "District of Columbia") %>%
-  ggplot(aes(x = x, y = y, group = piece, fill = shift_pct)) +
-  geom_polygon(color = "black", linewidth = .2) +
+  filter(STUSPS != "DC") %>%
+  ggplot() +
+  geom_sf(aes(fill = shift_pct)) +
   scale_fill_steps2(low = "goldenrod3", mid = "white", high = "purple", midpoint = 0,
                     breaks = seq(-.05, .05, .01), limits = c(-.05, .05),
                     labels = scales::label_percent(accuracy = 1)) +
-  coord_equal() +
   theme_void() +
   theme(legend.key.height = unit(3, "lines")) +
   labs(fill = "", title = "[10.2.f] Percent Change in Voter Turnout from 2012 to 2016 US Election")
@@ -505,19 +489,19 @@ states_map %>%
 ## R
 
 ```{r}
-#| fig-alt: "County map of the percent of votes cast for Clinton in 2016 on a red-white-blue scale: the map is overwhelmingly red, especially dark red in the Plains, with scattered blue counties in cities, along the West Coast, and in the South."
-counties_map <- read_coords("https://tdmize.github.io/data/data/county_albers_conus.dta") %>%
-  left_join(uscounty, by = "_ID")
+#| fig-alt: "County map of the lower 48 states with a diverging scale from red (low vote for Clinton) through white to blue: most counties in the Plains, the Mountain West, and Appalachia are red, with blue counties in cities, along the coasts, along the Mississippi River, and in the Black Belt of the South."
+# Counties of the lower 48 states (Albers projection), with 2016 county lines to match the data
+counties_map <- counties(cb = TRUE, resolution = "20m", year = 2016, progress_bar = FALSE) %>%
+  filter(!STATEFP %in% c("02", "15", "72")) %>%     # drop AK, HI, and PR
+  st_transform(5070) %>%
+  left_join(select(uscounty, GEOID, propclinton, total_votes_2016, shiftgop), by = "GEOID")
 
 # 10.3.a - saved as county_pres to use again in 10.4.a
-county_pres <- counties_map %>%
-  filter(!state %in% c("AK", "HI", "DC")) %>%
-  ggplot(aes(x = x, y = y, group = piece, fill = propclinton)) +
-  geom_polygon(color = "black", linewidth = .05) +
+county_pres <- ggplot(counties_map) +
+  geom_sf(aes(fill = propclinton), linewidth = .05) +
   scale_fill_steps2(low = "red", mid = "white", high = "blue", midpoint = .5,
                     breaks = c(0, .2, .35, .45, .55, .65, .8, 1),
                     limits = c(0, 1), labels = scales::label_percent(accuracy = 1)) +
-  coord_equal() +
   theme_void() +
   theme(legend.key.height = unit(2, "lines")) +
   labs(fill = "% Vote for Clinton",
@@ -552,7 +536,7 @@ county_pres
 ## R
 
 ```{r}
-#| fig-alt: "County map of the total number of votes cast in 2016 in grays from white (under 25,000) to black (2 to 3 million): most of the map is white, with dark counties only in large metro areas such as Los Angeles and Chicago."
+#| fig-alt: "County map of the lower 48 states in shades of gray by number of votes cast in 2016: nearly all counties are white or light gray, with the darkest counties in large metro areas such as Los Angeles, Chicago, Phoenix, and Houston."
 # 10.3.b - custom groups made with cut( )
 counties_map %>%
   filter(!is.na(total_votes_2016)) %>%     # drop the few counties with no vote count
@@ -562,11 +546,10 @@ counties_map %>%
                      labels = c("0 - 25k", "25 - 50k", "50 - 100k", "100 - 150k",
                                 "150 - 200k", "200 - 300k", "300 - 500k",
                                 "500 - 1 mil", "1 - 2 mil", "2 - 3 mil"))) %>%
-  ggplot(aes(x = x, y = y, group = piece, fill = votes)) +
-  geom_polygon(color = "black", linewidth = .05) +
+  ggplot() +
+  geom_sf(aes(fill = votes), linewidth = .05) +
   scale_fill_grey(start = 1, end = .1) +
   guides(fill = guide_legend(reverse = TRUE)) +
-  coord_equal() +
   theme_void() +
   labs(fill = "Number of Votes",
        title = "[10.3.b] Total Number of Votes in Presidential Election - 2016")
@@ -594,14 +577,13 @@ counties_map %>%
 ## R
 
 ```{r}
-#| fig-alt: "County map of the shift in the percent of the vote for the GOP from 2012 to 2016 on a blue-to-red scale: most counties are light to medium red (a gain), darkest in the Upper Midwest and Northeast, with blue counties in parts of the West and Texas."
+#| fig-alt: "County map of the lower 48 states with a diverging scale from blue (shift toward Democrats) through white to red (shift toward Republicans) from 2012 to 2016: most counties shifted toward the GOP, most strongly in the upper Midwest and the Northeast, with blue counties scattered mostly in the West and in Texas."
 # 10.3.c
-ggplot(counties_map, aes(x = x, y = y, group = piece, fill = shiftgop)) +
-  geom_polygon(color = "black", linewidth = .05) +
+ggplot(counties_map) +
+  geom_sf(aes(fill = shiftgop), linewidth = .05) +
   scale_fill_steps2(low = "blue", mid = "white", high = "red", midpoint = 0,
                     breaks = seq(-.25, .25, .05), limits = c(-.25, .25),
                     labels = scales::label_percent(accuracy = 1)) +
-  coord_equal() +
   theme_void() +
   theme(legend.key.height = unit(3, "lines")) +
   labs(fill = "", title = "[10.3.c] Shift in Percent of Vote for GOP: 2012 to 2016")
@@ -650,7 +632,7 @@ ggplot(counties_map, aes(x = x, y = y, group = piece, fill = shiftgop)) +
 ## R
 
 ```{r}
-#| fig-alt: "Combined graph with a short bar chart on top showing Clinton's 48.2 percent of the vote (blue) just ahead of Trump's 46.1 percent (red), with a reference line at 50, above the mostly red county map of the 2016 vote."
+#| fig-alt: "Two stacked panels: on top, a bar chart of the national vote, 48 percent for Clinton and 46 percent for Trump, with a line at 50 percent; below, the county map of the percent of votes cast for Clinton and Trump."
 #| fig-height: 8
 # Overall results
 votes <- data.frame(candidate = c("Clinton", "Trump"), percent = c(48.18, 46.09))
@@ -713,7 +695,7 @@ bar_pres / county_pres +
 ## R
 
 ```{r}
-#| fig-alt: "Dot plot of Clinton's share of the two-party vote in each of the 50 states, sorted from Wyoming (about .24) at the top to Hawaii (about .67) at the bottom, with red dots for states Trump won and blue dots for states Clinton won, and a reference line at .5."
+#| fig-alt: "Dot plot of the 50 states sorted by the percent of the two party vote for Clinton, from Wyoming (about 24 percent) at the top to Hawaii (about 67 percent) at the bottom, with a line at 50 percent; blue dots for the states Clinton won and red dots for the states Trump won."
 #| fig-height: 9
 # 10.4.b - Dot plot of State level election results (DC dropped)
 usstates %>%

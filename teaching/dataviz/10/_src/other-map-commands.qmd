@@ -5,7 +5,7 @@ title: "Other Useful Map Commands"
 
 - There is a brand new user-written command [**geoplot**](https://github.com/benjann/geoplot) which allows more customization than **spmap**
 - In addition to the promise of **geoplot** for your routine choropleth maps, it has additional capabilities such as the ability to overlay plots on top of maps
-  - In R, **ggplot2** layers do the same: e.g., add **geom_point( )** on top of a **geom_polygon( )** map
+  - In R, **ggplot2** layers do the same: e.g., add **geom_point( )** on top of a **geom_sf( )** map
   - See examples and a full discussion in [Jann's 2024 Stata conference presentation](https://www.stata.com/meeting/italy24/slides/Italy24_Jann.pdf)
 - I include a couple of examples of **geoplot** below
 
@@ -25,8 +25,8 @@ title: "Other Useful Map Commands"
   - This is a bivariate choropleth map
 - User-written command [**bimap**](https://github.com/asjadnaqvi/stata-bimap) (Naqvi 2023) is a wrapper (convenience) command for **spmap** and **geoplot**
   - Very easy to use if your data is already setup to work with **spmap** (use the **old** option for **spmap**; otherwise, will call **geoplot**)
-- In R, the **biscale** package makes bivariate maps with **ggplot2**
-  - The R code below makes one by hand: split each variable into thirds and give each of the 9 combinations its own color
+- In R, the [**biscale**](https://chris-prener.github.io/biscale/) package makes bivariate maps with **ggplot2**
+  - **bi_class( )** splits each variable into groups, **bi_scale_fill( )** colors them, and **bi_legend( )** makes the color key
 
 ```stata
 bimap vary varx, shp("shape_file.dta") old
@@ -58,63 +58,48 @@ graph export "fig/dvs-10_7_a-uscounty-2016_election.png", replace width(1400)
 ## R
 
 ```{r}
-#| fig-alt: "Bivariate county map of the share of the vote for Romney in 2012 and Trump in 2016, with a 3 by 3 color key in the lower left: dark brown-purple where both shares were high (much of the Plains and South), light gray where both were low (the Northeast, the West Coast, and cities), and red or blue where only one was high."
+#| fig-alt: "Bivariate county map of the lower 48 states of the share of the vote for Romney in 2012 and Trump in 2016, with a 3 by 3 color key in the lower left: dark brown where both shares were high (much of the Plains, the South, and the Mountain West), light gray where both were low (the Northeast, the West Coast, and cities), light blue where only Trump's share was high (parts of the upper Midwest and Appalachia), and pink or red where only Romney's share was high (parts of Utah and the West)."
 library(haven)              # load Stata datasets
 library(ggplot2)            # main graphics package
 library(dplyr)              # data manipulation tools
 library(patchwork)          # combine graphs
+library(sf)                 # map data
+library(tigris)             # US maps from the Census Bureau
+library(biscale)            # bivariate maps
 library(cleanplots)         # Mize's graphics scheme
 
 ## Use cleanplots colors, markers, lines, and theme for all graphs ##
 cleanplots_defaults()
 theme_update(plot.title.position = "plot")   # titles start at left edge of graph
 
-# Read a Stata (spmap) coordinate file: a row with missing coordinates starts
-#   each new polygon, so piece numbers the polygons for geom_polygon( )
-read_coords <- function(file) {
-  read_dta(file) %>%
-    mutate(start = is.na(`_X`) | is.na(`_Y`),
-           piece = cumsum(start)) %>%
-    filter(!start) %>%
-    rename(x = `_X`, y = `_Y`)
-}
+options(tigris_use_cache = TRUE)   # save the downloaded maps to reuse
 
-# Split each vote share into thirds: 1 (low), 2 (middle), 3 (high)
+# County level US data: GEOID is the 5 digit county code, e.g., "01001"
 uscounty <- read_dta("https://tdmize.github.io/data/data/uscounty.dta") %>%
-  filter(!state %in% c("AK", "HI", "DC"), !is.na(pctromney), !is.na(pcttrump)) %>%
-  mutate(romney3 = ntile(pctromney, 3),
-         trump3  = ntile(pcttrump, 3),
-         group   = paste(romney3, trump3, sep = "-"))
+  mutate(GEOID = sprintf("%05d", county))
 
-# A color for each of the 9 combinations (Romney third - Trump third)
-bivar_colors <- c("1-1" = "#e8e8e8", "2-1" = "#e4acac", "3-1" = "#c85a5a",
-                  "1-2" = "#b0d5df", "2-2" = "#ad9ea5", "3-2" = "#985356",
-                  "1-3" = "#64acbe", "2-3" = "#627f8c", "3-3" = "#574249")
+# Counties of the lower 48 states (Albers projection), with 2016 county lines to match the data
+counties_map <- counties(cb = TRUE, resolution = "20m", year = 2016, progress_bar = FALSE) %>%
+  filter(!STATEFP %in% c("02", "11", "15", "72")) %>%   # drop AK, DC, HI, and PR
+  st_transform(5070) %>%
+  inner_join(select(uscounty, GEOID, pctromney, pcttrump), by = "GEOID")
+
+# Split each vote share into thirds (low, middle, high): 9 combinations
+bivar <- bi_class(counties_map, x = pctromney, y = pcttrump, style = "quantile", dim = 3)
 
 # 10.7.a - the map
-bivar_map <- read_coords("https://tdmize.github.io/data/data/county_albers_conus.dta") %>%
-  inner_join(uscounty, by = "_ID") %>%
-  ggplot(aes(x = x, y = y, group = piece, fill = group)) +
-  geom_polygon(color = "white", linewidth = .05) +
-  scale_fill_manual(values = bivar_colors, guide = "none") +
-  coord_equal() +
+bivar_map <- ggplot(bivar) +
+  geom_sf(aes(fill = bi_class), color = "white", linewidth = .05, show.legend = FALSE) +
+  bi_scale_fill(pal = "GrPink", dim = 3) +
   theme_void() +
   labs(title = "[10.7.a] Share of vote for Romney (2012) and Trump (2016)")
 
-# The color key: the 9 colors in a 3 x 3 grid
-bivar_key <- expand.grid(romney3 = 1:3, trump3 = 1:3) %>%
-  mutate(group = paste(romney3, trump3, sep = "-")) %>%
-  ggplot(aes(x = romney3, y = trump3, fill = group)) +
-  geom_tile() +
-  scale_fill_manual(values = bivar_colors, guide = "none") +
-  coord_equal() +
-  theme_void() +
-  theme(axis.title.x = element_text(size = 9),
-        axis.title.y = element_text(size = 9, angle = 90)) +
-  labs(x = "Romney share (low to high)", y = "Trump share (low to high)")
+# The color key
+bivar_key <- bi_legend(pal = "GrPink", dim = 3, size = 8,
+                       xlab = "Higher % Romney", ylab = "Higher % Trump")
 
 # Put the key in the lower left corner of the map (patchwork)
-bivar_map + inset_element(bivar_key, left = 0, bottom = 0, right = .22, top = .32)
+bivar_map + inset_element(bivar_key, left = 0, bottom = 0, right = .25, top = .35)
 ```
 
 :::

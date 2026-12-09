@@ -26,8 +26,10 @@ title: "10.1 Map Projections"
   - E.g., [US Census Bureau](https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html)
     - The user-written command [**shp2dta**](http://fmwww.bc.edu/RePEc/bocode/s/shp2dta.html) can convert shape files of coordinates to Stata .dta files (Stata datasets)
     - [**geo2xy**](https://ideas.repec.org/c/boc/bocode/s457990.html) converts raw xy-coordinates into various projections
-- In R, the code below reads the same coordinate files with **read_dta( )** and draws each area with **geom_polygon( )**
-  - The **sf** package reads shape files directly (**st_read( )**), draws them with **geom_sf( )**, and changes their projection (**st_transform( )**)
+- In R, the **sf** package handles map data and **geom_sf( )** draws it
+  - The [**tigris**](https://github.com/walkerke/tigris) package downloads US maps (states, counties, and more) from the Census Bureau
+  - The [**rnaturalearth**](https://docs.ropensci.org/rnaturalearth/) package has maps of the world's countries
+  - Change the projection with **coord_sf(crs = )**
 
 ::: {.panel-tabset group="language"}
 ## Stata
@@ -50,24 +52,19 @@ library(haven)              # load Stata datasets
 library(ggplot2)            # main graphics package
 library(dplyr)              # data manipulation tools
 library(patchwork)          # combine graphs
+library(sf)                 # map data
+library(tigris)             # US maps from the Census Bureau
+library(rnaturalearth)      # world maps
 library(cleanplots)         # Mize's graphics scheme
 
 ## Use cleanplots colors, markers, lines, and theme for all graphs ##
 cleanplots_defaults()
 theme_update(plot.title.position = "plot")   # titles start at left edge of graph
 
-# Read a Stata (spmap) coordinate file: a row with missing coordinates starts
-#   each new polygon, so piece numbers the polygons for geom_polygon( )
-read_coords <- function(file) {
-  read_dta(file) %>%
-    mutate(start = is.na(`_X`) | is.na(`_Y`),
-           piece = cumsum(start)) %>%
-    filter(!start) %>%
-    rename(x = `_X`, y = `_Y`)
-}
+options(tigris_use_cache = TRUE)   # save the downloaded maps to reuse
 ```
 
-R reads the coordinate files straight from the web, so there is nothing to download first.
+In R, **tigris** downloads the US maps when the code runs, and **rnaturalearth** has the world maps, so there is nothing to download first.
 
 :::
 
@@ -96,18 +93,19 @@ graph export "fig/dvs-10_1_a-us_xy.png", replace width(1400)
 ## R
 
 ```{r}
-#| fig-alt: "Outline map of the 48 contiguous US states drawn from unprojected latitude and longitude, which makes the country look very wide and flat."
+#| fig-alt: "Outline map of the lower 48 US states drawn from unprojected longitude and latitude: the country looks wide and flat, and the northern border is a straight horizontal line."
 ## US Map ##
-usstates <- read_dta("https://tdmize.github.io/data/data/usstates.dta")
+# States (cb = TRUE gives simplified boundaries made for maps)
+us_states <- states(cb = TRUE, resolution = "20m", progress_bar = FALSE)
 
-# 10.1.a - xy coordinates
-read_coords("https://tdmize.github.io/data/data/state_coor.dta") %>%
-  left_join(usstates, by = "_ID") %>%
-  filter(!NAME %in% c("Alaska", "Hawaii")) %>%
-  ggplot(aes(x = x, y = y, group = piece)) +
-  geom_polygon(fill = "white", color = "black", linewidth = .2) +
-  coord_equal() +       # one unit is the same length on both axes
-  theme_void() +        # no axes or grid
+lower48 <- us_states %>%
+  filter(!STUSPS %in% c("AK", "HI", "PR"))
+
+# 10.1.a - no projection: longitude and latitude used directly as x and y
+ggplot(lower48) +
+  geom_sf(fill = "white") +
+  coord_sf(crs = "+proj=eqc") +
+  theme_void() +
   labs(title = "[10.1.a] US Map with No Projection - xy Coordinates")
 ```
 
@@ -135,14 +133,11 @@ graph export "fig/dvs-10_1_b-us_mercator.png", replace width(1400)
 ## R
 
 ```{r}
-#| fig-alt: "Outline map of the contiguous US states with the Mercator projection: less stretched than the xy version, with straight horizontal state borders such as the northern border."
+#| fig-alt: "Outline map of the lower 48 US states with the Mercator projection: similar to the unprojected map but taller, with the northern states stretched more than the southern states."
 # 10.1.b - Mercator projection
-read_coords("https://tdmize.github.io/data/data/state_mercator.dta") %>%
-  left_join(usstates, by = "_ID") %>%
-  filter(!NAME %in% c("Alaska", "Hawaii")) %>%
-  ggplot(aes(x = x, y = y, group = piece)) +
-  geom_polygon(fill = "white", color = "black", linewidth = .2) +
-  coord_equal() +
+ggplot(lower48) +
+  geom_sf(fill = "white") +
+  coord_sf(crs = "+proj=merc") +
   theme_void() +
   labs(title = "[10.1.b] US Map with Mercator Projection")
 ```
@@ -171,16 +166,11 @@ graph export "fig/dvs-10_1_c-us_albers.png", replace width(1400)
 ## R
 
 ```{r}
-#| fig-alt: "Outline map of the contiguous US states with the Albers projection: the familiar US map shape, with the northern border and other east-west borders curved."
-# 10.1.c - Albers projection
-states_albers <- read_coords("https://tdmize.github.io/data/data/state_albers.dta") %>%
-  left_join(usstates, by = "_ID")
-
-states_albers %>%
-  filter(!NAME %in% c("Alaska", "Hawaii")) %>%
-  ggplot(aes(x = x, y = y, group = piece)) +
-  geom_polygon(fill = "white", color = "black", linewidth = .2) +
-  coord_equal() +
+#| fig-alt: "Outline map of the lower 48 US states with the Albers projection: the northern border curves gently and the states keep their true relative sizes."
+# 10.1.c - Albers projection (EPSG:5070 is the standard Albers projection for the US)
+ggplot(lower48) +
+  geom_sf(fill = "white") +
+  coord_sf(crs = 5070) +
   theme_void() +
   labs(title = "[10.1.c] US Map with Albers Projection")
 ```
@@ -209,11 +199,13 @@ graph export "fig/dvs-10_1_d-us_albers-ak_hi.png", replace width(1400)
 ## R
 
 ```{r}
-#| fig-alt: "The Albers US map with Alaska and Hawaii added at the upper and lower left, moved closer to the West Coast than their true positions."
-# 10.1.d - Albers projection with AK and HI to the left
-ggplot(states_albers, aes(x = x, y = y, group = piece)) +
-  geom_polygon(fill = "white", color = "black", linewidth = .2) +
-  coord_equal() +
+#| fig-alt: "Albers projection map of the 50 US states with Alaska placed to the upper left and Hawaii to the lower left of the lower 48."
+# 10.1.d - Albers projection with AK and HI moved to the left of the lower 48
+us_states %>%
+  filter(STUSPS != "PR") %>%
+  shift_geometry(position = "outside") %>%
+  ggplot() +
+  geom_sf(fill = "white") +
   theme_void() +
   labs(title = "[10.1.d] US Map with Albers Projection")
 ```
@@ -244,15 +236,12 @@ graph export "fig/dvs-10_1_e-indiana_xy.png", replace width(1400)
 
 ```{r}
 ## Single State (Indiana) ##
-uscounty <- read_dta("https://tdmize.github.io/data/data/uscounty.dta")
+indiana <- counties(state = "IN", cb = TRUE, progress_bar = FALSE)
 
 # 10.1.e - save each Indiana map; they are shown side by side below
-indiana_xy <- read_coords("https://tdmize.github.io/data/data/county_coor.dta") %>%
-  left_join(uscounty, by = "_ID") %>%
-  filter(state == "IN") %>%
-  ggplot(aes(x = x, y = y, group = piece)) +
-  geom_polygon(fill = "white", color = "black", linewidth = .2) +
-  coord_equal() +
+indiana_xy <- ggplot(indiana) +
+  geom_sf(fill = "white") +
+  coord_sf(crs = "+proj=eqc") +
   theme_void() +
   labs(title = "[10.1.e] No Projections: xy-coordinates")
 ```
@@ -277,12 +266,9 @@ graph export "fig/dvs-10_1_f-indiana_albers.png", replace width(1400)
 
 ```{r}
 # 10.1.f
-indiana_albers <- read_coords("https://tdmize.github.io/data/data/county_albers_conus.dta") %>%
-  left_join(uscounty, by = "_ID") %>%
-  filter(state == "IN") %>%
-  ggplot(aes(x = x, y = y, group = piece)) +
-  geom_polygon(fill = "white", color = "black", linewidth = .2) +
-  coord_equal() +
+indiana_albers <- ggplot(indiana) +
+  geom_sf(fill = "white") +
+  coord_sf(crs = 5070) +
   theme_void() +
   labs(title = "[10.1.f] Albers Projection")
 ```
@@ -318,14 +304,11 @@ graph export "fig/dvs-10_1_g-indiana_mercator.png", replace width(1400)
 ## R
 
 ```{r}
-#| fig-alt: "Three county outline maps of Indiana side by side: unprojected xy coordinates (shorter and wider), the Albers projection (taller and tilted slightly to the right), and the Mercator projection (tall and upright)."
+#| fig-alt: "Three county outline maps of Indiana side by side: no projection, Albers (tilted slightly to the right), and Mercator (taller); the three shapes differ only slightly."
 # 10.1.g
-indiana_mercator <- read_coords("https://tdmize.github.io/data/data/county_mercator.dta") %>%
-  left_join(uscounty, by = "_ID") %>%
-  filter(state == "IN") %>%
-  ggplot(aes(x = x, y = y, group = piece)) +
-  geom_polygon(fill = "white", color = "black", linewidth = .2) +
-  coord_equal() +
+indiana_mercator <- ggplot(indiana) +
+  geom_sf(fill = "white") +
+  coord_sf(crs = "+proj=merc") +
   theme_void() +
   labs(title = "[10.1.g] Mercator Projection")
 
@@ -359,17 +342,14 @@ graph export "fig/dvs-10_1_h-world_xy-antarctica.png", replace width(1400)
 ## R
 
 ```{r}
-#| fig-alt: "Outline world map of countries from unprojected xy coordinates, with Antarctica stretched into a long band across the bottom."
+#| fig-alt: "Outline world map drawn from unprojected longitude and latitude, including Antarctica stretched as a long band across the bottom."
 ## World Map ##
-world <- read_dta("https://tdmize.github.io/data/data/world.dta")
-
-world_xy <- read_coords("https://tdmize.github.io/data/data/worldcoor.dta") %>%
-  left_join(world, by = "_ID")
+world <- ne_countries(returnclass = "sf")
 
 # 10.1.h
-ggplot(world_xy, aes(x = x, y = y, group = piece)) +
-  geom_polygon(fill = "white", color = "black", linewidth = .2) +
-  coord_equal() +
+ggplot(world) +
+  geom_sf(fill = "white") +
+  coord_sf(crs = "+proj=eqc") +
   theme_void() +
   labs(title = "[10.1.h] No Projection - xy-coordinates; Including Antarctica")
 ```
@@ -398,13 +378,14 @@ graph export "fig/dvs-10_1_i-world_xy.png", replace width(1400)
 ## R
 
 ```{r}
-#| fig-alt: "The same unprojected world map without Antarctica, wide and short."
+#| fig-alt: "Outline world map drawn from unprojected longitude and latitude with Antarctica removed."
 # 10.1.i - drop Antarctica
-world_xy %>%
-  filter(NAME != "Antarctica") %>%
-  ggplot(aes(x = x, y = y, group = piece)) +
-  geom_polygon(fill = "white", color = "black", linewidth = .2) +
-  coord_equal() +
+world_noant <- world %>%
+  filter(continent != "Antarctica")
+
+ggplot(world_noant) +
+  geom_sf(fill = "white") +
+  coord_sf(crs = "+proj=eqc") +
   theme_void() +
   labs(title = "[10.1.i] No Projection - xy-coordinates; Excluding Antarctica")
 ```
@@ -430,14 +411,11 @@ graph export "fig/dvs-10_1_j-world_mercator.png", replace width(1400)
 ## R
 
 ```{r}
-#| fig-alt: "Outline world map with the Mercator projection: the areas near the poles are greatly enlarged, so Greenland looks about as large as Africa."
+#| fig-alt: "Outline world map with the Mercator projection: countries far from the equator, such as Greenland, Canada, and Russia, are greatly enlarged."
 # 10.1.j
-read_coords("https://tdmize.github.io/data/data/worldcoor_merc.dta") %>%
-  left_join(world, by = "_ID") %>%
-  filter(NAME != "Antarctica") %>%
-  ggplot(aes(x = x, y = y, group = piece)) +
-  geom_polygon(fill = "white", color = "black", linewidth = .2) +
-  coord_equal() +
+ggplot(world_noant) +
+  geom_sf(fill = "white") +
+  coord_sf(crs = "+proj=merc") +
   theme_void() +
   labs(title = "[10.1.j] Mercator Projection")
 ```
@@ -461,7 +439,7 @@ read_coords("https://tdmize.github.io/data/data/worldcoor_merc.dta") %>%
 ### Robinson projection
 
 - The new [**geoplot**](https://medium.com/the-stata-guide/maps-in-stata-iii-geoplot-a764cf42688a) command works with many different projections---including the Robinson projection which does a good job of preserving area
-- In R, **sf_project( )** from the **sf** package converts latitude and longitude into many different projections, including Robinson
+- In R: **coord_sf(crs = "+proj=robin")**
 
 ::: {.panel-tabset group="language"}
 ## Stata
@@ -485,23 +463,11 @@ graph export "fig/dvs-10_1_k-world_robinson.png", replace width(1400)
 ## R
 
 ```{r}
-#| fig-alt: "Outline world map without Antarctica in the Robinson projection, with curved edges and continents closer to their true relative sizes."
-# Convert latitude and longitude (x and y) to the Robinson projection
-to_robinson <- function(data) {
-  longitude <- pmin(pmax(data$x, -180), 180)     # anything past 180 would wrap around
-  xy <- sf::sf_project(from = "+proj=longlat", to = "+proj=robin", pts = cbind(longitude, data$y))
-  data$x <- xy[, 1]
-  data$y <- xy[, 2]
-  data
-}
-
-world_robinson <- read_coords("https://tdmize.github.io/data/data/worldcoor_noant.dta") %>%
-  to_robinson()
-
+#| fig-alt: "Outline world map with the Robinson projection: the edges curve inward and the sizes of Greenland and Russia look closer to their true areas."
 # 10.1.k - Robinson projection
-ggplot(world_robinson, aes(x = x, y = y, group = piece)) +
-  geom_polygon(fill = "white", color = "black", linewidth = .2) +
-  coord_equal() +
+ggplot(world_noant) +
+  geom_sf(fill = "white") +
+  coord_sf(crs = "+proj=robin") +
   theme_void() +
   labs(title = "[10.1.k] Robinson Projection")
 ```
@@ -542,25 +508,15 @@ graph export "fig/dvs-10_1_l-world_robinson_custom.png", replace width(1400)
 ## R
 
 ```{r}
-#| fig-alt: "World map in the Robinson projection on a light blue oval for the ocean, with countries filled by World Bank region (e.g., North America yellow, Latin America pink, Europe and Central Asia blue, Sub-Saharan Africa gray) and white country borders, with the legend below."
-# Countries map files from Naqvi's GitHub collection
-naqvi <- "https://raw.githubusercontent.com/asjadnaqvi/The-Stata-Guide/master/GIS/"
-countries <- read_dta(paste0(naqvi, "countries.dta"))
-countries_map <- read_coords(paste0(naqvi, "countries_shp.dta")) %>%
-  left_join(countries, by = "_ID")
-
-# Outline of the whole globe, drawn in blue as the water
-globe <- data.frame(x = c(seq(-180, 180, 1), rep(180, 181), seq(180, -180, -1), rep(-180, 181)),
-                    y = c(rep(-90, 361), seq(-90, 90, 1), rep(90, 361), seq(90, -90, -1)))
-
-# 10.1.l - A refined world map: regions in color with white borders on a blue ocean
-ggplot(to_robinson(countries_map), aes(x = x, y = y)) +
-  geom_polygon(data = to_robinson(globe), fill = "lightblue1") +
-  geom_polygon(aes(group = piece, fill = REGION_WB), color = "white", linewidth = .1) +
+#| fig-alt: "World map with the Robinson projection, with countries filled in pastel colors by world region (e.g., green for North America, orange for Europe and Central Asia, tan for Sub-Saharan Africa), white borders, light gray longitude and latitude lines, and a legend at the bottom."
+# 10.1.l - A refined world map: regions in color with white borders and grid lines
+ggplot(world_noant) +
+  geom_sf(aes(fill = region_wb), color = "white", linewidth = .1) +
   scale_fill_brewer(palette = "Set2") +
-  coord_equal() +
+  coord_sf(crs = "+proj=robin") +
   theme_void() +
-  theme(legend.position = "bottom") +
+  theme(panel.grid.major = element_line(color = "gray85"),   # longitude and latitude lines
+        legend.position = "bottom") +
   labs(fill = "", title = "[10.1.l] Robinson Projection - Customized")
 ```
 
