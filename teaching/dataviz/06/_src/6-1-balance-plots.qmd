@@ -42,12 +42,57 @@ balanceplot varlist, group(groupvar)
 - With more than two categories of the grouping variable, each category is compared with the base category; choose the base category with **base(#)**
 - Read about additional options in the [**balanceplot** help file](../../../software/balanceplot/help.qmd)
 
+## Balance plots in R
+
+- In R, the [**cobalt**](https://ngreifer.github.io/cobalt/) package's **love.plot( )** graphs the same standardized differences
+
+```r
+love.plot(groupvar ~ var1 + var2, data = data,
+          binary = "std", s.d.denom = "pooled", abs = FALSE)
+```
+
+- **binary = "std"** standardizes the differences for binary variables too, and **s.d.denom = "pooled"** uses the formula above (with more than two groups, it averages the variances of all the groups)
+- Variables that are factors are split into one indicator for each category
+- **bal.tab( )**, with the same arguments, gives a table of the standardized differences
+- With more than two groups, **which.treat =** names the group the others are compared with
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 use "https://tdmize.github.io/data/data/pew16", clear
 fre trump polparty3
 <</dd_do>>
 ```
+
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cobalt)             # balance tables and plots
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+pew <- read_dta("https://tdmize.github.io/data/data/pew16.dta") %>%
+  zap_missing() %>%
+  mutate(across(c(trump, polparty3, woman, educ, race, religB, region), as_factor)) %>%
+  droplevels()
+
+table(pew$trump)
+table(pew$polparty3)
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -65,6 +110,25 @@ graph export "fig/dvs-6_1_a-balanceplot-2_groups.png", replace width(1400)
 
 ![](fig/dvs-6_1_a-balanceplot-2_groups.png){width=80% fig-alt="Balance plot of standardized imbalance, with confidence intervals, between Clinton and Trump voters on gender, age, education, race-ethnicity, religious attendance, income, and census region. The largest imbalances are for Black (about -0.58), attending religious services (about 0.41), graduate degree (about -0.33), and HS degree (about 0.26); most others fall within about plus or minus 0.25."}
 
+## R
+
+```{r}
+#| fig-alt: "Balance plot made with love.plot of the standardized differences between Clinton and Trump voters for every category of gender, age, education, race-ethnicity, religious attendance, income, and census region. The largest are White (about 0.6), Black (about -0.58), religious (about 0.41), and graduate degree (about -0.33); most others fall within about plus or minus 0.25."
+# 6.1.a - 2 groups (one set of imbalance statistics)
+bal.tab(trump ~ woman + age + educ + race + religB + income + region, data = pew,
+        binary = "std", s.d.denom = "pooled")
+
+love.plot(trump ~ woman + age + educ + race + religB + income + region, data = pew,
+          binary = "std", s.d.denom = "pooled", abs = FALSE) +
+  labs(title = "[6.1.a] Imbalance in Covariates Across Groups of Trump",
+       subtitle = "Clinton Voter vs Trump Voter")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *6.1.b
@@ -79,3 +143,16 @@ graph export "fig/dvs-6_1_b-balanceplot-3_groups.png", replace width(1400)
 ```
 
 ![](fig/dvs-6_1_b-balanceplot-3_groups.png){width=80% fig-alt="Balance plot comparing Independents with Republicans (hollow red markers) and with Democrats (solid blue markers) on the same covariates. The two comparisons often go in opposite directions; for example, Black is about -0.3 for Republicans and about 0.32 for Democrats, while attending religious services is about 0.4 for Republicans and near 0 for Democrats."}
+
+## R
+
+```{r}
+#| fig-alt: "Balance plot with two panels, Democrat vs. Independent and Independent vs. Republican, showing the standardized differences for the same covariates. The two comparisons often go in opposite directions; for example, White is about -0.27 in the Democrat panel and the religious difference is about -0.4 in the Independent vs. Republican panel."
+# 6.1.b - 3 groups (each compared with Independents)
+love.plot(polparty3 ~ woman + age + educ + race + religB + income + region, data = pew,
+          binary = "std", s.d.denom = "pooled", abs = FALSE,
+          which.treat = "Independent") +
+  labs(title = "[6.1.b] Imbalance in Covariates Across Groups of Polparty3")
+```
+
+:::

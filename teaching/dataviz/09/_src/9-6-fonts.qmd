@@ -3,6 +3,9 @@ title: "9.6 General Advice: Fonts"
 ---
 <<dd_version: 2>>
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 use "https://tdmize.github.io/data/data/gss", clear
@@ -15,6 +18,44 @@ regress wages c.age##c.age##i.woman i.college i.race
 qui margins, at(age=(18(2)90) woman=(0 1))
 <</dd_do>>
 ```
+
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing() %>%
+  filter(year >= 2000, employed == 1) %>%
+  mutate(woman = as_factor(woman), college = as_factor(college), race = as_factor(race)) %>%
+  droplevels()
+
+# Interaction & Curvilinear effect of IV
+wage_model <- lm(wages ~ poly(age, 2, raw = TRUE) * woman + college + race, data = gss)
+summary(wage_model)
+
+# The graph of predictions that the font examples below share
+wage_plot <- plot_predictions(wage_model, by = c("age", "woman"),
+                              newdata = datagrid(age = seq(18, 90, 2), woman = unique,
+                                                 grid_type = "counterfactual")) +
+  scale_x_continuous(breaks = seq(20, 90, 10)) +
+  scale_y_continuous(breaks = seq(0, 30, 5)) +
+  labs(x = "Age in Years", y = "Hourly Wages", color = "", fill = "")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -33,7 +74,24 @@ graph export "fig/dvs-9_6_a-comic.png", replace width(1400)
 
 ![](fig/dvs-9_6_a-comic.png){width=80% fig-alt="Predicted hourly wages by age (18 to 90) for men (red) and women (light blue) with dashed gray confidence intervals, with every label in the Comic Sans font: both curves rise to a peak in the mid-50s, men's at about 23 dollars and women's at about 17, and then fall."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted hourly wages by age for men (red) and women (light blue) with confidence bands, with all text in the Comic Sans MS font; wages rise to a peak in the mid-50s, at about 23 dollars for men and 17 dollars for women, and then fall."
+#| dev: "ragg_png"
+# 9.6.a
+wage_plot +
+  theme(text = element_text(family = "Comic Sans MS")) +
+  labs(title = "[9.6.a] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Font: Comic Sans")
+```
+
+:::
+
 \*Only if you are writing an article for [The Oatmeal](https://theoatmeal.com/)...
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -52,7 +110,27 @@ graph export "fig/dvs-9_6_b-edwardian_script.png", replace width(1400)
 
 ![](fig/dvs-9_6_b-edwardian_script.png){width=80% fig-alt="The same graph with every label in the thin, ornate Edwardian Script font, which is very hard to read."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted hourly wages by age for men (red) and women (light blue) with confidence bands, with all text in the Edwardian Script ITC font; wages rise to a peak in the mid-50s, at about 23 dollars for men and 17 dollars for women, and then fall."
+#| dev: "ragg_png"
+# 9.6.b
+wage_plot +
+  theme(text = element_text(family = "Edwardian Script ITC")) +
+  labs(title = "[9.6.b] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Font: Edwardian Script")
+```
+
+:::
+
 \*Only if you are preparing a report for an Edwardian monarch...
+
+## Fonts in R
+
+- In R, set the font for all of a graph's text with **theme(text = element_text(family = "Comic Sans MS"))**
+  - The font must be installed on your computer
+  - The R graphs on this page use the **ragg** package's graphics device, which finds installed fonts by name (in Quarto or R Markdown, add the chunk option **#| dev: "ragg_png"**; to save a graph, use **ggsave(..., device = ragg::agg_png)**)
 
 ## More advice on font
 
@@ -99,6 +177,9 @@ graph export "fig/dvs-9_6_b-edwardian_script.png", replace width(1400)
     - Arial
     - Trebuchet MS
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *9.6.c
@@ -116,7 +197,24 @@ graph export "fig/dvs-9_6_c-arial.png", replace width(1400)
 
 ![](fig/dvs-9_6_c-arial.png){width=80% fig-alt="The predicted wages graph with every label in Arial."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted hourly wages by age for men (red) and women (light blue) with confidence bands, with all text in the Arial font; wages rise to a peak in the mid-50s, at about 23 dollars for men and 17 dollars for women, and then fall."
+#| dev: "ragg_png"
+# 9.6.c
+wage_plot +
+  theme(text = element_text(family = "Arial")) +
+  labs(title = "[9.6.c] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Font: Arial")
+```
+
+:::
+
 \*Arial (or Helvetica -- of which it is a clone) looks nice -- but very "Stata default"
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -135,7 +233,24 @@ graph export "fig/dvs-9_6_d-segoe.png", replace width(1400)
 
 ![](fig/dvs-9_6_d-segoe.png){width=80% fig-alt="The predicted wages graph with every label in Segoe UI."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted hourly wages by age for men (red) and women (light blue) with confidence bands, with all text in the Segoe UI font; wages rise to a peak in the mid-50s, at about 23 dollars for men and 17 dollars for women, and then fall."
+#| dev: "ragg_png"
+# 9.6.d
+wage_plot +
+  theme(text = element_text(family = "Segoe UI")) +
+  labs(title = "[9.6.d] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Font: Segoe UI")
+```
+
+:::
+
 \*A favorite sans serif font of mine for graphics
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -154,7 +269,24 @@ graph export "fig/dvs-9_6_e-times.png", replace width(1400)
 
 ![](fig/dvs-9_6_e-times.png){width=80% fig-alt="The predicted wages graph with every label in Times New Roman."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted hourly wages by age for men (red) and women (light blue) with confidence bands, with all text in the Times New Roman font; wages rise to a peak in the mid-50s, at about 23 dollars for men and 17 dollars for women, and then fall."
+#| dev: "ragg_png"
+# 9.6.e
+wage_plot +
+  theme(text = element_text(family = "Times New Roman")) +
+  labs(title = "[9.6.e] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Font: Times New Roman")
+```
+
+:::
+
 \*Boring, but reliable -- and works across Windows and Apple
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -173,7 +305,24 @@ graph export "fig/dvs-9_6_f-trebuchetMS.png", replace width(1400)
 
 ![](fig/dvs-9_6_f-trebuchetMS.png){width=80% fig-alt="The predicted wages graph with every label in Trebuchet MS."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted hourly wages by age for men (red) and women (light blue) with confidence bands, with all text in the Trebuchet MS font; wages rise to a peak in the mid-50s, at about 23 dollars for men and 17 dollars for women, and then fall."
+#| dev: "ragg_png"
+# 9.6.f
+wage_plot +
+  theme(text = element_text(family = "Trebuchet MS")) +
+  labs(title = "[9.6.f] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Font: Trebuchet MS")
+```
+
+:::
+
 \*Another sans serif option I like for graphics
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -191,6 +340,20 @@ graph export "fig/dvs-9_6_g-cambria.png", replace width(1400)
 ```
 
 ![](fig/dvs-9_6_g-cambria.png){width=80% fig-alt="The predicted wages graph with every label in Cambria."}
+
+## R
+
+```{r}
+#| fig-alt: "Predicted hourly wages by age for men (red) and women (light blue) with confidence bands, with all text in the Cambria font; wages rise to a peak in the mid-50s, at about 23 dollars for men and 17 dollars for women, and then fall."
+#| dev: "ragg_png"
+# 9.6.g
+wage_plot +
+  theme(text = element_text(family = "Cambria")) +
+  labs(title = "[9.6.g] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Font: Cambria")
+```
+
+:::
 
 \*My lecture slides (and the graphics in these notes) use Cambria
 

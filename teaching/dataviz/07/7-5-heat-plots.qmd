@@ -36,6 +36,11 @@ title: "7.5 Heat Plots"
   - The **hexplot** command can be used for the same purpose
 - Colors can be set based on [**colorpalette**](http://repec.sowi.unibe.ch/stata/palettes/getting-started.html) (see more details and examples in [Section 09](../09/9-5-color.qmd) of these notes)
 - Examples in this section based on [Jann (2019)](https://www.stata.com/meeting/germany19/slides/germany19_Jann.pdf)
+- In R, **ggplot2** has **geom_bin_2d( )** for squares and **geom_hex( )** for hexagons (**geom_hex( )** needs the **hexbin** package installed)
+  - The **viridis** color scales are built into **ggplot2**: e.g., **scale_fill_viridis_c( )**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . webuse nhanes2, clear
@@ -51,6 +56,28 @@ height     10351    518  167.6509  135.5     200  Height (cm)
 
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# Stata's example dataset nhanes2 (what webuse loads)
+nhanes <- read_dta("https://www.stata-press.com/data/r18/nhanes2.dta")
+summary(select(nhanes, weight, height))
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *7.5.a
 . scatter weight height, jitter(2) ///
@@ -59,6 +86,22 @@ height     10351    518  167.6509  135.5     200  Height (cm)
 ```
 
 ![](fig/dvs-7_5_a-scatter-weight_height.png){width=80% fig-alt="Scatterplot of weight in kg (about 30 to 175) against height in cm (about 135 to 200) for about 10,000 adults: a solid red blob of overlapping markers sloping upward, so the density of the data is hidden."}
+
+## R
+
+```{r}
+#| fig-alt: "Scatterplot of weight in kg against height in cm for about 10,000 adults: a solid black blob of overlapping points sloping upward, so the density of the data is hidden."
+# 7.5.a
+ggplot(nhanes, aes(x = height, y = weight)) +
+  geom_jitter(width = .5, height = .5) +
+  labs(x = "Height (cm)", y = "Weight (kg)",
+       title = "[7.5.a] Scatterplot of weight and height of adults")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *7.5.b - Heatplot instead of scatterplot
@@ -69,6 +112,23 @@ height     10351    518  167.6509  135.5     200  Height (cm)
 
 ![](fig/dvs-7_5_b-heatplot-weight_height.png){width=80% fig-alt="Heat plot of weight against height made of small squares colored by the percent of observations in each bin, from dark purple (few) to yellow (most); the yellow center of the data is around 165 cm and 65 kg, and the legend lists many uneven cut points."}
 
+## R
+
+```{r}
+#| fig-alt: "Heat plot of weight against height made of small squares colored by the number of observations in each, from dark purple (few) to yellow (most), with the densest squares in the middle of the data, around 160 to 175 cm and 60 to 75 kg."
+# 7.5.b - Heat plot instead of scatterplot
+ggplot(nhanes, aes(x = height, y = weight)) +
+  geom_bin_2d() +
+  scale_fill_viridis_c() +
+  labs(x = "Height (cm)", y = "Weight (kg)", fill = "",
+       title = "[7.5.b] Heatplot of weight and height of adults")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *7.5.c - Use hexagons instead of squares
 . heatplot weight height, hexagon ///
@@ -78,6 +138,23 @@ height     10351    518  167.6509  135.5     200  Height (cm)
 
 ![](fig/dvs-7_5_c-hexplot-weight_height.png){width=80% fig-alt="The same heat plot drawn with hexagons instead of squares, in the same purple-to-yellow colors."}
 
+## R
+
+```{r}
+#| fig-alt: "The same heat plot drawn with hexagons instead of squares, in the same purple-to-yellow colors."
+# 7.5.c - Use hexagons instead of squares
+ggplot(nhanes, aes(x = height, y = weight)) +
+  geom_hex() +
+  scale_fill_viridis_c() +
+  labs(x = "Height (cm)", y = "Weight (kg)", fill = "",
+       title = "[7.5.c] Heatplot of weight and height of adults")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *7.5.d - Use a different color scheme
 . heatplot weight height, hexagon color(plasma, reverse) ///
@@ -86,6 +163,23 @@ height     10351    518  167.6509  135.5     200  Height (cm)
 ```
 
 ![](fig/dvs-7_5_d-hexplot-weight_height.png){width=80% fig-alt="The hexagon heat plot with the reversed plasma colors: yellow for sparse bins at the edges through orange and pink to dark blue and purple for the densest bins in the center."}
+
+## R
+
+```{r}
+#| fig-alt: "The hexagon heat plot with the reversed plasma colors: yellow for sparse hexagons at the edges through orange and pink to dark blue and purple for the densest hexagons in the center."
+# 7.5.d - Use a different color scheme (reversed plasma)
+ggplot(nhanes, aes(x = height, y = weight)) +
+  geom_hex() +
+  scale_fill_viridis_c(option = "plasma", direction = -1) +
+  labs(x = "Height (cm)", y = "Weight (kg)", fill = "",
+       title = "[7.5.d] Heatplot of weight and height of adults")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *7.5.e - Change the binning to be more tidy
@@ -97,10 +191,28 @@ height     10351    518  167.6509  135.5     200  Height (cm)
 
 ![](fig/dvs-7_5_e-hexplot-weight_height.png){width=80% fig-alt="The same hexagon heat plot with tidier color bins: the legend now shows ten categories labeled .05 to .95."}
 
+## R
+
+```{r}
+#| fig-alt: "The same hexagon heat plot with the colors grouped into about ten bins, shown as a stepped legend."
+# 7.5.e - Group the colors into a set of bins (the _b in viridis_b)
+ggplot(nhanes, aes(x = height, y = weight)) +
+  geom_hex() +
+  scale_fill_viridis_b(option = "plasma", direction = -1, n.breaks = 10) +
+  labs(x = "Height (cm)", y = "Weight (kg)", fill = "",
+       title = "[7.5.e] Heatplot of weight and height of adults")
+```
+
+:::
+
 ## Scaling size of marker by frequency
 
 - The above heat plots use only color to display information about quantity (frequency)
 - To further visually emphasize this information you can scale the size of the markers (e.g., hexagons) by quantity using the **size** option
+  - **geom_hex( )** in R does not have this option; its hexagons are always the same size
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *7.5.f - Scale marker size by frequency with size option
@@ -112,6 +224,12 @@ height     10351    518  167.6509  135.5     200  Height (cm)
 
 ![](fig/dvs-7_5_f-hexplot-weight_height.png){width=80% fig-alt="The hexagon heat plot with each hexagon sized by its frequency: large dark purple hexagons in the dense center and tiny yellow ones at the edges."}
 
+## R
+
+**geom_hex( )** cannot size the hexagons by frequency; color shows the frequency, as in [7.5.e].
+
+:::
+
 ## Bringing in a third grouping variable
 
 - All of the examples above display the bivariate relationship of two variables
@@ -119,6 +237,10 @@ height     10351    518  167.6509  135.5     200  Height (cm)
 - Color is used to display the proportion of the third variable
   - E.g., In the example that follows what proportion of people in each hexagon are female
 - Can use **sizeprop** option to size the markers by the proportion of the third variable for further emphasis above color
+- In R, **stat_summary_hex( )** colors each hexagon by a summary (e.g., the mean) of a third variable given in **z =**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *7.5.g - Use color to display third variable proportion (gender)
@@ -131,6 +253,25 @@ height     10351    518  167.6509  135.5     200  Height (cm)
 
 ![](fig/dvs-7_5_g-hexplot-weight_height-gender.png){width=80% fig-alt="Hexagon heat plot of weight against height colored by the proportion female in each hexagon: dark green (mostly female) for heights below about 165 cm, pale colors around 165 to 170 cm, and dark pink (mostly male) for taller heights."}
 
+## R
+
+```{r}
+#| fig-alt: "Hexagon heat plot of weight against height colored by the proportion female in each hexagon: green (mostly female) for shorter heights, pale colors in the middle heights, and dark pink (mostly male) for taller heights."
+# 7.5.g - Use color to display third variable proportion (gender)
+# The mean of female (0/1) in each hexagon is the proportion female
+ggplot(nhanes, aes(x = height, y = weight, z = female)) +
+  stat_summary_hex(fun = mean) +
+  scale_fill_distiller(palette = "PiYG", direction = 1, limits = c(0, 1)) +
+  labs(x = "Height (cm)", y = "Weight (kg)", fill = "",
+       title = "[7.5.g] Heatplot of weight and height of adults",
+       subtitle = "Color displays proportion of females")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *7.5.h - Size the markers by the proportion of the third variable
 . heatplot female weight height, hexagon color(PiYG) ///
@@ -141,6 +282,12 @@ height     10351    518  167.6509  135.5     200  Height (cm)
 ```
 
 ![](fig/dvs-7_5_h-hexplot-weight_height-gender.png){width=80% fig-alt="The same heat plot with hexagons also sized by frequency: large green hexagons for the dense mostly-female region at shorter heights, large pink hexagons for the dense mostly-male region at taller heights, and small pale hexagons where the two overlap."}
+
+## R
+
+**stat_summary_hex( )** cannot size the hexagons; color shows the proportion female, as in [7.5.g].
+
+:::
 
 ### Published example ([WSJ 2015](https://graphics.wsj.com/infectious-diseases-and-vaccines/))
 

@@ -9,7 +9,7 @@ title: "5.5 Dot Plots"
 
 ![](images/long-jump-dot-plot.png){width=60% fig-alt="Dot plot of men's long jump records in meters for seven countries, one dot per country on a common axis from 7.5 to 9.0; the United States is highest near 8.95."}
 
-## Making dot plots in Stata
+## Making dot plots in Stata and R
 
 :::: {.columns}
 ::: {.column width="60%"}
@@ -18,6 +18,7 @@ title: "5.5 Dot Plots"
 - The user-written **[coefplot](https://www.stata.com/meeting/germany14/abstracts/materials/de14_jann.pdf)** command's default graph is a dot plot
   - **coefplot** is written to graph estimates. However, it can graph almost anything as long as you post the results or save it as a matrix
     - Confidence interval options (e.g., color) can be specified in the **ciop( )** option
+- In R, use **geom_point( )** for the dots, or **geom_pointrange( )** for dots with confidence intervals
 :::
 ::: {.column width="40%"}
 ![](images/red-dot-cat.jpeg){fig-alt="Meme of a wide-eyed cat with the caption He possesses... the red dot!"}
@@ -31,6 +32,9 @@ title: "5.5 Dot Plots"
 - A purely utilitarian reason to use a dot plot is that people will give you a hard time for having a bar chart not start at zero---while no one seems to care if a dot plot starts at zero
   - There are good reasons for this concern as bar charts display information both as length and area---and the area can be misleading without a zero baseline
   - More on zero baselines later in the course ([Section 09](../09/9-2-y-axis-zero.qmd))
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/cda_gss", clear
@@ -55,6 +59,47 @@ title: "5.5 Dot Plots"
 
 ![](fig/dvs-5_5_a-dot_partyid-sort.png){width=80% fig-alt="Dot plot made with graph dot: a black dot for the percent in each party identification category on a dotted line, sorted from Independent Lean Republican (about 10 percent) to Independent (about 20 percent)."}
 
+## R
+
+```{r}
+#| fig-alt: "Dot plot of the percent in each party identification category, sorted from Ind Lean Rep and Strong Repub (about 10 percent) at the top to Independent (about 20 percent) at the bottom."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/cda_gss.dta") %>%
+  zap_missing() %>%
+  filter(year >= 2010, employed == 1, !is.na(partyid7)) %>%
+  mutate(partyid7 = as_factor(partyid7), woman = as_factor(woman)) %>%
+  droplevels()
+
+# Proportion in each category with its 95% confidence interval
+props <- gss %>%
+  count(partyid7) %>%
+  mutate(prop  = n / sum(n),
+         se    = sqrt(prop * (1 - prop) / sum(n)),
+         lower = prop - 1.96 * se,
+         upper = prop + 1.96 * se)
+
+# 5.5.a - Dot plot - sorted
+# reorder( ) sorts the categories by prop; the minus sign puts the smallest on top
+ggplot(props, aes(x = prop * 100, y = reorder(partyid7, -prop))) +
+  geom_point(size = 3) +
+  labs(x = "Percent of Sample", y = "",
+       title = "[5.5.a] Proportion Identifying with Each Political Affiliation (U.S. Adults)")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *5.5.b - easy version; not as nice or customizable
 . qui prop partyid7
@@ -71,6 +116,15 @@ Variables that uniquely identify proportions: partyid7
 
 ![](fig/dvs-5_5_b-dotplot_partyid7-CIs.png){width=80% fig-alt="Dot plot made with marginsplot of the proportion in each party identification category with horizontal confidence intervals, with the categories in party order from Strong Dem at the bottom to Strong Repub at the top."}
 
+## R
+
+In R, the same **ggplot2** code makes the dot plot with confidence intervals; see [5.5.c].
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *5.5.c - nicer version using coefplot; more customizable
 . coefplot, xlab(0(.05).25) xtitle("Proportion") ///
@@ -80,6 +134,24 @@ Variables that uniquely identify proportions: partyid7
 ```
 
 ![](fig/dvs-5_5_c-dotplot_partyid7-CIs.png){width=80% fig-alt="The same proportions and confidence intervals made with coefplot, with Strong Dem at the top and Strong Repub at the bottom."}
+
+## R
+
+```{r}
+#| fig-alt: "Dot plot of the proportion in each party identification category with horizontal confidence intervals, in party order from Strong Dem at the top to Strong Repub at the bottom; Independent is highest at about .20."
+# 5.5.c - dot plot with 95% CIs
+ggplot(props, aes(x = prop, y = partyid7)) +
+  geom_pointrange(aes(xmin = lower, xmax = upper)) +
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(breaks = seq(0, .25, .05), limits = c(0, .25)) +
+  labs(x = "Proportion", y = "",
+       title = "[5.5.c] Proportion Identifying with Each Political Affiliation (U.S. Adults)")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *5.5.d - estimate proportions separately for gender groups using an if stateme
@@ -102,6 +174,34 @@ Variables that uniquely identify proportions: partyid7
 ```
 
 ![](fig/dvs-5_5_d-dotplot_partyid7-2_groups-CIs.png){width=80% fig-alt="Dot plot with a red dot (men) and a light blue dot (women) and confidence intervals for each party identification category; women are more often strong Democrats and Democrats, and men more often Republican leaners and Republicans."}
+
+## R
+
+```{r}
+#| fig-alt: "Dot plot with a red dot (men) and a light blue dot (women) and confidence intervals for each party identification category; women are more often strong Democrats and Democrats, and men more often Republican leaners and Republicans."
+# 5.5.d - calculate the proportions separately for each gender
+props_gender <- gss %>%
+  filter(!is.na(woman)) %>%
+  count(woman, partyid7) %>%
+  group_by(woman) %>%
+  mutate(prop  = n / sum(n),
+         se    = sqrt(prop * (1 - prop) / sum(n)),
+         lower = prop - 1.96 * se,
+         upper = prop + 1.96 * se)
+
+# position_dodge( ) places the men's and women's dots side by side;
+# reversing the legend lists the groups in the same order as the dots
+ggplot(props_gender, aes(x = prop, y = partyid7, color = woman)) +
+  geom_pointrange(aes(xmin = lower, xmax = upper),
+                  position = position_dodge(width = .5)) +
+  scale_y_discrete(limits = rev) +
+  guides(color = guide_legend(reverse = TRUE)) +
+  scale_x_continuous(breaks = seq(0, .25, .05), limits = c(0, .25)) +
+  labs(x = "Proportion", y = "", color = "",
+       title = "[5.5.d] Proportion Identifying with Each Political Affiliation (U.S. Adults)")
+```
+
+:::
 
 ### Published example ([Mize 2025](https://doi.org/10.1177/01902725241289875))
 

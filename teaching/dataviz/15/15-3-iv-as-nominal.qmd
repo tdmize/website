@@ -13,8 +13,9 @@ title: "15.3 Treating a Continuous or Ordinal IV as Nominal"
 ## Treating continuous & ordinal IVs as nominal
 
 - Enter the continuous variable as nominal in the model with **i.**
+  - In R, use **factor( )** in the model formula: e.g., **factor(role)**
   - Then, plot predictions as if IV was entered as continuous
-- If IV has many categories, bin it first ([**egen... cut( )**](https://www.stata.com/manuals/degen.pdf) is useful)
+- If IV has many categories, bin it first ([**egen... cut( )**](https://www.stata.com/manuals/degen.pdf) is useful; in R, **cut( )**)
   - E.g., To make age categories in 10-year increments (e.g. 20-30, 31-40, 41-50, etc.)
 
 ```stata
@@ -24,6 +25,9 @@ reg masterySS i.agebins ///
 margins, at(agebins=(20(10)100))
 marginsplot …
 ```
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/cda_ah4", clear
@@ -49,9 +53,52 @@ Variables that uniquely identify margins: role
 
 ![](fig/dvs-15_3_a-mastery_roles.png){width=80% fig-alt="Predicted mastery by number of social roles held, 0 to 10, with roles treated as nominal: a red line with markers and capped confidence intervals rising from about -1.1 at 0 roles (very wide interval) to about -0.4 at 1 role, dipping to -0.5 at 2, then rising gradually to about 0.1 at 7 to 9 roles and 0.3 at 10 roles (wide interval)."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted mastery by number of social roles held, 0 to 10, with roles treated as nominal: a black line with markers and capped confidence intervals that rises from about -1.1 at 0 roles to about 0.1 at 7 or 8 roles, with a dip at 2 roles and wide intervals at 0 and 10 roles."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(modelsummary)       # coefficient plots & nice tables
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+ah4 <- read_dta("https://tdmize.github.io/data/data/cda_ah4.dta") %>%
+  zap_missing() %>%
+  mutate(race = as_factor(race)) %>%
+  droplevels()
+
+# 15.3.a - Treat a continuous var as nominal with factor( )
+nom_model <- lm(masterySS ~ factor(role) + age + income + race + exercisSS, data = ah4)
+
+# Save predictions for later use
+#   (as.numeric(as.character( )) turns role back into a number for the x-axis)
+prs_nom <- avg_predictions(nom_model, by = "role",
+                           newdata = datagrid(role = 0:10, grid_type = "counterfactual")) %>%
+  mutate(role = as.numeric(as.character(role)))
+
+ggplot(prs_nom, aes(x = role, y = estimate)) +
+  geom_line() +
+  geom_point() +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .2) +
+  scale_x_continuous(breaks = 0:10) +
+  labs(x = "Number of social roles", y = "Mastery",
+       title = "[15.3.a] Predicted mastery levels based on # of social roles held")
+```
+
+:::
+
 Note, despite this pattern, there is no monotonic restriction on the functional form
 
 - Can we model this relationship parametrically?
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *15.3.b - Looks like a role^2 based on last graph; try
@@ -72,6 +119,32 @@ Variables that uniquely identify margins: role
 
 ![](fig/dvs-15_3_b-mastery_roles2.png){width=80% fig-alt="Predicted mastery by number of social roles from the model with roles and roles squared: a smooth curve with markers and capped confidence intervals rising from about -0.74 at 0 roles to about 0.11 at 8 roles and leveling off near 0.07 at 10."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted mastery by number of social roles from the model with roles and roles squared: a smooth curve with markers and capped confidence intervals that rises from about -0.73 at 0 roles and levels off near 0.1 from about 7 roles on."
+# 15.3.b - Looks like a role^2 based on last graph; try
+sq_model <- lm(masterySS ~ poly(role, 2, raw = TRUE) + age + income + race + exercisSS,
+               data = ah4)
+
+prs_sq <- avg_predictions(sq_model, by = "role",
+                          newdata = datagrid(role = 0:10, grid_type = "counterfactual"))
+
+ggplot(prs_sq, aes(x = role, y = estimate)) +
+  geom_line() +
+  geom_point() +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .2) +
+  scale_x_continuous(breaks = 0:10) +
+  labs(x = "Number of social roles", y = "Mastery",
+       title = "[15.3.b] Predicted mastery levels based on # of social roles held",
+       subtitle = "roles and roles squared included in model")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *15.3.c - Combine predictions into one graph using combomarginsplot for compar
 > ison
@@ -88,17 +161,41 @@ Variables that uniquely identify margins: role
 
 ![](fig/dvs-15_3_c-mastery_roles2.png){width=80% fig-alt="The two sets of predictions overlaid: the categorical model (red) and the roles squared model (light blue) agree closely from 3 to 9 roles and differ mainly at 0, 1, 2, and 10 roles, where the categorical model's confidence intervals are wide."}
 
+## R
+
+```{r}
+#| fig-alt: "The two sets of predictions overlaid: the categorical model (red) and the roles squared model (light blue) agree closely from 1 to 9 roles but differ at 0 roles (about -1.1 vs -0.73) and at 10 roles."
+# 15.3.c - Combine predictions into one graph for comparison
+both_preds <- bind_rows("Categorical Model" = prs_nom, "Roles^2 Model" = prs_sq,
+                        .id = "model")
+
+ggplot(both_preds, aes(x = role, y = estimate, color = model)) +
+  geom_line() +
+  geom_point() +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .2) +
+  scale_x_continuous(breaks = 0:10) +
+  theme(legend.position = "bottom") +
+  labs(x = "Number of Social Roles", y = "Mastery", color = "",
+       title = "[15.3.c] Comparison of Predictions for Various Functional Forms of Roles")
+```
+
+:::
+
 ## Using combomarginsplot to overlay marginsplots
 
 - I made the graph above overlaying predictions from multiple models by using [**combomarginsplot**](https://ideas.repec.org/c/boc/bocode/s457804.html)
   - Save the predictions on the **margins** command from both models
   - Use **combomarginsplot** to overlay the predictions
   - Add the **labels( )** option to label each set of predictions
+- In R, stack the predictions from each model with **bind_rows( )** and color them by model
 
 ### Example 2: Education in years
 
 - Let's jump back to the GSS data on support for broad free speech rights (DV)
   - Use education in years as IV
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . usetdm cda_gss, clear
@@ -127,6 +224,30 @@ edyrs       68603     21  12.97949    0   20  Education in Years
 ```
 
 ![](fig/dvs-15_3_d-freespch_edyrs.png){width=80% fig-alt="Jittered scatterplot of support for free speech (0 to 1) by years of education (0 to 20), dense red columns of points with a light blue local polynomial line and shaded confidence band: the line falls from about 0.39 at 0 years to about 0.31 at 3 to 5 years, then rises steadily to about 0.84 at 20 years."}
+
+## R
+
+```{r}
+#| fig-alt: "Jittered scatterplot of support for free speech (0 to 1) by years of education (0 to 20), dense columns of points at each year, with a red smoothed line and confidence band that dips from about 0.39 at 0 years to about 0.32 at 5 years and then rises to about 0.85 at 20 years."
+gss <- read_dta("https://tdmize.github.io/data/data/cda_gss.dta") %>%
+  zap_missing() %>%
+  filter(!is.na(freespchSS), !is.na(edyrs))
+
+summary(select(gss, freespchSS, edyrs))
+
+# 15.3.d - plot smoothed relationship
+ggplot(gss, aes(x = edyrs, y = freespchSS)) +
+  geom_jitter(width = .3, height = .02, alpha = .1) +
+  geom_smooth(method = "gam", formula = y ~ s(x, bs = "cs"), color = "red3") +  # smoothed line + CI
+  scale_x_continuous(breaks = seq(0, 20, 2)) +
+  labs(x = "Educational years completed", y = "Support for free speech",
+       title = "[15.3.d] Smoothed relationship of education and support for free speech rights")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *15.3.e - Treat edyrs as nominal to assess functional form
@@ -176,6 +297,40 @@ edyrs       68603     21  12.97949    0   20  Education in Years
 
 ![](fig/dvs-15_3_e-freespch_edyrs.png){width=80% fig-alt="Predicted support for free speech by years of education from four models, lines with markers and capped intervals: the categorical model (red) and the cubic model (gray) both dip from about 0.4 at 0 years to 0.3 at 3 to 5 years before rising to about 0.84 at 20; the linear (light blue) and quadratic (black) models rise steadily from about 0.1 to 0.93 and miss the dip at low education."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted support for free speech by years of education from four models, lines with markers and capped intervals: the categorical model (red) and the cubic model (gray) both dip at low education and level off near 0.84 at 18 to 20 years, while the linear (light blue) and quadratic (black) models rise steadily from about 0.1 to about 0.92."
+# 15.3.e - Treat edyrs as nominal to assess functional form; then try edyrs, edyrs^2, edyrs^3
+ed_nom <- lm(freespchSS ~ factor(edyrs), data = gss)
+ed1    <- lm(freespchSS ~ edyrs, data = gss)
+ed2    <- lm(freespchSS ~ poly(edyrs, 2, raw = TRUE), data = gss)
+ed3    <- lm(freespchSS ~ poly(edyrs, 3, raw = TRUE), data = gss)
+
+# Compare predictions from each model
+ed_preds <- bind_rows(
+  "Categorical Model" = predictions(ed_nom, newdata = datagrid(edyrs = 0:20)) %>%
+    mutate(edyrs = as.numeric(as.character(edyrs))),
+  "edyrs^1 Model"     = predictions(ed1, newdata = datagrid(edyrs = 0:20)),
+  "edyrs^2 Model"     = predictions(ed2, newdata = datagrid(edyrs = 0:20)),
+  "edyrs^3 Model"     = predictions(ed3, newdata = datagrid(edyrs = 0:20)),
+  .id = "model")
+
+ggplot(ed_preds, aes(x = edyrs, y = estimate, color = model)) +
+  geom_line() +
+  geom_point() +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .2) +
+  scale_x_continuous(breaks = seq(0, 20, 2)) +
+  theme(legend.position = "bottom") +
+  labs(x = "Educational years completed", y = "Support for free speech", color = "",
+       title = "[15.3.e] Comparison of Predictions for Various Functional Forms of Educ. Years")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . est table ed_nom ed1 ed2 ed3, ///
 >     title("Support for free speech by education in years") ///
@@ -221,6 +376,16 @@ Support for free speech by education in years
                                      Legend: * p<.05; ** p<.01; *** p<.001
 
 ```
+
+## R
+
+```{r}
+modelsummary(list(ed_nom, ed1, ed2, ed3), stars = c("*" = .05, "**" = .01, "***" = .001),
+             fmt = 3, gof_map = c("nobs", "r.squared", "bic"),
+             title = "Support for free speech by education in years")
+```
+
+:::
 
 ::: {.callout-note appearance="simple" icon="false"}
 Fairly remarkable that the cubic model has almost an identical *R^2^* to the nominal model despite requiring 17 (!) fewer coefficients

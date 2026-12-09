@@ -27,6 +27,10 @@ prop dvar, over(iv_group)
 
 - Where *dvar* is a dependent/outcome variable
 - Where *iv_group* is a categorical variable
+- In R, calculate the means (or proportions) and their confidence intervals within each group with **group_by( )** and **summarise( )** from **dplyr**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/cda_gss", clear
@@ -61,6 +65,39 @@ associate/junior college  |     33.509      1.042        31.466      35.553
 
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/cda_gss.dta") %>%
+  zap_missing() %>%
+  filter(year >= 2010, employed == 1, !is.na(degree), !is.na(income)) %>%
+  mutate(income = income / 1000,
+         degree = factor(degree, levels = 0:4,
+                         labels = c("< High School", "High School", "Assoc/JuCo",
+                                    "BA/BS", "Grad")),
+         woman  = as_factor(woman))
+
+# Estimate means and 95% CIs across groups
+means <- gss %>%
+  group_by(degree) %>%
+  summarise(mean = mean(income), se = sd(income) / sqrt(n()), n = n()) %>%
+  mutate(lower = mean - qt(.975, n - 1) * se,
+         upper = mean + qt(.975, n - 1) * se)
+means
+```
+
+:::
+
 ## Making graphs with marginsplot and coefplot
 
 - We can use the same **marginsplot** and **coefplot** tools we used before in the univariate case for the bivariate case
@@ -68,6 +105,10 @@ associate/junior college  |     33.509      1.042        31.466      35.553
 - As before, **coefplot** is harder to use but makes a much better and more customizable bar chart
 - For a dot plot, both **marginsplot** or **coefplot** are effective
   - But, when adding a second grouping variable, **coefplot** shines because it offsets the dots which makes the graph easier to read
+- In R, plot the means with **geom_col( )** or **geom_point( )** and the confidence intervals with **geom_errorbar( )** or **geom_pointrange( )**; **position_dodge( )** offsets the bars or dots for a second grouping variable
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *7.7.a - easy bar chart version; not nearly as nice or customizable
@@ -81,6 +122,15 @@ Variables that uniquely identify means: degree
 
 ![](fig/dvs-7_7_a-income_degree-CIs.png){width=80% fig-alt="Bar chart from marginsplot of average income in thousands by highest degree, with wide red bars touching each other and red confidence interval caps: about 18 for less than high school, 29 for high school, 34 for associate/junior college, 50 for bachelor's, and 64 for graduate."}
 
+## R
+
+In R, the same **ggplot2** code makes the bar chart with confidence intervals; see [7.7.b].
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *7.7.b - nicer, recommended version for bar chart
 . coefplot, ///
@@ -92,6 +142,24 @@ Variables that uniquely identify means: degree
 ```
 
 ![](fig/dvs-7_7_b-income_degree-CIs.png){width=80% fig-alt="The same averages as a coefplot bar chart with narrow red bars, gray confidence interval caps, and short labels (< High School, High School, Assoc/JuCo, BA/BS, Grad)."}
+
+## R
+
+```{r}
+#| fig-alt: "Bar chart of average income in thousands by highest degree with narrow dark gray bars and gray confidence interval caps: about 18 for less than high school, 28 for high school, 33 for associate/junior college, 50 for bachelor's, and 64 for graduate."
+# 7.7.b - bar chart with 95% CIs
+ggplot(means, aes(x = degree, y = mean)) +
+  geom_col(width = .3) +
+  geom_errorbar(aes(ymin = lower, ymax = upper), width = .1, color = "gray60") +
+  scale_y_continuous(breaks = seq(0, 80, 10)) +
+  labs(x = "", y = "Income in $1,000s",
+       title = "[7.7.b] Average incomes by educational attainment")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *7.7.c - easy dot plot version; fairly nice
@@ -105,6 +173,15 @@ Variables that uniquely identify means: degree
 
 ![](fig/dvs-7_7_c-income_degree-CIs.png){width=80% fig-alt="Dot plot from marginsplot of the same average incomes by degree, with a red dot and confidence interval for each degree, rising from about 18 thousand for less than high school to 64 thousand for graduate."}
 
+## R
+
+In R, the same **ggplot2** code makes the dot plot with confidence intervals; see [7.7.d].
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *7.7.d - nicer version using coefplot; more customizable
 . coefplot, xlab(0(10)80) xtitle("Income in $1,000s") ytitle("Educational Attain
@@ -116,7 +193,26 @@ Variables that uniquely identify means: degree
 
 ![](fig/dvs-7_7_d-income_degree-CIs.png){width=80% fig-alt="Horizontal coefplot dot plot of the same averages, with the degrees listed down the y-axis from < High School to Grad and income on the x-axis from 0 to 80."}
 
+## R
+
+```{r}
+#| fig-alt: "Horizontal dot plot of the same averages, with the degrees listed down the y-axis from < High School to Grad and income on the x-axis from 0 to 80, each dot with its confidence interval."
+# 7.7.d - dot plot with 95% CIs
+ggplot(means, aes(x = mean, y = degree)) +
+  geom_pointrange(aes(xmin = lower, xmax = upper)) +
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(breaks = seq(0, 80, 10)) +
+  expand_limits(x = 0) +
+  labs(x = "Income in $1,000s", y = "Educational Attainment",
+       title = "[7.7.d] Average incomes by educational attainment")
+```
+
+:::
+
 - To make the graph with an additional sorting nominal variable (gender here), make the calculations separately for each group
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . mean income if woman == 0, over(degree)
@@ -156,6 +252,25 @@ associate/junior college  |     26.548      0.865        24.852      28.244
 
 ```
 
+## R
+
+```{r}
+# Means and 95% CIs separately for men and women
+means_gender <- gss %>%
+  filter(!is.na(woman)) %>%
+  group_by(woman, degree) %>%
+  summarise(mean = mean(income), se = sd(income) / sqrt(n()), n = n(),
+            .groups = "drop") %>%
+  mutate(lower = mean - qt(.975, n - 1) * se,
+         upper = mean + qt(.975, n - 1) * se)
+means_gender
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *7.7.e - bar chart version
 . coefplot prmen prwom, ///
@@ -169,6 +284,25 @@ associate/junior college  |     26.548      0.865        24.852      28.244
 
 ![](fig/dvs-7_7_e-income_degree_gender-CIs.png){width=80% fig-alt="Grouped bar chart of average income by degree with red bars for men and light blue bars for women and gray confidence interval caps; men earn more at every degree, from about 23 versus 12 thousand for less than high school to about 77 versus 53 thousand for graduate degrees."}
 
+## R
+
+```{r}
+#| fig-alt: "Grouped bar chart of average income by degree with red bars for men and light blue bars for women and gray confidence interval caps; men earn more at every degree, from about 23 versus 12 thousand for less than high school to about 77 versus 53 thousand for graduate degrees."
+# 7.7.e - bar chart version
+ggplot(means_gender, aes(x = degree, y = mean, fill = woman)) +
+  geom_col(width = .6, position = position_dodge(width = .6)) +
+  geom_errorbar(aes(ymin = lower, ymax = upper), width = .1, color = "gray60",
+                position = position_dodge(width = .6)) +
+  scale_y_continuous(breaks = seq(0, 80, 10)) +
+  labs(x = "", y = "Income in $1,000s", fill = "",
+       title = "[7.7.e] Average incomes by educational attainment")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *7.7.f - dot plot version
 . coefplot prmen prwom, ///
@@ -180,6 +314,24 @@ associate/junior college  |     26.548      0.865        24.852      28.244
 ```
 
 ![](fig/dvs-7_7_f-income_degree_gender-CIs.png){width=80% fig-alt="Horizontal dot plot of the same averages with a red dot for men and a light blue dot for women at each degree, offset vertically so the confidence intervals do not overlap; the men's dot is to the right of the women's for every degree."}
+
+## R
+
+```{r}
+#| fig-alt: "Horizontal dot plot of the same averages with a red dot for men and a light blue dot for women at each degree, offset vertically so the confidence intervals do not overlap; the men's dot is to the right of the women's for every degree."
+# 7.7.f - dot plot version; reversing the legend lists the groups in the order of the dots
+ggplot(means_gender, aes(x = mean, y = degree, color = woman)) +
+  geom_pointrange(aes(xmin = lower, xmax = upper),
+                  position = position_dodge(width = .5)) +
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(breaks = seq(0, 80, 10)) +
+  expand_limits(x = 0) +
+  guides(color = guide_legend(reverse = TRUE)) +
+  labs(x = "Income in $1,000s", y = "Educational Attainment", color = "",
+       title = "[7.7.f] Average incomes by educational attainment")
+```
+
+:::
 
 ### Published example ([Mize 2019](https://www.sociologicalscience.com/articles-v6-4-81/))
 

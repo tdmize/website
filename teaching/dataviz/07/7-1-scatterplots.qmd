@@ -26,7 +26,7 @@ title: "7.1 Scatterplots"
 - Overlaid lines summarizing the relationship between the two continuous variables help to understand patterns
   - Categorical variables can be incorporated by producing small multiples of the same scatterplot, or by overlaying points and lines
 
-## Making scatterplots in Stata with scatter
+## Making scatterplots in Stata and R
 
 - In Stata: [**twoway scatter**](https://www.stata.com/manuals13/g-2graphtwowayscatter.pdf) for scatterplots
 
@@ -39,6 +39,11 @@ twoway scatter y x
   - E.g., If age is measured in integer years even if there are lots of 50 year olds the markers will all be stacked on top of each other
   - The **jitter(#)** option adds random noise to the data point
     - Higher the \# the more noise---I find 2 or 3 often works well
+- In R: **ggplot(*data*, aes(x = *x*, y = *y*)) + geom_point( )**
+  - **geom_jitter( )** adds the random noise; **width =** and **height =** set how far the points can move horizontally and vertically
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/gss", clear
@@ -63,6 +68,37 @@ twoway scatter y x
 
 ![](fig/dvs-7_1_a-scatter_age.png){width=80% fig-alt="Scatterplot of hourly wages (0 to about 70) against age (about 18 to 85): a dense cloud of small red dots with no strong trend and a row of dots at the top-coded wage near 70; at each whole-number age the dots are stacked in a vertical column."}
 
+## R
+
+```{r}
+#| fig-alt: "Scatterplot of hourly wages (0 to about 70) against age (about 18 to 85): a dense cloud of small black dots with no strong trend and a row of dots at the top-coded wage near 70; at each whole-number age the dots are stacked in a vertical column."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing() %>%
+  filter(year == 2016, employed == 1, edyrs >= 5)
+
+# 7.1.a - Scatterplots of two vars
+ggplot(gss, aes(x = age, y = wages)) +
+  geom_point(size = .8) +
+  scale_x_continuous(breaks = seq(20, 80, 10)) +
+  labs(x = "Age", y = "Hourly Wages",
+       title = "[7.1.a] Scatterplot of Hourly Wages and Age of Worker")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *7.1.c
 . *Adding jitter option so points don't overlap / show # of obs
@@ -74,6 +110,24 @@ twoway scatter y x
 
 ![](fig/dvs-7_1_c-scatter_age-jitter.png){width=80% fig-alt="The same scatterplot of hourly wages and age with the points jittered: the vertical columns are spread out so the dense cluster of low wages among workers aged about 25 to 65 is visible."}
 
+## R
+
+```{r}
+#| fig-alt: "The same scatterplot of hourly wages and age with the points jittered sideways: the vertical columns are spread out so the dense cluster of low wages among workers aged about 25 to 65 is visible."
+# 7.1.c - jitter the points so they don't overlap / show # of obs
+ggplot(gss, aes(x = age, y = wages)) +
+  geom_jitter(size = .8, width = .4, height = 0) +
+  scale_x_continuous(breaks = seq(20, 80, 10)) +
+  labs(x = "Age", y = "Hourly Wages",
+       title = "[7.1.c] Scatterplot of Hourly Wages and Age of Worker",
+       subtitle = 'Points are "jittered" to avoid overlapping')
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *7.1.b
 . twoway scatter wages edyrs, msize(vsmall) xlab(5 " " 6(2)20) ///
@@ -83,6 +137,23 @@ twoway scatter y x
 ```
 
 ![](fig/dvs-7_1_b-scatter_edyrs.png){width=80% fig-alt="Scatterplot of hourly wages against years of education (5 to 20): the points form thin vertical lines at each whole year, so it is hard to tell how many workers are at each value; the lines at 12 and 16 years are the longest."}
+
+## R
+
+```{r}
+#| fig-alt: "Scatterplot of hourly wages against years of education (5 to 20): the points form thin vertical lines at each whole year, so it is hard to tell how many workers are at each value; the lines at 12 and 16 years are the longest."
+# 7.1.b
+ggplot(gss, aes(x = edyrs, y = wages)) +
+  geom_point(size = .8) +
+  scale_x_continuous(breaks = seq(6, 20, 2)) +
+  labs(x = "Years of Education", y = "Hourly Wages",
+       title = "[7.1.b] Scatterplot of Hourly Wages and Educational Attainment in Years")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *7.1.d
@@ -94,6 +165,21 @@ twoway scatter y x
 ```
 
 ![](fig/dvs-7_1_d-scatter_edyrs-jitter.png){width=80% fig-alt="The same scatterplot with jittered points: each year of education is now a band of dots, showing many more workers at 12 and 16 years of education and higher wages at higher education."}
+
+## R
+
+```{r}
+#| fig-alt: "The same scatterplot with jittered points: each year of education is now a band of dots, showing many more workers at 12 and 16 years of education and higher wages at higher education."
+# 7.1.d
+ggplot(gss, aes(x = edyrs, y = wages)) +
+  geom_jitter(size = .8, width = .4, height = 0) +
+  scale_x_continuous(breaks = seq(6, 20, 2)) +
+  labs(x = "Years of Education", y = "Hourly Wages",
+       title = "[7.1.d] Scatterplot of Hourly Wages and Educational Attainment in Years",
+       subtitle = 'Points are "jittered" to avoid overlapping')
+```
+
+:::
 
 ![](images/fivethirtyeight-2020-forecast.png){width=50% fig-alt="FiveThirtyEight's 2020 election forecast graphic, Biden is favored to win the election: 100 simulated outcomes drawn as dots along an electoral vote margin axis, 12 red dots for Trump wins to the left of the tie line and 88 blue dots for Biden wins to the right, piled up vertically, with cartoon heads of the two candidates."}
 
@@ -124,6 +210,9 @@ twoway scatter y x
       - But should not be too highly correlated across sets---if they truly represent two distinct dimensions
   - Data from [Mize and Manago 2018](https://doi.org/10.1177/2329496518761999)
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/scs2", clear
 (Created Scales SCS2 Bisexual Stereotypes | 2014-10-25)
@@ -145,6 +234,18 @@ Wsincere   555      7  4.616216    1    7  Sincere
 
 ```
 
+## R
+
+```{r}
+# Stereotypes data: competence (C) and warmth (W) items
+scs <- read_dta("https://tdmize.github.io/data/data/scs2.dta")
+items <- select(scs, Ccomp, Cconf, Cindep, Ccompetit, Cintel,
+                Wtoler, Wwarm, Wgnature, Wsincere)
+summary(items)
+```
+
+:::
+
 ### Using graph matrix for scatterplot matrices
 
 - Stata's [**graph matrix**](https://www.stata.com/manuals/g-2graphmatrix.pdf) command makes it easy to make scatterplot matrices
@@ -157,6 +258,11 @@ graph matrix varlist
 - By default, **graph matrix** will show the redundant scatterplots above the diagonal; I prefer to omit these with the **half** option
 - To change the markers to points (useful with large datasets) use the **msymbol(p)** option
 - Can **jitter( )** points or use any other option for scatterplots
+- In R, the built-in **pairs( )** function makes a scatterplot matrix
+  - **upper.panel = NULL** omits the redundant graphs above the diagonal and **pch = "."** draws tiny points
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *7.1.e - default plot with jitter
@@ -167,6 +273,21 @@ graph matrix varlist
 
 ![](fig/dvs-7_1_e-graph_matrix-stereotypes.png){width=80% fig-alt="Full 9 by 9 scatterplot matrix of the five competence items (Competence, Confidence, Independent, Competitive, Intelligent) and four warmth items (Tolerant, Warm, Good-Natured, Sincere); every panel is a dense gray blob of large markers, so the patterns are hard to see, and the panels above the diagonal repeat those below it."}
 
+## R
+
+```{r}
+#| fig-alt: "Full 9 by 9 scatterplot matrix made with pairs( ) of the five competence items (Ccomp, Cconf, Cindep, Ccompetit, Cintel) and four warmth items (Wtoler, Wwarm, Wgnature, Wsincere); every panel is a dense block of hollow circles, so the patterns are hard to see, and the panels above the diagonal repeat those below it."
+#| fig-height: 7
+# 7.1.e - default plot with jitter
+pairs(jitter(as.matrix(items), amount = .3),
+      main = "[7.1.e] Scatterplot matrix for competence and warmth items")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *7.1.f - omit the redundant graphs above the diagonal with the half option
 . graph matrix C* W*, jitter(2) half ///
@@ -175,6 +296,21 @@ graph matrix varlist
 ```
 
 ![](fig/dvs-7_1_f-graph_matrix-stereotypes.png){width=80% fig-alt="The same scatterplot matrix showing only the lower triangle of panels; the panels are still dense gray blobs of markers."}
+
+## R
+
+```{r}
+#| fig-alt: "The same scatterplot matrix showing only the lower triangle of panels; the panels are still dense blocks of hollow circles."
+#| fig-height: 7
+# 7.1.f - omit the redundant graphs above the diagonal
+pairs(jitter(as.matrix(items), amount = .3), upper.panel = NULL,
+      main = "[7.1.f] Scatterplot matrix for competence and warmth items")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *7.1.g - change symbols to points to make easier to read
@@ -185,11 +321,27 @@ graph matrix varlist
 
 ![](fig/dvs-7_1_g-graph_matrix-stereotypes.png){width=80% fig-alt="The lower-triangle scatterplot matrix with tiny points instead of markers: the clouds within the competence items and within the warmth items slope upward more clearly than the clouds pairing a competence item with a warmth item."}
 
+## R
+
+```{r}
+#| fig-alt: "The lower-triangle scatterplot matrix with tiny points instead of circles: the clouds within the competence items and within the warmth items slope upward more clearly than the clouds pairing a competence item with a warmth item."
+#| fig-height: 7
+# 7.1.g - change symbols to points to make easier to read
+pairs(jitter(as.matrix(items), amount = .3), upper.panel = NULL, pch = ".",
+      main = "[7.1.g] Scatterplot matrix for competence and warmth items")
+```
+
+:::
+
 ## Scatterplots for one continuous and one categorical variable
 
 - We can incorporate information about categorical variables a couple of ways
 - One option is to change the markers to represent different groups (e.g., different colors)
   - We do this by overlaying new scatterplots for each group selecting the group with an **if** statement
+  - In R, put the grouping variable in **color =** (and **shape =**) in **aes( )**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/gss", clear
@@ -221,11 +373,33 @@ graph matrix varlist
 
 ![](fig/dvs-7_1_h-scatter_overlaid_groups.png){width=80% fig-alt="Scatterplot of wages against occupational prestige score (about 15 to 80) with a different marker for each education degree (< High School red hollow circles, HS Degree light blue dots, Some College black hollow squares, College Degree gray squares, Grad Degree purple triangles); the groups overlap heavily, though college and graduate degree holders sit more at higher prestige and wages."}
 
+## R
+
+```{r}
+#| fig-alt: "Scatterplot of wages against occupational prestige score (about 15 to 80) with a different color and marker for each education degree (< High School red dots, HS Degree light blue triangles, Some College black squares, College Degree gray crosses, Grad Degree purple boxed crosses); the groups overlap heavily, though college and graduate degree holders sit more at higher prestige and wages."
+# Educational degree as a factor with labels for the legend
+gss <- gss %>%
+  filter(!is.na(degree)) %>%
+  mutate(degree = factor(degree, levels = 0:4,
+                         labels = c("< High School", "HS Degree", "Some College",
+                                    "College Degree", "Grad Degree")))
+
+# 7.1.h - a different color and marker for each group
+ggplot(gss, aes(x = occprest, y = wages, color = degree, shape = degree)) +
+  geom_jitter(width = .4, height = 0) +
+  scale_x_continuous(breaks = seq(20, 80, 10)) +
+  labs(x = "Occupational Prestige", y = "Hourly Wages", color = "", shape = "",
+       title = "[7.1.h] Scatterplot of Wages and Occupational Prestige -- By Highest Ed. Degree")
+```
+
+:::
+
 ### Using small multiples
 
 - Another option is to do "small multiples" where the same basic scatterplot is reproduced in small panels with each representing a group of the grouping variable
   - Use the **by( )** option with twoway scatter
   - For other Stata commands, save the individual graphs and put in a single plot with [**graph combine**](https://www.stata.com/manuals13/g-2graphcombine.pdf)
+  - In R, add **facet_wrap(~ *group*)** to any **ggplot2** graph
 
 ```stata
 twoway scatter wages occprest, by(degree) ...
@@ -244,6 +418,9 @@ twoway scatter wages occprest, by(degree) ...
 :::
 ::::
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *7.1.i
 . *Scatterplots separately by a grouping var
@@ -257,3 +434,17 @@ twoway scatter wages occprest, by(degree) ...
 ```
 
 ![](fig/dvs-7_1_i-scatter_by_groups.png){width=80% fig-alt="Five small scatterplots of wages against occupational prestige, one panel per degree (lt high school, high school, junior college, bachelor, graduate); the high school panel has the most points, mostly at low wages, and the bachelor and graduate panels show more high wages."}
+
+## R
+
+```{r}
+#| fig-alt: "Five small scatterplots of wages against occupational prestige, one panel per degree (< High School, HS Degree, Some College, College Degree, Grad Degree); the HS Degree panel has the most points, mostly at low wages, and the college and graduate panels show more high wages."
+# 7.1.i - Scatterplots separately by a grouping var
+ggplot(gss, aes(x = occprest, y = wages)) +
+  geom_jitter(size = .8, width = .4, height = 0) +
+  facet_wrap(~ degree) +
+  labs(x = "Occupational Prestige", y = "Hourly Wages",
+       title = "[7.1.i] Scatterplot of Wages and Occupational Prestige -- By Highest Ed. Degree")
+```
+
+:::

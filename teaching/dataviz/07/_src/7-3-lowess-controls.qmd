@@ -19,6 +19,12 @@ mlowess dv focal_iv varlist
 - Where the *varlist* is a list of control variables (of any type)
 - By default **mlowess** will present graphs for the *focal_IV* and the *varlist* control variables
   - Ask for only the focal_IV with the **draw(1)** option
+- R has no **mlowess**; a close alternative is a regression with a flexible, smooth fit for the focal IV plus the control variables
+  - **ns( )** from the **splines** package (included with R) gives the focal IV a smooth curve
+  - **plot_predictions( )** from **marginaleffects** then plots the predictions across the focal IV, averaged over the control variables
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -39,6 +45,40 @@ graph export "fig/dvs-7_3_a-lowess-wages_edyrs.png", replace width(1400)
 
 ![](fig/dvs-7_3_a-lowess-wages_edyrs.png){width=80% fig-alt="Jittered scatterplot of wages against years of education (5 to 20) with a lowess line (bandwidth 0.5) that rises slowly from about 8 dollars at 5 years to about 14 at 14 years and then more steeply to about 26 at 18 to 20 years."}
 
+## R
+
+```{r}
+#| fig-alt: "Jittered scatterplot of wages against years of education (5 to 20) with a loess line (span 0.5) that rises slowly from about 8 dollars at 5 years to about 14 at 15 years and then more steeply to about 26 at 18 to 20 years."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(splines)            # smooth curves (splines) in regression models
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing() %>%
+  filter(year == 2016, employed == 1, edyrs >= 5)
+
+# 7.3.a - default loess plot (no controls)
+ggplot(gss, aes(x = edyrs, y = wages)) +
+  geom_jitter(size = .8, width = .4, height = 0) +
+  geom_smooth(method = "loess", span = .5, se = FALSE,
+              color = cleanplots_colors("ltblue")) +
+  labs(x = "Years of Education", y = "Hourly Wages",
+       title = "[7.3.a] Scatterplot Wages and Years of Education (With Loess Smoothed Line)")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *7.3.b - Add controls using mlowess; default graph shows all IVs
@@ -52,6 +92,15 @@ graph export "fig/dvs-7_3_b-mlowess-wages_edyrs_controls.png", replace width(140
 ```
 
 ![](fig/dvs-7_3_b-mlowess-wages_edyrs_controls.png){width=80% fig-alt="Four panels from mlowess, each titled [7.3.b] Predicted Wages - mlowess, plotting wages against one predictor with the others controlled: education in years (line rising), age (line rising and then falling slightly), number of children (nearly flat line), and the woman indicator (two clusters of points at 0 and 1 with a nearly flat line)."}
+
+## R
+
+In R, the code in [7.3.c] graphs one variable at a time; change the variable in **by =** and **datagrid( )** to graph another one.
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -67,6 +116,25 @@ graph export "fig/dvs-7_3_c-mlowess-wages_edyrs_controls.png", replace width(140
 ```
 
 ![](fig/dvs-7_3_c-mlowess-wages_edyrs_controls.png){width=80% fig-alt="Only the education panel from mlowess: wages against years of education controlling for age, gender, and number of children, with hollow markers and a lowess line rising from about 7 dollars at 5 years to about 26 at 18 years and flat after that."}
+
+## R
+
+```{r}
+#| fig-alt: "Predicted wages across years of education from a regression with a smooth curve for education that controls for age, gender, and number of children, shown as a black line with a gray confidence band over faint jittered data points; the line rises from about 6 dollars at 5 years to about 12 at 12 years, climbs to about 25 by 17 years, and stays flat after that."
+# Smooth curve for education (ns( ) with 4 df) plus the control variables
+wage_model <- lm(wages ~ ns(edyrs, df = 4) + age + numchild + woman, data = gss)
+
+# 7.3.c - predictions across education, averaged over the control variables
+plot_predictions(wage_model, by = "edyrs",
+                 newdata = datagrid(edyrs = 5:20, grid_type = "counterfactual")) +
+  geom_jitter(data = gss, aes(x = edyrs, y = wages), inherit.aes = FALSE,
+              size = .8, shape = 1, width = .4, height = 0, alpha = .3) +
+  labs(x = "Years of Education", y = "Hourly Wages",
+       title = "[7.3.c] Smoothed Fit for Wages and Years of Education",
+       subtitle = "Controlling for Age, Gender, and # of Children")
+```
+
+:::
 
 ## Other promising commands for scatterplot smoothing
 

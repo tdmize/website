@@ -10,6 +10,9 @@ title: "6.2 Balance Plots/Tests for Experimental Data"
 - There are some situations where such tests of balance are needed, such as when there is a high rate of noncompliance or attrition that could imbalance the conditions
   - In any case, if you need to conduct a balance test with experimental data it is easy with **balanceplot**
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/pmh_tess", clear
 (pmh2-TESS-01-cleaned.dta | Cleaned TESS Data pmh2 Precarious Male Heterosexuali
@@ -109,6 +112,40 @@ Other Race (ref = White) |      0.064 |      0.050 |     -0.063 |      0.305
 
 ![](fig/dvs-6_2_a-balanceplot_experiment.png){width=80% fig-alt="Balance plot comparing the Male Het Past condition with each of the other three conditions (Male Gay Past, Fem Het Past, Fem Gay Past) on age, education, race, and household income. All standardized differences fall within about plus or minus 0.17; the HS degree category has the largest positive differences, about 0.09 to 0.17."}
 
+## R
+
+```{r}
+#| fig-alt: "Balance plot with three panels comparing each experimental condition (Fem Gay Past, Fem Het Past, Male Gay Past) with Male Het Past on age, education, race, and household income. All standardized differences fall within about plus or minus 0.17; the HS category has the largest positive differences in two panels."
+#| fig-width: 10
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cobalt)             # balance tables and plots
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+pmh <- read_dta("https://tdmize.github.io/data/data/pmh_tess.dta") %>%
+  zap_missing() %>%
+  mutate(across(c(cond, educ, race), as_factor)) %>%
+  droplevels()
+
+# 6.2.a - each condition compared with Male Het Past
+bal.tab(cond ~ age + educ + race + hhincome, data = pmh,
+        binary = "std", s.d.denom = "pooled", which.treat = "Male Het Past")
+
+love.plot(cond ~ age + educ + race + hhincome, data = pmh,
+          binary = "std", s.d.denom = "pooled", abs = FALSE,
+          which.treat = "Male Het Past") +
+  theme(strip.text = element_text(size = 9)) +    # smaller panel titles so they fit
+  labs(title = "[6.2.a] Imbalance across randomly assigned experimental conditions")
+```
+
+:::
+
 \*Example based on data from [Mize and Manago 2018](https://doi.org/10.1177/0003122418759544)
 
 ## Table of imbalance statistics (with significance tests)
@@ -116,3 +153,4 @@ Other Race (ref = White) |      0.064 |      0.050 |     -0.063 |      0.305
 - The **table** option of **balanceplot** (output above the graph) shows what is graphed along with significance tests for balance (individually for each covariate)
   - The *p*-values on the test of (im)balance (last column) suggest that two of our education categories are imbalanced across conditions
     - Does this worry me? No. See [Mize and Manago (2022)](https://doi.org/10.1016/j.ssresearch.2022.102799)
+- In R, **bal.tab( )** gives the table of standardized differences (without significance tests)

@@ -2255,6 +2255,7 @@ window.Quarto = {
   <ul>
   <li><a href="#balance-plots" id="toc-balance-plots" class="nav-link active" data-scroll-target="#balance-plots">Balance plots</a></li>
   <li><a href="#the-balanceplot-command-in-stata" id="toc-the-balanceplot-command-in-stata" class="nav-link" data-scroll-target="#the-balanceplot-command-in-stata">The balanceplot command in Stata</a></li>
+  <li><a href="#balance-plots-in-r" id="toc-balance-plots-in-r" class="nav-link" data-scroll-target="#balance-plots-in-r">Balance plots in R</a></li>
   </ul>
 </nav>
     </div>
@@ -2330,10 +2331,28 @@ window.Quarto = {
 <li>With more than two categories of the grouping variable, each category is compared with the base category; choose the base category with <strong>base(#)</strong></li>
 <li>Read about additional options in the <a href="../../../software/balanceplot/help.html"><strong>balanceplot</strong> help file</a></li>
 </ul>
+</section>
+<section id="balance-plots-in-r" class="level2">
+<h2 class="anchored" data-anchor-id="balance-plots-in-r">Balance plots in R</h2>
+<ul>
+<li>In R, the <a href="https://ngreifer.github.io/cobalt/"><strong>cobalt</strong></a> package’s <strong>love.plot( )</strong> graphs the same standardized differences</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">love.plot</span>(groupvar <span class="sc">~</span> var1 <span class="sc">+</span> var2, <span class="at">data =</span> data,</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>          <span class="at">binary =</span> <span class="st">"std"</span>, <span class="at">s.d.denom =</span> <span class="st">"pooled"</span>, <span class="at">abs =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><strong>binary = “std”</strong> standardizes the differences for binary variables too, and <strong>s.d.denom = “pooled”</strong> uses the formula above (with more than two groups, it averages the variances of all the groups)</li>
+<li>Variables that are factors are split into one indicator for each category</li>
+<li><strong>bal.tab( )</strong>, with the same arguments, gives a table of the standardized differences</li>
+<li>With more than two groups, <strong>which.treat =</strong> names the group the others are compared with</li>
+</ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://tdmize.github.io/data/data/pew16"</span>, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://tdmize.github.io/data/data/pew16"</span>, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(pew16_dmv.dta | Pew 2016 Pre-Election Data | DMV Workshop)</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>fre trump polparty3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>fre trump polparty3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>trump -- Voting for Trump
 ---------------------------------------------------------------
                   |      Freq.    Percent      Valid       Cum.
@@ -2353,13 +2372,52 @@ Valid   1 Republican  |        489      30.49      30.49      30.49
         Total         |       1604     100.00     100.00           
 -------------------------------------------------------------------</code></pre>
 </div>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(haven)              <span class="co"># load Stata datasets</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)            <span class="co"># main graphics package</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)              <span class="co"># data manipulation tools</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cobalt)             <span class="co"># balance tables and plots</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cleanplots)         <span class="co"># Mize's graphics scheme</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="do">## Use cleanplots colors, markers, lines, and theme for all graphs ##</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="fu">cleanplots_defaults</span>()</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_update</span>(<span class="at">plot.title.position =</span> <span class="st">"plot"</span>)   <span class="co"># titles start at left edge of graph</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="co"># zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>pew <span class="ot">&lt;-</span> <span class="fu">read_dta</span>(<span class="st">"https://tdmize.github.io/data/data/pew16.dta"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">zap_missing</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(trump, polparty3, woman, educ, race, religB, region), as_factor)) <span class="sc">%&gt;%</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">droplevels</span>()</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(pew<span class="sc">$</span>trump)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code>
+Clinton   Trump 
+    899     705 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(pew<span class="sc">$</span>polparty3)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code>
+ Republican Independent    Democrat 
+        489         458         657 </code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" role="tab" aria-controls="tabset-2-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-2-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-2-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>*6.1.a</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>*2 groups (one <span class="kw">set</span> <span class="kw">of</span> imbalance <span class="kw">statistics</span>)</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>balanceplot woman c.age ib4.educ i.race religB c.income ib3.region, <span class="co">///</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">group</span>(trump) <span class="kw">table</span> graphop(xlab(-.6(.2).6) <span class="co">///</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[6.1.a] Imbalance in Covariates Across Groups of Trump"</span>) <span class="co">///</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"0 = Clinton Voter; 1 = Trump Voter"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>*6.1.a</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>*2 groups (one <span class="kw">set</span> <span class="kw">of</span> imbalance <span class="kw">statistics</span>)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>balanceplot woman c.age ib4.educ i.race religB c.income ib3.region, <span class="co">///</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">group</span>(trump) <span class="kw">table</span> graphop(xlab(-.6(.2).6) <span class="co">///</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[6.1.a] Imbalance in Covariates Across Groups of Trump"</span>) <span class="co">///</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"0 = Clinton Voter; 1 = Trump Voter"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Base category = 0_Clinton
 Base selected by the 0/1 two-group default.
 
@@ -2401,12 +2459,62 @@ US Census Region         |            |            |            |
       West (ref = South) |      0.246 |      0.177 |     -0.168 |      0.001 </code></pre>
 </div>
 <p><img src="fig/dvs-6_1_a-balanceplot-2_groups.png" class="img-fluid" style="width:80.0%" alt="Balance plot of standardized imbalance, with confidence intervals, between Clinton and Trump voters on gender, age, education, race-ethnicity, religious attendance, income, and census region. The largest imbalances are for Black (about -0.58), attending religious services (about 0.41), graduate degree (about -0.33), and HS degree (about 0.26); most others fall within about plus or minus 0.25."></p>
+</div>
+<div id="tabset-2-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-2-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 6.1.a - 2 groups (one set of imbalance statistics)</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">bal.tab</span>(trump <span class="sc">~</span> woman <span class="sc">+</span> age <span class="sc">+</span> educ <span class="sc">+</span> race <span class="sc">+</span> religB <span class="sc">+</span> income <span class="sc">+</span> region, <span class="at">data =</span> pew,</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>        <span class="at">binary =</span> <span class="st">"std"</span>, <span class="at">s.d.denom =</span> <span class="st">"pooled"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code>Balance Measures
+                         Type Diff.Un
+woman_Woman            Binary -0.2503
+age                   Contin.  0.2022
+educ_Less than HS      Binary -0.1268
+educ_HS Degree         Binary  0.2604
+educ_Some College      Binary  0.1302
+educ_Bachelors Degree  Binary -0.0219
+educ_Graduate Degree   Binary -0.3344
+race_White             Binary  0.5950
+race_Black             Binary -0.5836
+race_Hispanic          Binary -0.2462
+race_Other Race        Binary -0.0556
+religB_Religious       Binary  0.4090
+income                Contin. -0.0340
+region_Northeast       Binary -0.1492
+region_Midwest         Binary  0.0877
+region_South           Binary  0.1832
+region_West            Binary -0.1684
+
+Sample sizes
+    Clinton Trump
+All     899   705</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">love.plot</span>(trump <span class="sc">~</span> woman <span class="sc">+</span> age <span class="sc">+</span> educ <span class="sc">+</span> race <span class="sc">+</span> religB <span class="sc">+</span> income <span class="sc">+</span> region, <span class="at">data =</span> pew,</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>          <span class="at">binary =</span> <span class="st">"std"</span>, <span class="at">s.d.denom =</span> <span class="st">"pooled"</span>, <span class="at">abs =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"[6.1.a] Imbalance in Covariates Across Groups of Trump"</span>,</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>       <span class="at">subtitle =</span> <span class="st">"Clinton Voter vs Trump Voter"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6-1-balance-plots_files/figure-html/unnamed-chunk-2-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Balance plot made with love.plot of the standardized differences between Clinton and Trump voters for every category of gender, age, education, race-ethnicity, religious attendance, income, and census region. The largest are White (about 0.6), Black (about -0.58), religious (about 0.41), and graduate degree (about -0.33); most others fall within about plus or minus 0.25."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-3-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-1" role="tab" aria-controls="tabset-3-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-3-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-2" role="tab" aria-controls="tabset-3-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-3-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-3-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>*6.1.b</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>*3 groups (<span class="kw">two</span> sets <span class="kw">of</span> imbalance <span class="kw">statistics</span>)</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>balanceplot woman c.age ib4.educ i.race religB c.income ib3.region, <span class="co">///</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">group</span>(polparty3) base(2) <span class="kw">table</span> graphop(xlab(-.6(.2).6) <span class="bn">legend</span>(pos(6) <span class="bn">rows</span>(1)) <span class="co">///</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[6.1.b] Imbalance in Covariates Across Groups of Polparty3"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>*6.1.b</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>*3 groups (<span class="kw">two</span> sets <span class="kw">of</span> imbalance <span class="kw">statistics</span>)</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>balanceplot woman c.age ib4.educ i.race religB c.income ib3.region, <span class="co">///</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">group</span>(polparty3) base(2) <span class="kw">table</span> graphop(xlab(-.6(.2).6) <span class="bn">legend</span>(pos(6) <span class="bn">rows</span>(1)) <span class="co">///</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[6.1.b] Imbalance in Covariates Across Groups of Polparty3"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Base category = 2_Independent
 
 
@@ -2480,6 +2588,25 @@ US Census Region         |            |            |            |
       West (ref = South) |      0.214 |      0.240 |      0.063 |      0.301 </code></pre>
 </div>
 <p><img src="fig/dvs-6_1_b-balanceplot-3_groups.png" class="img-fluid" style="width:80.0%" alt="Balance plot comparing Independents with Republicans (hollow red markers) and with Democrats (solid blue markers) on the same covariates. The two comparisons often go in opposite directions; for example, Black is about -0.3 for Republicans and about 0.32 for Democrats, while attending religious services is about 0.4 for Republicans and near 0 for Democrats."></p>
+</div>
+<div id="tabset-3-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-3-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 6.1.b - 3 groups (each compared with Independents)</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="fu">love.plot</span>(polparty3 <span class="sc">~</span> woman <span class="sc">+</span> age <span class="sc">+</span> educ <span class="sc">+</span> race <span class="sc">+</span> religB <span class="sc">+</span> income <span class="sc">+</span> region, <span class="at">data =</span> pew,</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>          <span class="at">binary =</span> <span class="st">"std"</span>, <span class="at">s.d.denom =</span> <span class="st">"pooled"</span>, <span class="at">abs =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>          <span class="at">which.treat =</span> <span class="st">"Independent"</span>) <span class="sc">+</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"[6.1.b] Imbalance in Covariates Across Groups of Polparty3"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6-1-balance-plots_files/figure-html/unnamed-chunk-3-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Balance plot with two panels, Democrat vs. Independent and Independent vs. Republican, showing the standardized differences for the same covariates. The two comparisons often go in opposite directions; for example, White is about -0.27 in the Democrat panel and the religious difference is about -0.4 in the Independent vs. Republican panel."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 
 
 </section>

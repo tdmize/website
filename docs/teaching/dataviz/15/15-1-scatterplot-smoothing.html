@@ -2253,7 +2253,7 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <ul>
 <li>Earlier we learned one method for assessing nonlinearities:
 <ul>
-<li>Scatterplot smoothers like <strong>lowess</strong> and <strong>lpoly</strong> (see <a href="../../../teaching/dataviz/07/7-2-fitted-lines.html">7.2</a>)</li>
+<li>Scatterplot smoothers like <strong>lowess</strong> and <strong>lpoly</strong> (see <a href="../../../teaching/dataviz/07/7-2-fitted-lines.html">7.2</a>); in R, <strong>lowess( )</strong> or <strong>geom_smooth( )</strong></li>
 </ul></li>
 <li>Relationship observed may suggest a parametric solution (e.g., add a squared term if only one turn in line)</li>
 <li>With polynomials you can add an additional polynomial per turns in the prediction line
@@ -2265,6 +2265,10 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 </ul></li>
 <li>Consider this data on the careers of STEM scientists (from <a href="https://sociology.indiana.edu/about/emeriti/long-j.html">Scott Long</a>)</li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
 <div class="stata-run">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://tdmize.github.io/data/data/regjob3"</span>, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(Long's data on academic jobs of biochemists \ 2009-03-13)</code></pre>
@@ -2282,6 +2286,52 @@ phd        408     89  3.200564    1  4.8  PhD prestige on 1 to 5 scale
 <span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"With lowess smoothed line"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><img src="fig/dvs-15_1_a-lowess-job_phd.png" class="img-fluid" style="width:80.0%" alt="Scatterplot of the prestige of a scientist's first job (1 to 5) by the prestige of their PhD department (1 to 5), red hollow markers with a light blue lowess line (bandwidth 0.4): the line rises from about 1.2 at PhD prestige 1 to about 2.5 at 3.5, flattens and dips slightly until about 4.3, then rises steeply to about 4 at 4.8."></p>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(haven)              <span class="co"># load Stata datasets</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)            <span class="co"># main graphics package</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)              <span class="co"># data manipulation tools</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(marginaleffects)    <span class="co"># predictions and marginal effects</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(modelsummary)       <span class="co"># coefficient plots &amp; nice tables</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cleanplots)         <span class="co"># Mize's graphics scheme</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="do">## Use cleanplots colors, markers, lines, and theme for all graphs ##</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="fu">cleanplots_defaults</span>()</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_update</span>(<span class="at">plot.title.position =</span> <span class="st">"plot"</span>)   <span class="co"># titles start at left edge of graph</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>jobs <span class="ot">&lt;-</span> <span class="fu">read_dta</span>(<span class="st">"https://tdmize.github.io/data/data/regjob3.dta"</span>)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">select</span>(jobs, job, phd))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code>      job             phd       
+ Min.   :1.000   Min.   :1.000  
+ 1st Qu.:1.200   1st Qu.:2.482  
+ Median :2.180   Median :3.360  
+ Mean   :2.233   Mean   :3.201  
+ 3rd Qu.:3.040   3rd Qu.:4.000  
+ Max.   :4.800   Max.   :4.800  </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># lowess( ) with f = 0.4 (like bwidth(0.4)); saved for future use</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>low <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(<span class="fu">lowess</span>(jobs<span class="sc">$</span>phd, jobs<span class="sc">$</span>job, <span class="at">f =</span> .<span class="dv">4</span>))</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 15.1.a</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(jobs, <span class="fu">aes</span>(<span class="at">x =</span> phd, <span class="at">y =</span> job)) <span class="sc">+</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> low, <span class="fu">aes</span>(<span class="at">x =</span> x, <span class="at">y =</span> y)) <span class="sc">+</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Prestige of PhD department"</span>, <span class="at">y =</span> <span class="st">"Prestige of first job"</span>,</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[15.1.a] Relationship between PhD department prestige and 1st job prestige"</span>,</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>       <span class="at">subtitle =</span> <span class="st">"With lowess smoothed line"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="15-1-scatterplot-smoothing_files/figure-html/unnamed-chunk-1-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Scatterplot of the prestige of a scientist's first job (1 to 5) by the prestige of their PhD department (1 to 5) with a lowess line that rises from about 1.1 to 2.4 at a PhD prestige of about 3.4, flattens and dips slightly until about 4, and then rises to about 3.1."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <p>Do you think we can model this relationship in a regression model?</p>
 <section id="comparing-lowess-and-regression" class="level2">
 <h2 class="anchored" data-anchor-id="comparing-lowess-and-regression">Comparing lowess and regression</h2>
@@ -2295,29 +2345,33 @@ phd        408     89  3.200564    1  4.8  PhD prestige on 1 to 5 scale
 </ul></li>
 </ul></li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" role="tab" aria-controls="tabset-2-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-2-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-2-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>*Label <span class="kw">new</span> <span class="kw">var</span> <span class="kw">for</span> future <span class="kw">use</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>lab <span class="kw">var</span> lowpr <span class="st">"Lowess"</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co">// Try a few parametric models //</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">regress</span> job c.phd</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> job1</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> mgen, <span class="fu">at</span>(phd=(1(.1)5)) stub(job1) <span class="kw">replace</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>lab <span class="kw">var</span> job1xb <span class="st">"Phd Regression"</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">regress</span> job c.phd##c.phd</span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> job2</span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> mgen, <span class="fu">at</span>(phd=(1(.1)5)) stub(job2) <span class="kw">replace</span></span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>lab <span class="kw">var</span> job2xb <span class="st">"Phd^2 Regression"</span></span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">regress</span> job c.phd##c.phd##c.phd</span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> job3</span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> mgen, <span class="fu">at</span>(phd=(1(.1)5)) stub(job3) <span class="kw">replace</span></span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>lab <span class="kw">var</span> job3xb <span class="st">"Phd^3 Regression"</span></span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">regress</span> job c.phd##c.phd##c.phd##c.phd</span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> job4</span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> mgen, <span class="fu">at</span>(phd=(1(.1)5)) stub(job4) <span class="kw">replace</span></span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>lab <span class="kw">var</span> job4xb <span class="st">"Phd^4 Regression"</span></span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">table</span> job1 job2 job3 job4, <span class="co">///</span></span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"Prestige of first job by prestige of PhD"</span>) <span class="co">///</span></span>
-<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>    b(%5.3f) <span class="kw">star</span>(.05 .01 .001) stat(r2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>*Label <span class="kw">new</span> <span class="kw">var</span> <span class="kw">for</span> future <span class="kw">use</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>lab <span class="kw">var</span> lowpr <span class="st">"Lowess"</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co">// Try a few parametric models //</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">regress</span> job c.phd</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> job1</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> mgen, <span class="fu">at</span>(phd=(1(.1)5)) stub(job1) <span class="kw">replace</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>lab <span class="kw">var</span> job1xb <span class="st">"Phd Regression"</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">regress</span> job c.phd##c.phd</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> job2</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> mgen, <span class="fu">at</span>(phd=(1(.1)5)) stub(job2) <span class="kw">replace</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>lab <span class="kw">var</span> job2xb <span class="st">"Phd^2 Regression"</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">regress</span> job c.phd##c.phd##c.phd</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> job3</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> mgen, <span class="fu">at</span>(phd=(1(.1)5)) stub(job3) <span class="kw">replace</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>lab <span class="kw">var</span> job3xb <span class="st">"Phd^3 Regression"</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">regress</span> job c.phd##c.phd##c.phd##c.phd</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> job4</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> mgen, <span class="fu">at</span>(phd=(1(.1)5)) stub(job4) <span class="kw">replace</span></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>lab <span class="kw">var</span> job4xb <span class="st">"Phd^4 Regression"</span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">table</span> job1 job2 job3 job4, <span class="co">///</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"Prestige of first job by prestige of PhD"</span>) <span class="co">///</span></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>    b(%5.3f) <span class="kw">star</span>(.05 .01 .001) stat(r2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Prestige of first job by prestige of PhD
 
 ------------------------------------------------------------------
@@ -2339,22 +2393,299 @@ phd        408     89  3.200564    1  4.8  PhD prestige on 1 to 5 scale
 ------------------------------------------------------------------
                              Legend: * p&lt;.05; ** p&lt;.01; *** p&lt;.001</code></pre>
 </div>
+</div>
+<div id="tabset-2-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-2-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Try a few parametric models: phd, then adding phd^2, phd^3, and phd^4</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>job1 <span class="ot">&lt;-</span> <span class="fu">lm</span>(job <span class="sc">~</span> phd, <span class="at">data =</span> jobs)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>job2 <span class="ot">&lt;-</span> <span class="fu">lm</span>(job <span class="sc">~</span> <span class="fu">poly</span>(phd, <span class="dv">2</span>, <span class="at">raw =</span> <span class="cn">TRUE</span>), <span class="at">data =</span> jobs)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>job3 <span class="ot">&lt;-</span> <span class="fu">lm</span>(job <span class="sc">~</span> <span class="fu">poly</span>(phd, <span class="dv">3</span>, <span class="at">raw =</span> <span class="cn">TRUE</span>), <span class="at">data =</span> jobs)</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>job4 <span class="ot">&lt;-</span> <span class="fu">lm</span>(job <span class="sc">~</span> <span class="fu">poly</span>(phd, <span class="dv">4</span>, <span class="at">raw =</span> <span class="cn">TRUE</span>), <span class="at">data =</span> jobs)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="fu">modelsummary</span>(<span class="fu">list</span>(job1, job2, job3, job4), <span class="at">stars =</span> <span class="fu">c</span>(<span class="st">"*"</span> <span class="ot">=</span> .<span class="dv">05</span>, <span class="st">"**"</span> <span class="ot">=</span> .<span class="dv">01</span>, <span class="st">"***"</span> <span class="ot">=</span> .<span class="dv">001</span>),</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>             <span class="at">fmt =</span> <span class="dv">3</span>, <span class="at">gof_map =</span> <span class="fu">c</span>(<span class="st">"nobs"</span>, <span class="st">"r.squared"</span>),</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>             <span class="at">title =</span> <span class="st">"Prestige of first job by prestige of PhD"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<!-- preamble start -->
+
+    <script src="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.js"></script>
+
+    <script>
+      // Create table-specific functions using external factory
+      const tableFns_4t4gxv7dy4e3i7xv3npg = TinyTable.createTableFunctions("tinytable_4t4gxv7dy4e3i7xv3npg");
+      // tinytable span after
+      window.addEventListener('load', function () {
+          var cellsToStyle = [
+            // tinytable style arrays after
+          { positions: [ { i: '24', j: 2 }, { i: '24', j: 3 }, { i: '24', j: 4 }, { i: '24', j: 5 } ], css_id: 'tinytable_css_b3h9raspb7pflapgxqce',}, 
+          { positions: [ { i: '22', j: 2 }, { i: '22', j: 3 }, { i: '22', j: 4 }, { i: '22', j: 5 } ], css_id: 'tinytable_css_fp8em8e8g4jpiae9tmra',}, 
+          { positions: [ { i: '1', j: 2 }, { i: '2', j: 2 }, { i: '3', j: 2 }, { i: '4', j: 2 }, { i: '5', j: 2 }, { i: '6', j: 2 }, { i: '7', j: 2 }, { i: '8', j: 2 }, { i: '9', j: 2 }, { i: '10', j: 2 }, { i: '11', j: 2 }, { i: '12', j: 2 }, { i: '13', j: 2 }, { i: '14', j: 2 }, { i: '15', j: 2 }, { i: '16', j: 2 }, { i: '17', j: 2 }, { i: '18', j: 2 }, { i: '19', j: 2 }, { i: '20', j: 2 }, { i: '21', j: 2 }, { i: '23', j: 2 }, { i: '1', j: 3 }, { i: '2', j: 3 }, { i: '3', j: 3 }, { i: '4', j: 3 }, { i: '5', j: 3 }, { i: '6', j: 3 }, { i: '7', j: 3 }, { i: '8', j: 3 }, { i: '9', j: 3 }, { i: '10', j: 3 }, { i: '11', j: 3 }, { i: '12', j: 3 }, { i: '13', j: 3 }, { i: '14', j: 3 }, { i: '15', j: 3 }, { i: '16', j: 3 }, { i: '17', j: 3 }, { i: '18', j: 3 }, { i: '19', j: 3 }, { i: '20', j: 3 }, { i: '21', j: 3 }, { i: '23', j: 3 }, { i: '1', j: 4 }, { i: '2', j: 4 }, { i: '3', j: 4 }, { i: '4', j: 4 }, { i: '5', j: 4 }, { i: '6', j: 4 }, { i: '7', j: 4 }, { i: '8', j: 4 }, { i: '9', j: 4 }, { i: '10', j: 4 }, { i: '11', j: 4 }, { i: '12', j: 4 }, { i: '13', j: 4 }, { i: '14', j: 4 }, { i: '15', j: 4 }, { i: '16', j: 4 }, { i: '17', j: 4 }, { i: '18', j: 4 }, { i: '19', j: 4 }, { i: '20', j: 4 }, { i: '21', j: 4 }, { i: '23', j: 4 }, { i: '1', j: 5 }, { i: '2', j: 5 }, { i: '3', j: 5 }, { i: '4', j: 5 }, { i: '5', j: 5 }, { i: '6', j: 5 }, { i: '7', j: 5 }, { i: '8', j: 5 }, { i: '9', j: 5 }, { i: '10', j: 5 }, { i: '11', j: 5 }, { i: '12', j: 5 }, { i: '13', j: 5 }, { i: '14', j: 5 }, { i: '15', j: 5 }, { i: '16', j: 5 }, { i: '17', j: 5 }, { i: '18', j: 5 }, { i: '19', j: 5 }, { i: '20', j: 5 }, { i: '21', j: 5 }, { i: '23', j: 5 } ], css_id: 'tinytable_css_1tlubovlsevaf069oo0d',}, 
+          { positions: [ { i: '0', j: 2 }, { i: '0', j: 3 }, { i: '0', j: 4 }, { i: '0', j: 5 } ], css_id: 'tinytable_css_08uakav1rp6pcktc6xf5',}, 
+          { positions: [ { i: '24', j: 1 } ], css_id: 'tinytable_css_z7v5n2fartlj3ww5eg6m',}, 
+          { positions: [ { i: '22', j: 1 } ], css_id: 'tinytable_css_8fp8sfg7uvyf3e8yl2x1',}, 
+          { positions: [ { i: '1', j: 1 }, { i: '2', j: 1 }, { i: '3', j: 1 }, { i: '4', j: 1 }, { i: '5', j: 1 }, { i: '6', j: 1 }, { i: '7', j: 1 }, { i: '8', j: 1 }, { i: '9', j: 1 }, { i: '10', j: 1 }, { i: '11', j: 1 }, { i: '12', j: 1 }, { i: '13', j: 1 }, { i: '14', j: 1 }, { i: '15', j: 1 }, { i: '16', j: 1 }, { i: '17', j: 1 }, { i: '18', j: 1 }, { i: '19', j: 1 }, { i: '20', j: 1 }, { i: '21', j: 1 }, { i: '23', j: 1 } ], css_id: 'tinytable_css_z8vjw54drfp89hdk0w7g',}, 
+          { positions: [ { i: '0', j: 1 } ], css_id: 'tinytable_css_u13lz3owt1h0p880sv1p',}, 
+          ];
+
+          // Loop over the arrays to style the cells
+          cellsToStyle.forEach(function (group) {
+              group.positions.forEach(function (cell) {
+                  tableFns_4t4gxv7dy4e3i7xv3npg.styleCell(cell.i, cell.j, group.css_id);
+              });
+          });
+      });
+    </script>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.css">
+    <style>
+    /* tinytable css entries after */
+    #tinytable_4t4gxv7dy4e3i7xv3npg td.tinytable_css_b3h9raspb7pflapgxqce, #tinytable_4t4gxv7dy4e3i7xv3npg th.tinytable_css_b3h9raspb7pflapgxqce {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_4t4gxv7dy4e3i7xv3npg td.tinytable_css_fp8em8e8g4jpiae9tmra, #tinytable_4t4gxv7dy4e3i7xv3npg th.tinytable_css_fp8em8e8g4jpiae9tmra {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_4t4gxv7dy4e3i7xv3npg td.tinytable_css_1tlubovlsevaf069oo0d, #tinytable_4t4gxv7dy4e3i7xv3npg th.tinytable_css_1tlubovlsevaf069oo0d { text-align: center }
+    #tinytable_4t4gxv7dy4e3i7xv3npg td.tinytable_css_08uakav1rp6pcktc6xf5, #tinytable_4t4gxv7dy4e3i7xv3npg th.tinytable_css_08uakav1rp6pcktc6xf5 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_4t4gxv7dy4e3i7xv3npg td.tinytable_css_z7v5n2fartlj3ww5eg6m, #tinytable_4t4gxv7dy4e3i7xv3npg th.tinytable_css_z7v5n2fartlj3ww5eg6m {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_4t4gxv7dy4e3i7xv3npg td.tinytable_css_8fp8sfg7uvyf3e8yl2x1, #tinytable_4t4gxv7dy4e3i7xv3npg th.tinytable_css_8fp8sfg7uvyf3e8yl2x1 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_4t4gxv7dy4e3i7xv3npg td.tinytable_css_z8vjw54drfp89hdk0w7g, #tinytable_4t4gxv7dy4e3i7xv3npg th.tinytable_css_z8vjw54drfp89hdk0w7g { text-align: left }
+    #tinytable_4t4gxv7dy4e3i7xv3npg td.tinytable_css_u13lz3owt1h0p880sv1p, #tinytable_4t4gxv7dy4e3i7xv3npg th.tinytable_css_u13lz3owt1h0p880sv1p {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    </style>
+    <div class="container">
+      <table class="tinytable" id="tinytable_4t4gxv7dy4e3i7xv3npg" style="width: auto; margin-left: auto; margin-right: auto;" data-quarto-disable-processing="true">
+        <caption>Prestige of first job by prestige of PhD</caption>
+        <thead>
+              <tr>
+                <th scope="col" data-row="0" data-col="1"> </th>
+                <th scope="col" data-row="0" data-col="2">(1)</th>
+                <th scope="col" data-row="0" data-col="3">(2)</th>
+                <th scope="col" data-row="0" data-col="4">(3)</th>
+                <th scope="col" data-row="0" data-col="5">(4)</th>
+              </tr>
+        </thead>
+        <tfoot><tr><td colspan="5">* p &lt; 0.05, ** p &lt; 0.01, *** p &lt; 0.001</td></tr></tfoot>
+        <tbody>
+                <tr>
+                  <td data-row="1" data-col="1">(Intercept)</td>
+                  <td data-row="1" data-col="2">1.046***</td>
+                  <td data-row="1" data-col="3">0.621</td>
+                  <td data-row="1" data-col="4">-0.752</td>
+                  <td data-row="1" data-col="5">5.210</td>
+                </tr>
+                <tr>
+                  <td data-row="2" data-col="1"></td>
+                  <td data-row="2" data-col="2">(0.158)</td>
+                  <td data-row="2" data-col="3">(0.450)</td>
+                  <td data-row="2" data-col="4">(1.171)</td>
+                  <td data-row="2" data-col="5">(3.069)</td>
+                </tr>
+                <tr>
+                  <td data-row="3" data-col="1">phd</td>
+                  <td data-row="3" data-col="2">0.371***</td>
+                  <td data-row="3" data-col="3"></td>
+                  <td data-row="3" data-col="4"></td>
+                  <td data-row="3" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="4" data-col="1"></td>
+                  <td data-row="4" data-col="2">(0.047)</td>
+                  <td data-row="4" data-col="3"></td>
+                  <td data-row="4" data-col="4"></td>
+                  <td data-row="4" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="5" data-col="1">poly(phd, 2, raw = TRUE)1</td>
+                  <td data-row="5" data-col="2"></td>
+                  <td data-row="5" data-col="3">0.678*</td>
+                  <td data-row="5" data-col="4"></td>
+                  <td data-row="5" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="6" data-col="1"></td>
+                  <td data-row="6" data-col="2"></td>
+                  <td data-row="6" data-col="3">(0.308)</td>
+                  <td data-row="6" data-col="4"></td>
+                  <td data-row="6" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="7" data-col="1">poly(phd, 2, raw = TRUE)2</td>
+                  <td data-row="7" data-col="2"></td>
+                  <td data-row="7" data-col="3">-0.050</td>
+                  <td data-row="7" data-col="4"></td>
+                  <td data-row="7" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="8" data-col="1"></td>
+                  <td data-row="8" data-col="2"></td>
+                  <td data-row="8" data-col="3">(0.050)</td>
+                  <td data-row="8" data-col="4"></td>
+                  <td data-row="8" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="9" data-col="1">poly(phd, 3, raw = TRUE)1</td>
+                  <td data-row="9" data-col="2"></td>
+                  <td data-row="9" data-col="3"></td>
+                  <td data-row="9" data-col="4">2.304</td>
+                  <td data-row="9" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="10" data-col="1"></td>
+                  <td data-row="10" data-col="2"></td>
+                  <td data-row="10" data-col="3"></td>
+                  <td data-row="10" data-col="4">(1.317)</td>
+                  <td data-row="10" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="11" data-col="1">poly(phd, 3, raw = TRUE)2</td>
+                  <td data-row="11" data-col="2"></td>
+                  <td data-row="11" data-col="3"></td>
+                  <td data-row="11" data-col="4">-0.636</td>
+                  <td data-row="11" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="12" data-col="1"></td>
+                  <td data-row="12" data-col="2"></td>
+                  <td data-row="12" data-col="3"></td>
+                  <td data-row="12" data-col="4">(0.464)</td>
+                  <td data-row="12" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="13" data-col="1">poly(phd, 3, raw = TRUE)3</td>
+                  <td data-row="13" data-col="2"></td>
+                  <td data-row="13" data-col="3"></td>
+                  <td data-row="13" data-col="4">0.065</td>
+                  <td data-row="13" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="14" data-col="1"></td>
+                  <td data-row="14" data-col="2"></td>
+                  <td data-row="14" data-col="3"></td>
+                  <td data-row="14" data-col="4">(0.052)</td>
+                  <td data-row="14" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="15" data-col="1">poly(phd, 4, raw = TRUE)1</td>
+                  <td data-row="15" data-col="2"></td>
+                  <td data-row="15" data-col="3"></td>
+                  <td data-row="15" data-col="4"></td>
+                  <td data-row="15" data-col="5">-7.696</td>
+                </tr>
+                <tr>
+                  <td data-row="16" data-col="1"></td>
+                  <td data-row="16" data-col="2"></td>
+                  <td data-row="16" data-col="3"></td>
+                  <td data-row="16" data-col="4"></td>
+                  <td data-row="16" data-col="5">(4.939)</td>
+                </tr>
+                <tr>
+                  <td data-row="17" data-col="1">poly(phd, 4, raw = TRUE)2</td>
+                  <td data-row="17" data-col="2"></td>
+                  <td data-row="17" data-col="3"></td>
+                  <td data-row="17" data-col="4"></td>
+                  <td data-row="17" data-col="5">5.166</td>
+                </tr>
+                <tr>
+                  <td data-row="18" data-col="1"></td>
+                  <td data-row="18" data-col="2"></td>
+                  <td data-row="18" data-col="3"></td>
+                  <td data-row="18" data-col="4"></td>
+                  <td data-row="18" data-col="5">(2.801)</td>
+                </tr>
+                <tr>
+                  <td data-row="19" data-col="1">poly(phd, 4, raw = TRUE)3</td>
+                  <td data-row="19" data-col="2"></td>
+                  <td data-row="19" data-col="3"></td>
+                  <td data-row="19" data-col="4"></td>
+                  <td data-row="19" data-col="5">-1.333*</td>
+                </tr>
+                <tr>
+                  <td data-row="20" data-col="1"></td>
+                  <td data-row="20" data-col="2"></td>
+                  <td data-row="20" data-col="3"></td>
+                  <td data-row="20" data-col="4"></td>
+                  <td data-row="20" data-col="5">(0.668)</td>
+                </tr>
+                <tr>
+                  <td data-row="21" data-col="1">poly(phd, 4, raw = TRUE)4</td>
+                  <td data-row="21" data-col="2"></td>
+                  <td data-row="21" data-col="3"></td>
+                  <td data-row="21" data-col="4"></td>
+                  <td data-row="21" data-col="5">0.119*</td>
+                </tr>
+                <tr>
+                  <td data-row="22" data-col="1"></td>
+                  <td data-row="22" data-col="2"></td>
+                  <td data-row="22" data-col="3"></td>
+                  <td data-row="22" data-col="4"></td>
+                  <td data-row="22" data-col="5">(0.057)</td>
+                </tr>
+                <tr>
+                  <td data-row="23" data-col="1">Num.Obs.</td>
+                  <td data-row="23" data-col="2">408</td>
+                  <td data-row="23" data-col="3">408</td>
+                  <td data-row="23" data-col="4">408</td>
+                  <td data-row="23" data-col="5">408</td>
+                </tr>
+                <tr>
+                  <td data-row="24" data-col="1">R2</td>
+                  <td data-row="24" data-col="2">0.132</td>
+                  <td data-row="24" data-col="3">0.134</td>
+                  <td data-row="24" data-col="4">0.138</td>
+                  <td data-row="24" data-col="5">0.147</td>
+                </tr>
+        </tbody>
+      </table>
+    </div>
+<!-- hack to avoid NA insertion in last line -->
+</div>
+</div>
+</div>
+</div>
+</div>
 <ul>
 <li>The coefficient on <em>phd<sup>4</sup></em> is statistically significant, indicating that including it in the model significantly improves the fit of the model to the data (see also the R<sup>2</sup>)</li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-3-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-1" role="tab" aria-controls="tabset-3-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-3-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-2" role="tab" aria-controls="tabset-3-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-3-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-3-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>*15.1.b - Comparison <span class="kw">of</span> various approaches</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>*   NOTE: This a <span class="kw">more</span> advanced plot mainly just meant <span class="kw">for</span> illustrative purposes.</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>*   Above, <span class="fu">I</span> <span class="kw">use</span> mgen to make and <span class="kw">store</span> predictions to plot.</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="kw">graph</span> <span class="kw">twoway</span> <span class="co">///</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    connected lowpr phd, <span class="kw">sort</span> || <span class="co">///</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    connected job1xb job1phd, msym(<span class="kw">none</span>) lwid(<span class="bn">medthick</span>) || <span class="co">///</span></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    connected job4xb job1phd, msym(<span class="kw">none</span>) lwid(<span class="bn">medthick</span>) || <span class="co">///</span></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    , <span class="bn">ytitle</span>(<span class="st">"Prestige of first job"</span>) <span class="co">///</span></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[15.1.b] Comparison of Predictions from Lowess and Parametric Regression"</span>) <span class="co">///</span></span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    ylab(1(1)5)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>*15.1.b - Comparison <span class="kw">of</span> various approaches</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>*   NOTE: This a <span class="kw">more</span> advanced plot mainly just meant <span class="kw">for</span> illustrative purposes.</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>*   Above, <span class="fu">I</span> <span class="kw">use</span> mgen to make and <span class="kw">store</span> predictions to plot.</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="kw">graph</span> <span class="kw">twoway</span> <span class="co">///</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    connected lowpr phd, <span class="kw">sort</span> || <span class="co">///</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    connected job1xb job1phd, msym(<span class="kw">none</span>) lwid(<span class="bn">medthick</span>) || <span class="co">///</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    connected job4xb job1phd, msym(<span class="kw">none</span>) lwid(<span class="bn">medthick</span>) || <span class="co">///</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    , <span class="bn">ytitle</span>(<span class="st">"Prestige of first job"</span>) <span class="co">///</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[15.1.b] Comparison of Predictions from Lowess and Parametric Regression"</span>) <span class="co">///</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    ylab(1(1)5)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><img src="fig/dvs-15_1_b-lowess-job_phd.png" class="img-fluid" style="width:80.0%" alt="Predicted prestige of first job by PhD prestige from three approaches: the lowess line (red with markers), a straight linear regression line (light blue) rising from about 1.4 to 2.9, and the quartic (phd to the fourth) regression line (black), which follows the lowess line closely, including its flat stretch between about 3.3 and 4.3 and its steep rise at the top."></p>
+</div>
+<div id="tabset-3-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-3-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Predictions from the linear and phd^4 models, plus the lowess line</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>fits <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Lowess"</span>            <span class="ot">=</span> <span class="fu">data.frame</span>(<span class="at">phd =</span> low<span class="sc">$</span>x, <span class="at">estimate =</span> low<span class="sc">$</span>y),</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Phd Regression"</span>    <span class="ot">=</span> <span class="fu">predictions</span>(job1, <span class="at">newdata =</span> <span class="fu">datagrid</span>(<span class="at">phd =</span> <span class="fu">seq</span>(<span class="dv">1</span>, <span class="dv">5</span>, .<span class="dv">1</span>))),</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Phd^4 Regression"</span>  <span class="ot">=</span> <span class="fu">predictions</span>(job4, <span class="at">newdata =</span> <span class="fu">datagrid</span>(<span class="at">phd =</span> <span class="fu">seq</span>(<span class="dv">1</span>, <span class="dv">5</span>, .<span class="dv">1</span>))),</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">.id =</span> <span class="st">"model"</span>)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="co"># 15.1.b - Comparison of various approaches</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(fits, <span class="fu">aes</span>(<span class="at">x =</span> phd, <span class="at">y =</span> estimate, <span class="at">color =</span> model)) <span class="sc">+</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">5</span>)) <span class="sc">+</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Prestige of PhD department"</span>, <span class="at">y =</span> <span class="st">"Prestige of first job"</span>, <span class="at">color =</span> <span class="st">""</span>,</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[15.1.b] Comparison of Predictions from Lowess and Parametric Regression"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="15-1-scatterplot-smoothing_files/figure-html/unnamed-chunk-3-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Predicted prestige of first job by PhD prestige from three approaches: the lowess line (red), a straight line from the linear regression (light blue) rising from about 1.4 to 2.9, and the curve from the regression with phd to the 4th power (black), which follows the lowess line closely and turns up sharply to about 4 at a PhD prestige of 5."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <p>*The quartic model fits very well—though I do worry about overfitting the data here</p>
 
 

@@ -2331,6 +2331,10 @@ window.Quarto = {
 <ul>
 <li>For example, age 65 is coded as 5 on <em>age<sub>≥60</sub></em>; age 80 is coded as 20 on <em>age<sub>≥60</sub></em></li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
 <div class="stata-run">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://tdmize.github.io/data/data/cda_gss"</span>, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(cda_gss.dta |  GSS 1972-2021 CDA - Categorical Data Analysis | date created 202
@@ -2344,6 +2348,45 @@ window.Quarto = {
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">size</span>(medsmall))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><img src="fig/dvs-15_5_a-lpoly-samesexop.png" class="img-fluid" style="width:80.0%" alt="Local polynomial smoothed line with a narrow confidence band of support for same-gender relationships (1 to 4) by survey year: roughly flat at about 1.6 from 1974 to 1990, rising to about 2.05 by 1997, rising slowly to about 2.2 by 2006, then rising more steeply to about 3 by 2021."></p>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(haven)              <span class="co"># load Stata datasets</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)            <span class="co"># main graphics package</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)              <span class="co"># data manipulation tools</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(marginaleffects)    <span class="co"># predictions and marginal effects</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(modelsummary)       <span class="co"># coefficient plots &amp; nice tables</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(splines)            <span class="co"># cubic splines: ns( )</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cleanplots)         <span class="co"># Mize's graphics scheme</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="do">## Use cleanplots colors, markers, lines, and theme for all graphs ##</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="fu">cleanplots_defaults</span>()</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_update</span>(<span class="at">plot.title.position =</span> <span class="st">"plot"</span>)   <span class="co"># titles start at left edge of graph</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>gss <span class="ot">&lt;-</span> <span class="fu">read_dta</span>(<span class="st">"https://tdmize.github.io/data/data/cda_gss.dta"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">zap_missing</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(samesexop), <span class="sc">!</span><span class="fu">is.na</span>(year)) <span class="sc">%&gt;%</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">samesexop =</span> <span class="fu">as.numeric</span>(samesexop))</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="co"># 15.5.a - smoothed line with its CI (gam smoother from the mgcv package, which comes with R)</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(gss, <span class="fu">aes</span>(<span class="at">x =</span> year, <span class="at">y =</span> samesexop)) <span class="sc">+</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"gam"</span>, <span class="at">formula =</span> y <span class="sc">~</span> <span class="fu">s</span>(x, <span class="at">bs =</span> <span class="st">"cs"</span>), <span class="at">color =</span> <span class="st">"red3"</span>) <span class="sc">+</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">1974</span>, <span class="dv">2018</span>, <span class="dv">4</span>)) <span class="sc">+</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">4</span>)) <span class="sc">+</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Year"</span>, <span class="at">y =</span> <span class="st">"Support for same-gender relationships"</span>,</span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[15.5.a] Change in supportive attitudes toward same-gender relationships from 1972 to 2020"</span>,</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>       <span class="at">subtitle =</span> <span class="st">"Smoothed line"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="15-5-splines_files/figure-html/unnamed-chunk-1-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Smoothed line with a narrow confidence band of support for same-gender relationships (1 to 4) by survey year: flat at about 1.6 until about 1990, rising to about 2.1 by the late 1990s, leveling off until about 2004, and then rising steadily to about 3 by 2021."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <p>*Where would you place the “knots” to model this with splines?</p>
 </section>
 <section id="splines-in-stata" class="level2">
@@ -2357,10 +2400,15 @@ window.Quarto = {
 </ul></li>
 </ul></li>
 <li>Simply add the new spline variables as IVs instead of the original <em>year</em> var</li>
+<li>In R, make the spline variables with <strong>pmin( )</strong> and <strong>pmax( )</strong>, as in the R code below</li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" role="tab" aria-controls="tabset-2-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-2-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-2-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">mkspline</span> year_lt90 1990 year_90_96 1996 year_96_06 2006 year_06_18 = <span class="fu">year</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">codebook</span> <span class="fu">year</span>*, c</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">mkspline</span> year_lt90 1990 year_90_96 1996 year_96_06 2006 year_06_18 = <span class="fu">year</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">codebook</span> <span class="fu">year</span>*, c</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Variable      Obs Unique      Mean   Min   Max  Label
 --------------------------------------------------------------------------------
 year        68846     33  1996.465  1972  2021  gss year for this respondent
@@ -2370,7 +2418,7 @@ year_90_96  68846      5  3.443904     0     6  year: (1990,1996)
 year_96_06  68846      6  4.058014     0    10  year: (1996,2006)
 year_06_18  68846      8  2.348662     0    15  year: (2006,.)
 --------------------------------------------------------------------------------</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">reg</span> samesexop year_lt90 year_90_96 year_96_06 year_06_18</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">reg</span> samesexop year_lt90 year_90_96 year_96_06 year_06_18</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>      Source |       SS           df       MS      Number of obs   =    40,270
 -------------+----------------------------------   F(4, 40265)     =   1442.27
        Model |  9128.86223         4  2282.21556   Prob &gt; F        =    0.0000
@@ -2387,14 +2435,68 @@ year_06_18  68846      8  2.348662     0    15  year: (2006,.)
   year_06_18 |      0.056      0.002   28.645   0.000        0.053       0.060
        _cons |     10.155      3.340    3.040   0.002        3.609      16.702
 ------------------------------------------------------------------------------</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> splinemod</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> splinemod</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div id="tabset-2-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-2-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Spline variables with knots at 1990, 1996, and 2006 (like mkspline)</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>gss <span class="ot">&lt;-</span> gss <span class="sc">%&gt;%</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">year_lt90  =</span> <span class="fu">pmin</span>(year, <span class="dv">1990</span>),                    <span class="co"># year, up to 1990</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>         <span class="at">year_90_96 =</span> <span class="fu">pmax</span>(<span class="fu">pmin</span>(year, <span class="dv">1996</span>) <span class="sc">-</span> <span class="dv">1990</span>, <span class="dv">0</span>),    <span class="co"># years past 1990, up to 1996</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>         <span class="at">year_96_06 =</span> <span class="fu">pmax</span>(<span class="fu">pmin</span>(year, <span class="dv">2006</span>) <span class="sc">-</span> <span class="dv">1996</span>, <span class="dv">0</span>),    <span class="co"># years past 1996, up to 2006</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>         <span class="at">year_06_18 =</span> <span class="fu">pmax</span>(year <span class="sc">-</span> <span class="dv">2006</span>, <span class="dv">0</span>))                <span class="co"># years past 2006</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">select</span>(gss, <span class="fu">starts_with</span>(<span class="st">"year"</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code>      year         year1972      year_lt90      year_90_96      year_96_06       year_06_18    
+ Min.   :1973   Min.   : 1.0   Min.   :1973   Min.   :0.000   Min.   : 0.000   Min.   : 0.000  
+ 1st Qu.:1984   1st Qu.:12.0   1st Qu.:1984   1st Qu.:0.000   1st Qu.: 0.000   1st Qu.: 0.000  
+ Median :1996   Median :24.0   Median :1990   Median :6.000   Median : 0.000   Median : 0.000  
+ Mean   :1996   Mean   :24.3   Mean   :1987   Mean   :3.293   Mean   : 3.838   Mean   : 2.564  
+ 3rd Qu.:2008   3rd Qu.:36.0   3rd Qu.:1990   3rd Qu.:6.000   3rd Qu.:10.000   3rd Qu.: 2.000  
+ Max.   :2021   Max.   :49.0   Max.   :1990   Max.   :6.000   Max.   :10.000   Max.   :15.000  </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>splinemod <span class="ot">&lt;-</span> <span class="fu">lm</span>(samesexop <span class="sc">~</span> year_lt90 <span class="sc">+</span> year_90_96 <span class="sc">+</span> year_96_06 <span class="sc">+</span> year_06_18, <span class="at">data =</span> gss)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(splinemod)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code>
+Call:
+lm(formula = samesexop ~ year_lt90 + year_90_96 + year_96_06 + 
+    year_06_18, data = gss)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-2.0338 -0.8746 -0.5852  1.2486  2.4364 
+
+Coefficients:
+             Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept) 10.155373   3.340066   3.040  0.00236 ** 
+year_lt90   -0.004317   0.001685  -2.562  0.01041 *  
+year_90_96   0.077755   0.004464  17.418  &lt; 2e-16 ***
+year_96_06   0.015654   0.002845   5.502 3.78e-08 ***
+year_06_18   0.056477   0.001972  28.645  &lt; 2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 1.258 on 40265 degrees of freedom
+Multiple R-squared:  0.1253,    Adjusted R-squared:  0.1252 
+F-statistic:  1442 on 4 and 40265 DF,  p-value: &lt; 2.2e-16</code></pre>
+</div>
+</div>
+</div>
+</div>
 </div>
 <section id="interpreting-linear-splines" class="level3">
 <h3 class="anchored" data-anchor-id="interpreting-linear-splines">Interpreting linear splines</h3>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-3-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-1" role="tab" aria-controls="tabset-3-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-3-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-2" role="tab" aria-controls="tabset-3-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-3-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-3-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">table</span> splinemod, <span class="co">///</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"Spline regression model for opinion of same-gender relationships"</span>) <span class="co">///</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    b(%5.3f) <span class="kw">star</span>(.05 .01 .001)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">table</span> splinemod, <span class="co">///</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"Spline regression model for opinion of same-gender relationships"</span>) <span class="co">///</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    b(%5.3f) <span class="kw">star</span>(.05 .01 .001)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Spline regression model for opinion of same-gender relationships
 
 ---------------------------
@@ -2408,6 +2510,119 @@ year_06_18  68846      8  2.348662     0    15  year: (2006,.)
 ---------------------------
 Legend: * p&lt;.05; ** p&lt;.01; *** p&lt;.001</code></pre>
 </div>
+</div>
+<div id="tabset-3-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-3-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">modelsummary</span>(splinemod, <span class="at">stars =</span> <span class="fu">c</span>(<span class="st">"*"</span> <span class="ot">=</span> .<span class="dv">05</span>, <span class="st">"**"</span> <span class="ot">=</span> .<span class="dv">01</span>, <span class="st">"***"</span> <span class="ot">=</span> .<span class="dv">001</span>), <span class="at">fmt =</span> <span class="dv">3</span>,</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">gof_map =</span> <span class="st">"nobs"</span>,</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>             <span class="at">title =</span> <span class="st">"Spline regression model for opinion of same-gender relationships"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<!-- preamble start -->
+
+    <script src="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.js"></script>
+
+    <script>
+      // Create table-specific functions using external factory
+      const tableFns_mk779o37tpyvmy42n841 = TinyTable.createTableFunctions("tinytable_mk779o37tpyvmy42n841");
+      // tinytable span after
+      window.addEventListener('load', function () {
+          var cellsToStyle = [
+            // tinytable style arrays after
+          { positions: [ { i: '11', j: 2 } ], css_id: 'tinytable_css_qgf8f4un41awklh2utsg',}, 
+          { positions: [ { i: '10', j: 2 } ], css_id: 'tinytable_css_fwsx0o8w2lvp2pme6231',}, 
+          { positions: [ { i: '1', j: 2 }, { i: '2', j: 2 }, { i: '3', j: 2 }, { i: '4', j: 2 }, { i: '5', j: 2 }, { i: '6', j: 2 }, { i: '7', j: 2 }, { i: '8', j: 2 }, { i: '9', j: 2 } ], css_id: 'tinytable_css_nl2oavqgloa1arbwhwd1',}, 
+          { positions: [ { i: '0', j: 2 } ], css_id: 'tinytable_css_320xve9k4q9juks2eipc',}, 
+          { positions: [ { i: '11', j: 1 } ], css_id: 'tinytable_css_dojq6ojnzbnqa24avalx',}, 
+          { positions: [ { i: '10', j: 1 } ], css_id: 'tinytable_css_81njj2lh62qcisavaevz',}, 
+          { positions: [ { i: '1', j: 1 }, { i: '2', j: 1 }, { i: '3', j: 1 }, { i: '4', j: 1 }, { i: '5', j: 1 }, { i: '6', j: 1 }, { i: '7', j: 1 }, { i: '8', j: 1 }, { i: '9', j: 1 } ], css_id: 'tinytable_css_i6mmt4dmwasr2dvumk3w',}, 
+          { positions: [ { i: '0', j: 1 } ], css_id: 'tinytable_css_5grcvto6glwkeby7b9b0',}, 
+          ];
+
+          // Loop over the arrays to style the cells
+          cellsToStyle.forEach(function (group) {
+              group.positions.forEach(function (cell) {
+                  tableFns_mk779o37tpyvmy42n841.styleCell(cell.i, cell.j, group.css_id);
+              });
+          });
+      });
+    </script>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.css">
+    <style>
+    /* tinytable css entries after */
+    #tinytable_mk779o37tpyvmy42n841 td.tinytable_css_qgf8f4un41awklh2utsg, #tinytable_mk779o37tpyvmy42n841 th.tinytable_css_qgf8f4un41awklh2utsg {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_mk779o37tpyvmy42n841 td.tinytable_css_fwsx0o8w2lvp2pme6231, #tinytable_mk779o37tpyvmy42n841 th.tinytable_css_fwsx0o8w2lvp2pme6231 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_mk779o37tpyvmy42n841 td.tinytable_css_nl2oavqgloa1arbwhwd1, #tinytable_mk779o37tpyvmy42n841 th.tinytable_css_nl2oavqgloa1arbwhwd1 { text-align: center }
+    #tinytable_mk779o37tpyvmy42n841 td.tinytable_css_320xve9k4q9juks2eipc, #tinytable_mk779o37tpyvmy42n841 th.tinytable_css_320xve9k4q9juks2eipc {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_mk779o37tpyvmy42n841 td.tinytable_css_dojq6ojnzbnqa24avalx, #tinytable_mk779o37tpyvmy42n841 th.tinytable_css_dojq6ojnzbnqa24avalx {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_mk779o37tpyvmy42n841 td.tinytable_css_81njj2lh62qcisavaevz, #tinytable_mk779o37tpyvmy42n841 th.tinytable_css_81njj2lh62qcisavaevz {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_mk779o37tpyvmy42n841 td.tinytable_css_i6mmt4dmwasr2dvumk3w, #tinytable_mk779o37tpyvmy42n841 th.tinytable_css_i6mmt4dmwasr2dvumk3w { text-align: left }
+    #tinytable_mk779o37tpyvmy42n841 td.tinytable_css_5grcvto6glwkeby7b9b0, #tinytable_mk779o37tpyvmy42n841 th.tinytable_css_5grcvto6glwkeby7b9b0 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    </style>
+    <div class="container">
+      <table class="tinytable" id="tinytable_mk779o37tpyvmy42n841" style="width: auto; margin-left: auto; margin-right: auto;" data-quarto-disable-processing="true">
+        <caption>Spline regression model for opinion of same-gender relationships</caption>
+        <thead>
+              <tr>
+                <th scope="col" data-row="0" data-col="1"> </th>
+                <th scope="col" data-row="0" data-col="2">(1)</th>
+              </tr>
+        </thead>
+        <tfoot><tr><td colspan="2">* p &lt; 0.05, ** p &lt; 0.01, *** p &lt; 0.001</td></tr></tfoot>
+        <tbody>
+                <tr>
+                  <td data-row="1" data-col="1">(Intercept)</td>
+                  <td data-row="1" data-col="2">10.155**</td>
+                </tr>
+                <tr>
+                  <td data-row="2" data-col="1"></td>
+                  <td data-row="2" data-col="2">(3.340)</td>
+                </tr>
+                <tr>
+                  <td data-row="3" data-col="1">year_lt90</td>
+                  <td data-row="3" data-col="2">-0.004*</td>
+                </tr>
+                <tr>
+                  <td data-row="4" data-col="1"></td>
+                  <td data-row="4" data-col="2">(0.002)</td>
+                </tr>
+                <tr>
+                  <td data-row="5" data-col="1">year_90_96</td>
+                  <td data-row="5" data-col="2">0.078***</td>
+                </tr>
+                <tr>
+                  <td data-row="6" data-col="1"></td>
+                  <td data-row="6" data-col="2">(0.004)</td>
+                </tr>
+                <tr>
+                  <td data-row="7" data-col="1">year_96_06</td>
+                  <td data-row="7" data-col="2">0.016***</td>
+                </tr>
+                <tr>
+                  <td data-row="8" data-col="1"></td>
+                  <td data-row="8" data-col="2">(0.003)</td>
+                </tr>
+                <tr>
+                  <td data-row="9" data-col="1">year_06_18</td>
+                  <td data-row="9" data-col="2">0.056***</td>
+                </tr>
+                <tr>
+                  <td data-row="10" data-col="1"></td>
+                  <td data-row="10" data-col="2">(0.002)</td>
+                </tr>
+                <tr>
+                  <td data-row="11" data-col="1">Num.Obs.</td>
+                  <td data-row="11" data-col="2">40270</td>
+                </tr>
+        </tbody>
+      </table>
+    </div>
+<!-- hack to avoid NA insertion in last line -->
+</div>
+</div>
+</div>
+</div>
+</div>
 <ul>
 <li>What do the coefficients mean?*</li>
 </ul>
@@ -2418,20 +2633,52 @@ Legend: * p&lt;.05; ** p&lt;.01; *** p&lt;.001</code></pre>
 <section id="plotting-spline-regression-predictions" class="level2">
 <h2 class="anchored" data-anchor-id="plotting-spline-regression-predictions">Plotting spline regression predictions</h2>
 <ul>
-<li>To plot predictions from the spline regression model, use the original <em>year</em> variable and <strong>over( )</strong> with <strong>margins</strong>. Then plot as normal with <strong>marginsplot</strong></li>
+<li>To plot predictions from the spline regression model, use the original <em>year</em> variable and <strong>over( )</strong> with <strong>margins</strong>. Then plot as normal with <strong>marginsplot</strong>
+<ul>
+<li>In R: <strong>avg_predictions(model, by = “year”)</strong></li>
+</ul></li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-4-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-1" role="tab" aria-controls="tabset-4-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-4-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-2" role="tab" aria-controls="tabset-4-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-4-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-4-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>*15.5.b</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>*Need to <span class="kw">use</span> original <span class="fu">year</span> <span class="kw">var</span> and <span class="bn">over</span>( ) to <span class="fu">get</span> correct predictions</span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="bn">over</span>(<span class="fu">year</span>)</span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>marginsplot, recastci(rarea) ciopts(col(gs13)) plotopts(<span class="bn">msymbol</span>(<span class="kw">none</span>)) <span class="co">///</span></span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    xlab(1974(4)2018) ylab(1(1)4) <span class="co">///</span></span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">ytitle</span>(<span class="st">"Support for same-gender relationships"</span>) <span class="bn">xtitle</span>(<span class="st">"Year of survey"</span>) <span class="co">///</span></span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[15.5.b] Support for same-gender relationships - GSS 1973 - 2018"</span>, <span class="kw">size</span>(medlarge)) <span class="co">///</span></span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"Regression splines with knots at 1990, 1996, and 2006"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>*15.5.b</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>*Need to <span class="kw">use</span> original <span class="fu">year</span> <span class="kw">var</span> and <span class="bn">over</span>( ) to <span class="fu">get</span> correct predictions</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="bn">over</span>(<span class="fu">year</span>)</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>marginsplot, recastci(rarea) ciopts(col(gs13)) plotopts(<span class="bn">msymbol</span>(<span class="kw">none</span>)) <span class="co">///</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    xlab(1974(4)2018) ylab(1(1)4) <span class="co">///</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">ytitle</span>(<span class="st">"Support for same-gender relationships"</span>) <span class="bn">xtitle</span>(<span class="st">"Year of survey"</span>) <span class="co">///</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[15.5.b] Support for same-gender relationships - GSS 1973 - 2018"</span>, <span class="kw">size</span>(medlarge)) <span class="co">///</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"Regression splines with knots at 1990, 1996, and 2006"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Variables that uniquely identify margins: year</code></pre>
 </div>
 <p><img src="fig/dvs-15_5_b-splines-samesexop.png" class="img-fluid" style="width:80.0%" alt="Predicted support for same-gender relationships from the linear spline model: four straight segments joined at the knots, nearly flat and slightly declining from about 1.64 in 1974 to 1.57 in 1990, rising steeply to about 2.04 in 1996, rising slowly to about 2.2 in 2006, then rising steadily to about 3 by 2021."></p>
+</div>
+<div id="tabset-4-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-4-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 15.5.b - average prediction for each year of the survey</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>spline_preds <span class="ot">&lt;-</span> <span class="fu">avg_predictions</span>(splinemod, <span class="at">by =</span> <span class="st">"year"</span>)</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(spline_preds, <span class="fu">aes</span>(<span class="at">x =</span> year, <span class="at">y =</span> estimate)) <span class="sc">+</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_ribbon</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> conf.low, <span class="at">ymax =</span> conf.high), <span class="at">fill =</span> <span class="st">"gray85"</span>) <span class="sc">+</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">color =</span> <span class="st">"red3"</span>) <span class="sc">+</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">1974</span>, <span class="dv">2018</span>, <span class="dv">4</span>)) <span class="sc">+</span></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">4</span>)) <span class="sc">+</span></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Year of survey"</span>, <span class="at">y =</span> <span class="st">"Support for same-gender relationships"</span>,</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[15.5.b] Support for same-gender relationships - GSS 1973 - 2018"</span>,</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>       <span class="at">subtitle =</span> <span class="st">"Regression splines with knots at 1990, 1996, and 2006"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="15-5-splines_files/figure-html/unnamed-chunk-4-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Predicted support for same-gender relationships from the linear spline model: four straight segments joined at 1990, 1996, and 2006, nearly flat at about 1.6 until 1990, rising steeply to about 2.0 in 1996, rising slowly to about 2.2 in 2006, and then rising steadily to about 3."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 </section>
 <section id="cubic-splines" class="level2">
 <h2 class="anchored" data-anchor-id="cubic-splines">Cubic splines</h2>
@@ -2462,10 +2709,15 @@ Legend: * p&lt;.05; ** p&lt;.01; *** p&lt;.001</code></pre>
 <li>Both are part of <a href="https://core.ac.uk/download/pdf/6276812.pdf">Buis’s package <strong>postrcspline</strong></a> which is very useful for plotting cubic spline model predictions</li>
 </ul></li>
 </ul></li>
+<li>In R, <strong>ns( )</strong> from the <strong>splines</strong> package (which comes with R) adds natural (restricted) cubic splines in the model formula: e.g., <strong>ns(year, df = 4)</strong> for 5 knots</li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-5-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-1" role="tab" aria-controls="tabset-5-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-5-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-2" role="tab" aria-controls="tabset-5-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-5-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-5-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>mkspline2 yearS = <span class="fu">year</span>, cubic <span class="co">// note, use mkspline2 so can graph</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="kw">codebook</span> <span class="fu">year</span> yearS*, c</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>mkspline2 yearS = <span class="fu">year</span>, cubic <span class="co">// note, use mkspline2 so can graph</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="kw">codebook</span> <span class="fu">year</span> yearS*, c</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Variable     Obs Unique      Mean   Min       Max  Label
 --------------------------------------------------------------------------------
 year       68846     33  1996.465  1972      2021  gss year for this respondent
@@ -2474,7 +2726,7 @@ yearS2     68846     31  11.04914     0  42.21276
 yearS3     68846     21  3.267314     0  15.84427  
 yearS4     68846     13  .7386669     0  4.526935  
 --------------------------------------------------------------------------------</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">reg</span> samesexop yearS*</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">reg</span> samesexop yearS*</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>      Source |       SS           df       MS      Number of obs   =    40,270
 -------------+----------------------------------   F(4, 40265)     =   1424.29
        Model |  9029.16605         4  2257.29151   Prob &gt; F        =    0.0000
@@ -2491,13 +2743,64 @@ yearS4     68846     13  .7386669     0  4.526935
       yearS4 |      0.647      0.091    7.104   0.000        0.468       0.825
        _cons |     41.284      6.123    6.743   0.000       29.284      53.285
 ------------------------------------------------------------------------------</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>adjustrcspline, ciopts(col(gs13)) <span class="co">///</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>    xlab(1974(4)2018) ylab(1(1)4) <span class="co">///</span></span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    <span class="bn">ytitle</span>(<span class="st">"Support for same-gender relationships"</span>) <span class="bn">xtitle</span>(<span class="st">"Year of survey"</span>) <span class="co">///</span></span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[15.5.c] Support for same-gender relationships - GSS 1973 - 2018"</span>, <span class="kw">size</span>(medlarge)) <span class="co">///</span></span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"Restricted cubic splines with 5 knots"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>adjustrcspline, ciopts(col(gs13)) <span class="co">///</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>    xlab(1974(4)2018) ylab(1(1)4) <span class="co">///</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>    <span class="bn">ytitle</span>(<span class="st">"Support for same-gender relationships"</span>) <span class="bn">xtitle</span>(<span class="st">"Year of survey"</span>) <span class="co">///</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[15.5.c] Support for same-gender relationships - GSS 1973 - 2018"</span>, <span class="kw">size</span>(medlarge)) <span class="co">///</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"Restricted cubic splines with 5 knots"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><img src="fig/dvs-15_5_c-lpoly-splines.png" class="img-fluid" style="width:80.0%" alt="Predicted support for same-gender relationships from the cubic spline model: a smooth curve with a narrow confidence band that dips slightly from about 1.7 in 1972 to 1.55 around 1983, then rises smoothly and steadily to about 3.05 by 2021."></p>
+</div>
+<div id="tabset-5-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-5-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Natural (restricted) cubic splines: df = 4 places 5 knots at quantiles of year</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>cubicmod <span class="ot">&lt;-</span> <span class="fu">lm</span>(samesexop <span class="sc">~</span> <span class="fu">ns</span>(year, <span class="at">df =</span> <span class="dv">4</span>), <span class="at">data =</span> gss)</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(cubicmod)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code>
+Call:
+lm(formula = samesexop ~ ns(year, df = 4), data = gss)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-2.0440 -0.8593 -0.5683  1.2629  2.4574 
+
+Coefficients:
+                  Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)        1.67667    0.02117   79.21   &lt;2e-16 ***
+ns(year, df = 4)1  0.30945    0.03012   10.28   &lt;2e-16 ***
+ns(year, df = 4)2  0.64997    0.02965   21.92   &lt;2e-16 ***
+ns(year, df = 4)3  0.88205    0.05461   16.15   &lt;2e-16 ***
+ns(year, df = 4)4  1.50866    0.02528   59.69   &lt;2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 1.259 on 40265 degrees of freedom
+Multiple R-squared:  0.1237,    Adjusted R-squared:  0.1236 
+F-statistic:  1421 on 4 and 40265 DF,  p-value: &lt; 2.2e-16</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>cubic_preds <span class="ot">&lt;-</span> <span class="fu">predictions</span>(cubicmod, <span class="at">newdata =</span> <span class="fu">datagrid</span>(<span class="at">year =</span> <span class="dv">1973</span><span class="sc">:</span><span class="dv">2021</span>))</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="co"># 15.5.c</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(cubic_preds, <span class="fu">aes</span>(<span class="at">x =</span> year, <span class="at">y =</span> estimate)) <span class="sc">+</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_ribbon</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> conf.low, <span class="at">ymax =</span> conf.high), <span class="at">fill =</span> <span class="st">"gray85"</span>) <span class="sc">+</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">color =</span> <span class="st">"red3"</span>) <span class="sc">+</span></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">1974</span>, <span class="dv">2018</span>, <span class="dv">4</span>)) <span class="sc">+</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">4</span>)) <span class="sc">+</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Year of survey"</span>, <span class="at">y =</span> <span class="st">"Support for same-gender relationships"</span>,</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[15.5.c] Support for same-gender relationships - GSS 1973 - 2018"</span>,</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>       <span class="at">subtitle =</span> <span class="st">"Restricted cubic splines with 5 knots"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="15-5-splines_files/figure-html/unnamed-chunk-5-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Predicted support for same-gender relationships from the cubic spline model: a smooth curve with a narrow confidence band that dips slightly from about 1.7 to 1.55 around 1982 and then rises to about 3 by 2021."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <p><a href="https://xkcd.com/2048/"><img src="images/xkcd-curve-fitting.png" class="img-fluid" style="width:40.0%" alt="xkcd comic 'Curve-Fitting Methods and the messages they send': twelve small scatterplots, each with a different kind of fitted line (linear, quadratic, logarithmic, exponential, loess, linear with no slope, logistic, confidence interval, piecewise, connecting lines, ad-hoc filter, and house of cards) and a caption joking about what choosing that method says about the analyst."></a></p>
 
 

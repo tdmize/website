@@ -21,6 +21,9 @@ title: "12.6 Confidence Intervals and Statistical Significance"
 :::
 ::::
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *Simulated data
@@ -37,6 +40,44 @@ gen y25 = 50 + 5*b + rnormal(0,25)
 gen y30 = 50 + 5*b + rnormal(0,30)
 <</dd_do>>
 ```
+
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# Simulated data: b = 0 for the first 500 cases and 1 for the next 500
+set.seed(4517)
+sim <- data.frame(b = rep(0:1, each = 500)) %>%
+  mutate(y10 = 50 + 5 * b + rnorm(1000, 0, 10),
+         y20 = 50 + 5 * b + rnorm(1000, 0, 20),
+         y25 = 50 + 5 * b + rnorm(1000, 0, 25),
+         y30 = 50 + 5 * b + rnorm(1000, 0, 30),
+         b = factor(b))
+
+# The plot of the two predictions used for all the graphs below
+ci_plot <- function(preds) {
+  ggplot(preds, aes(x = b, y = estimate)) +
+    geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .1, color = "gray60") +
+    geom_point(size = 3) +
+    scale_x_discrete(labels = c("b = 0", "b = 1")) +
+    scale_y_continuous(breaks = 45:60, limits = c(45, 60)) +
+    labs(x = "", y = "y-hat")
+}
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -57,6 +98,24 @@ graph export "fig/dvs-12_6_a-A-CIs_y10.png", replace width(1400)
 
 ![](fig/dvs-12_6_a-A-CIs_y10.png){width=80% fig-alt="Two predictions with 95% confidence intervals on a y-hat axis from 45 to 60: b = 0 at about 50.5 (interval about 49.7 to 51.4) and b = 1 at about 55.2 (about 54.3 to 56.1); the intervals are far apart."}
 
+## R
+
+```{r}
+#| fig-alt: "Two predictions with 95% confidence intervals on a y-hat axis from 45 to 60: b = 0 at about 50.6 (interval about 49.7 to 51.5) and b = 1 at about 55.3 (about 54.4 to 56.2); the intervals are far apart."
+# Error term has SD of 10
+model10 <- lm(y10 ~ b, data = sim)
+preds10 <- avg_predictions(model10, by = "b")
+
+# 12.6.a
+ci_plot(preds10) +
+  labs(title = "[12.6.a] Predictions and 95% Confidence Intervals - Linear Regression Model")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *Error term has SD of 30
@@ -75,6 +134,24 @@ graph export "fig/dvs-12_6_c-A-CIs_y30.png", replace width(1400)
 ```
 
 ![](fig/dvs-12_6_c-A-CIs_y30.png){width=80% fig-alt="Two predictions with wide 95% confidence intervals: b = 0 at about 49.1 (about 46.5 to 51.7) and b = 1 at about 55.9 (about 53.2 to 58.5); the intervals do not overlap."}
+
+## R
+
+```{r}
+#| fig-alt: "Two predictions with wide 95% confidence intervals: b = 0 at about 50.1 (about 47.5 to 52.7) and b = 1 at about 56.8 (about 54.2 to 59.3); the intervals do not overlap."
+# Error term has SD of 30
+model30 <- lm(y30 ~ b, data = sim)
+preds30 <- avg_predictions(model30, by = "b")
+
+# 12.6.c
+ci_plot(preds30) +
+  labs(title = "[12.6.c] Predictions and 95% Confidence Intervals - Linear Regression Model")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -95,6 +172,24 @@ graph export "fig/dvs-12_6_e-A-CIs_y20.png", replace width(1400)
 
 ![](fig/dvs-12_6_e-A-CIs_y20.png){width=80% fig-alt="Two predictions with 95% confidence intervals: b = 0 at about 51.8 (about 50.1 to 53.5) and b = 1 at about 54.9 (about 53.2 to 56.6); the intervals just touch."}
 
+## R
+
+```{r}
+#| fig-alt: "Two predictions with 95% confidence intervals: b = 0 at about 51.1 (about 49.3 to 52.8) and b = 1 at about 54.4 (about 52.6 to 56.1); the intervals overlap slightly."
+# Error term has SD of 20
+model20 <- lm(y20 ~ b, data = sim)
+preds20 <- avg_predictions(model20, by = "b")
+
+# 12.6.e
+ci_plot(preds20) +
+  labs(title = "[12.6.e] Predictions and 95% Confidence Intervals - Linear Regression Model")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *Error term has SD of 25
@@ -114,9 +209,27 @@ graph export "fig/dvs-12_6_g-A-CIs_y25.png", replace width(1400)
 
 ![](fig/dvs-12_6_g-A-CIs_y25.png){width=80% fig-alt="Two predictions with 95% confidence intervals: b = 0 at about 50.4 (about 48.3 to 52.6) and b = 1 at about 53.8 (about 51.6 to 56.0); the intervals overlap by about one point."}
 
+## R
+
+```{r}
+#| fig-alt: "Two predictions with 95% confidence intervals: b = 0 at about 51.4 (about 49.2 to 53.6) and b = 1 at about 54.8 (about 52.6 to 57.0); the intervals overlap by about 1 point."
+# Error term has SD of 25
+model25 <- lm(y25 ~ b, data = sim)
+preds25 <- avg_predictions(model25, by = "b")
+
+# 12.6.g
+ci_plot(preds25) +
+  labs(title = "[12.6.g] Predictions and 95% Confidence Intervals - Linear Regression Model")
+```
+
+:::
+
 ## The answers
 
-- The Wald test of the difference in the two predictions, with **mlincom**:
+- The Wald test of the difference in the two predictions, with **mlincom** (Stata) or **avg_comparisons( )** (R):
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -133,6 +246,21 @@ est restore preds25
 mlincom 2 - 1, stat(est se p z)
 <</dd_do>>
 ```
+
+## R
+
+```{r}
+# Difference in the predictions for b = 1 vs b = 0, with its p-value
+avg_comparisons(model10, variables = "b")
+avg_comparisons(model30, variables = "b")
+avg_comparisons(model20, variables = "b")
+avg_comparisons(model25, variables = "b")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -151,6 +279,21 @@ graph export "fig/dvs-12_6_b-B-CIs_y10.png", replace width(1400)
 
 ![](fig/dvs-12_6_b-B-CIs_y10.png){width=80% fig-alt="The first graph again (b = 0 at about 50.5, b = 1 at about 55.2, intervals far apart) with the subtitle: group difference is significant, p < 0.001."}
 
+## R
+
+```{r}
+#| fig-alt: "The first graph again (b = 0 at about 50.6, b = 1 at about 55.3, intervals far apart) with the subtitle: group difference is significant, p < 0.001."
+# 12.6.b
+ci_plot(preds10) +
+  labs(title = "[12.6.b] Predictions and 95% Confidence Intervals - Linear Regression Model",
+       subtitle = "Group Difference (b0 vs b1) is significant: p < 0.001 (two-tailed test)")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 est restore preds30
@@ -167,6 +310,21 @@ graph export "fig/dvs-12_6_d-B-CIs_y30.png", replace width(1400)
 ```
 
 ![](fig/dvs-12_6_d-B-CIs_y30.png){width=80% fig-alt="The second graph again (wide intervals that do not overlap) with the subtitle: group difference is significant, p < 0.001."}
+
+## R
+
+```{r}
+#| fig-alt: "The second graph again (wide intervals that do not overlap) with the subtitle: group difference is significant, p < 0.001."
+# 12.6.d
+ci_plot(preds30) +
+  labs(title = "[12.6.d] Predictions and 95% Confidence Intervals - Linear Regression Model",
+       subtitle = "Group Difference (b0 vs b1) is significant: p < 0.001 (two-tailed test)")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -185,6 +343,21 @@ graph export "fig/dvs-12_6_f-B-CIs_y20.png", replace width(1400)
 
 ![](fig/dvs-12_6_f-B-CIs_y20.png){width=80% fig-alt="The third graph again (intervals just touching) with the subtitle: group difference is significant, p = 0.011."}
 
+## R
+
+```{r}
+#| fig-alt: "The third graph again (intervals overlapping slightly) with the subtitle: group difference is significant, p = 0.007."
+# 12.6.f
+ci_plot(preds20) +
+  labs(title = "[12.6.f] Predictions and 95% Confidence Intervals - Linear Regression Model",
+       subtitle = "Group Difference (b0 vs b1) is significant: p = 0.007 (two-tailed test)")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 est restore preds25
@@ -202,6 +375,18 @@ graph export "fig/dvs-12_6_h-B-CIs_y25.png", replace width(1400)
 
 ![](fig/dvs-12_6_h-B-CIs_y25.png){width=80% fig-alt="The fourth graph again (overlapping intervals) with the subtitle: group difference is significant, p = 0.032."}
 
+## R
+
+```{r}
+#| fig-alt: "The fourth graph again (overlapping intervals) with the subtitle: group difference is significant, p = 0.034."
+# 12.6.h
+ci_plot(preds25) +
+  labs(title = "[12.6.h] Predictions and 95% Confidence Intervals - Linear Regression Model",
+       subtitle = "Group Difference (b0 vs b1) is significant: p = 0.034 (two-tailed test)")
+```
+
+:::
+
 ![](images/pug-you-lied.jpeg){width=35% fig-alt="Photo of a grumpy wet pug in a bathtub with the caption: You LIED. You said dis wud be fun."}
 
 ## Advice on confidence intervals and standard errors
@@ -217,6 +402,10 @@ graph export "fig/dvs-12_6_h-B-CIs_y25.png", replace width(1400)
 
 - If the significance test does not match the visual intuition, it is best to includes additional information in the plot and/or text to help aid readers
   - E.g., Use the [**text( )**](https://www.stata.com/manuals/g-3added_text_options.pdf) option to add a note for the *p*-value on the difference; *specify the y-x coordinates for where to place the text*
+  - In R, use **annotate("text", x = , y = , label = )**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -232,6 +421,18 @@ graph export "fig/dvs-12_6_i-A-CIs_y25.png", replace width(1400)
 ```
 
 ![](fig/dvs-12_6_i-A-CIs_y25.png){width=80% fig-alt="The overlapping-intervals graph (b = 0 at about 50.4, b = 1 at about 53.8) with the text diff p = 0.032 placed between the two estimates."}
+
+## R
+
+```{r}
+#| fig-alt: "The overlapping-intervals graph (b = 0 at about 51.4, b = 1 at about 54.8) with the text diff p = 0.034 placed between the two estimates."
+# 12.6.i - Add significance info to the graph with annotate( )
+ci_plot(preds25) +
+  annotate("text", x = 1.5, y = 53, label = "diff p = 0.034") +
+  labs(title = "[12.6.i] Predictions and 95% Confidence Intervals - Linear Regression Model")
+```
+
+:::
 
 ## Choosing confidence intervals or standard errors
 

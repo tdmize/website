@@ -14,6 +14,10 @@ title: "7.2 Adding Fitted Lines to Scatterplots in Stata"
 - Stata will automatically overlay lowess and polynomial smoothed lines on a scatterplot via the **lowess** and **lpoly** commands
   - That is, for these two commands you don't need the **scatter** part of the example code below as the scatterplot is automatically included
   - For **lfit** and **qfit**, you need to first make the scatterplot and then overlay the fitted lines (see below)
+- R: [**geom_smooth( )**](https://ggplot2.tidyverse.org/reference/geom_smooth.html) adds a fitted line to a **ggplot2** scatterplot
+  - **method = "lm"** for a linear fit line; add **formula = y ~ poly(x, 2)** for a quadratic fit line
+  - **method = "loess"** for a smoothed line (loess is a local polynomial smoother, a close cousin of lowess)
+  - **se = FALSE** leaves off the confidence interval that **geom_smooth( )** adds by default
 :::
 ::: {.column width="40%"}
 ![](images/correlation-strengths.jpeg){fig-alt="Six schematic scatterplots with fitted lines labeled Strong Positive, Weak Positive, Strong Negative, Weak Negative, Moderate Negative, and No Correlation."}
@@ -30,6 +34,9 @@ title: "7.2 Adding Fitted Lines to Scatterplots in Stata"
 twoway scatter wages age || ///
     qfit wages age, legend(off)
 ```
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -52,6 +59,39 @@ graph export "fig/dvs-7_2_a-scatter_lfit.png", replace width(1400)
 
 ![](fig/dvs-7_2_a-scatter_lfit.png){width=80% fig-alt="Jittered scatterplot of hourly wages against age with a straight light blue fitted line rising gently from about 11 dollars at age 18 to about 27 at age 83."}
 
+## R
+
+```{r}
+#| fig-alt: "Jittered scatterplot of hourly wages against age with a straight light blue fitted line rising gently from about 11 dollars at age 18 to about 27 at age 83."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing() %>%
+  filter(year == 2016, employed == 1, edyrs >= 5)
+
+# 7.2.a - Linear regression line overlaid on scatterplot
+ggplot(gss, aes(x = age, y = wages)) +
+  geom_jitter(size = .8, width = .4, height = 0) +
+  geom_smooth(method = "lm", se = FALSE, color = cleanplots_colors("ltblue")) +
+  scale_x_continuous(breaks = seq(20, 80, 10)) +
+  labs(x = "Age", y = "Hourly wages",
+       title = "[7.2.a] Scatterplot of Hourly Wages and Age",
+       subtitle = "Including Linear Fitted Line")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *7.2.b
@@ -68,6 +108,23 @@ graph export "fig/dvs-7_2_b-scatter_qfit.png", replace width(1400)
 
 ![](fig/dvs-7_2_b-scatter_qfit.png){width=80% fig-alt="The same scatterplot with a curved quadratic fitted line that rises from about 5 dollars at age 18 to a peak near 21 dollars around age 55 and then declines to about 13 at age 83."}
 
+## R
+
+```{r}
+#| fig-alt: "The same scatterplot with a curved quadratic fitted line that rises from about 5 dollars at age 18 to a peak near 21 dollars around age 55 and then declines to about 13 at age 83."
+# 7.2.b - Quadratic regression line (x and x^2) overlaid on scatterplot
+ggplot(gss, aes(x = age, y = wages)) +
+  geom_jitter(size = .8, width = .4, height = 0) +
+  geom_smooth(method = "lm", formula = y ~ poly(x, 2), se = FALSE,
+              color = cleanplots_colors("ltblue")) +
+  scale_x_continuous(breaks = seq(20, 80, 10)) +
+  labs(x = "Age", y = "Hourly wages",
+       title = "[7.2.b] Scatterplot of Hourly Wages and Age",
+       subtitle = "Including Quadratic Fitted Line")
+```
+
+:::
+
 ## LOWESS: locally weighted scatterplot smoothing
 
 - The fitted lines shown above are parametric techniques (i.e., they are the predictions you would obtain from a regression model)
@@ -83,6 +140,10 @@ graph export "fig/dvs-7_2_b-scatter_qfit.png", replace width(1400)
 - A bandwidth of 0.4 means you want the 40% of the data closest to a given point used to calculate the regression line for that point (data points closer to the middle of the bandwidth are given more weight)
   - Smaller bandwidths will let you find more nonlinearities but are more susceptible to outliers and other quirks of your data
 - For **lowess**, I find 0.3 or 0.4 good starting places
+- In R, the **span =** argument of **geom_smooth(method = "loess")** sets the bandwidth the same way
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -110,8 +171,39 @@ graph export "fig/dvs-7_2-lowess-bwidth02.png", replace width(1400)
 :::
 ::::
 
+## R
+
+```{r}
+#| fig-alt: "Scatterplot of prestige of first job (1 to 5) against PhD prestige (1 to 5) with a loess line using span 0.8: the light blue line rises smoothly and almost linearly from about 1.2 to 3."
+regjob <- read_dta("https://tdmize.github.io/data/data/regjob3.dta")
+
+# bandwidth 0.8
+ggplot(regjob, aes(x = phd, y = job)) +
+  geom_point() +
+  geom_smooth(method = "loess", span = .8, se = FALSE,
+              color = cleanplots_colors("ltblue")) +
+  labs(x = "PhD prestige on 1 to 5 scale", y = "Prestige of 1st job on 1 to 5 scale",
+       title = "Loess smoother", subtitle = "span = 0.8")
+```
+
+```{r}
+#| fig-alt: "The same scatterplot with a loess line using span 0.2: the light blue line is wiggly, with bumps and dips between PhD prestige 2.5 and 4.5 and a sharp upturn to about 4.8 at the highest PhD prestige."
+# bandwidth 0.2
+ggplot(regjob, aes(x = phd, y = job)) +
+  geom_point() +
+  geom_smooth(method = "loess", span = .2, se = FALSE,
+              color = cleanplots_colors("ltblue")) +
+  labs(x = "PhD prestige on 1 to 5 scale", y = "Prestige of 1st job on 1 to 5 scale",
+       title = "Loess smoother", subtitle = "span = 0.2")
+```
+
+:::
+
 - Bandwidth of 0.8 too wide to be informative (left panel above)
 - Bandwidth of 0.2 is too small: it picks up on too many quirks of the data that we don't want to model (right panel above)
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -124,7 +216,25 @@ graph export "fig/dvs-7_2-lowess-bwidth04.png", replace width(1400)
 
 ![](fig/dvs-7_2-lowess-bwidth04.png){width=80% fig-alt="The same lowess smoother with bandwidth 0.4: the line rises steadily from about 1.2 to 2.4 by PhD prestige 3.5, levels off, and then turns up steeply at the highest PhD prestige values."}
 
+## R
+
+```{r}
+#| fig-alt: "The same scatterplot with a loess line using span 0.4: the line rises from about 1.2 to about 2.5 by PhD prestige 3.5, levels off, and then turns up steeply at the highest PhD prestige values."
+# bandwidth 0.4
+ggplot(regjob, aes(x = phd, y = job)) +
+  geom_point() +
+  geom_smooth(method = "loess", span = .4, se = FALSE,
+              color = cleanplots_colors("ltblue")) +
+  labs(x = "PhD prestige on 1 to 5 scale", y = "Prestige of 1st job on 1 to 5 scale",
+       title = "Loess smoother", subtitle = "span = 0.4")
+```
+
+:::
+
 - Bandwidth of 0.4 works well here
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -145,6 +255,26 @@ graph export "fig/dvs-7_2_c-scatter_lowess.png", replace width(1400)
 
 ![](fig/dvs-7_2_c-scatter_lowess.png){width=80% fig-alt="Jittered scatterplot of hourly wages against age with a lowess line (bandwidth 0.4) that rises from about 4 dollars at age 18 to about 19 by age 40, stays near 20 to 21 until about age 70, and then dips toward 16 at the oldest ages."}
 
+## R
+
+```{r}
+#| fig-alt: "Jittered scatterplot of hourly wages against age with a loess line (span 0.4) that rises from about 5 dollars at age 18 to about 18 by age 40, stays near 20 to 21 until about age 70, and then falls toward 12 at the oldest ages."
+# 7.2.c
+ggplot(gss, aes(x = age, y = wages)) +
+  geom_jitter(size = .8, width = .4, height = 0) +
+  geom_smooth(method = "loess", span = .4, se = FALSE,
+              color = cleanplots_colors("ltblue")) +
+  scale_x_continuous(breaks = seq(20, 80, 10)) +
+  labs(x = "Age", y = "Hourly wages",
+       title = "[7.2.c] Scatterplot of Hourly Wages and Age",
+       subtitle = "Including Loess Smoothed Line")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *7.2.d
@@ -158,6 +288,15 @@ graph export "fig/dvs-7_2_d-scatter_lpoly.png", replace width(1400)
 ```
 
 ![](fig/dvs-7_2_d-scatter_lpoly.png){width=80% fig-alt="Jittered scatterplot of hourly wages against age with a local polynomial smoothed line that rises from about 6 dollars at age 18 to about 20 by age 45, stays level until about 70, and then swings down to about 10 and back up at the oldest ages, where there are few data points."}
+
+## R
+
+In R, the loess line in [7.2.c] is already a local polynomial smoothed line; [7.2.e] adds its confidence interval.
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -176,9 +315,28 @@ graph export "fig/dvs-7_2_e-scatter_lpolyCI.png", replace width(1400)
 
 ![](fig/dvs-7_2_e-scatter_lpolyCI.png){width=80% fig-alt="The same local polynomial line with light gray confidence interval lines around it; the interval is narrow from age 20 to 65 and widens greatly after age 70, where the line swings up and down."}
 
+## R
+
+```{r}
+#| fig-alt: "The same loess line with a gray confidence band around it; the band is narrow from age 25 to 65 and widens greatly after age 70, where there are few data points."
+# 7.2.e - add CIs (geom_smooth's default)
+ggplot(gss, aes(x = age, y = wages)) +
+  geom_jitter(size = .8, width = .4, height = 0) +
+  geom_smooth(method = "loess", span = .4, color = cleanplots_colors("ltblue")) +
+  scale_x_continuous(breaks = seq(20, 80, 10)) +
+  labs(x = "Age", y = "Hourly wages",
+       title = "[7.2.e] Scatterplot of Hourly Wages and Age",
+       subtitle = "Including Loess Smoothed Line")
+```
+
+:::
+
 ### Published example ([Weisshaar 2014](https://doi.org/10.1093/sf/sou065))
 
 ![](images/weisshaar-2014-lowess.png){width=60% fig-alt="Published figure: lowess regressions predicting the proportion of couples with equal earnings by relationship length (0 to 40 years), bandwidth 0.8; the line for heterosexual couples falls from about .16 to .10 within 15 years and stays flat, while the line for same-sex couples rises from about .10 to .19."}
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -195,6 +353,30 @@ graph export "fig/dvs-7_2_f-scatter_by_degree.png", replace width(1400)
 ```
 
 ![](fig/dvs-7_2_f-scatter_by_degree.png){width=80% fig-alt="Five small panels of hourly wages against age with a lowess line in each, one per degree (lt high school, high school, junior college, bachelor, graduate); the lines are low and fairly flat for less than high school and high school and higher for bachelor and graduate degrees, rising until about age 50."}
+
+## R
+
+```{r}
+#| fig-alt: "Five small panels of hourly wages against age with a loess line in each, one per degree (lt high school, high school, junior college, bachelor, graduate); the lines are low and fairly flat for less than high school and high school and higher for bachelor and graduate degrees."
+# Degree as a factor with its labels
+gss <- gss %>%
+  mutate(degree = as_factor(degree)) %>%
+  droplevels() %>%
+  filter(!is.na(degree))
+
+# 7.2.f - Small multiples ex
+ggplot(gss, aes(x = age, y = wages)) +
+  geom_jitter(size = .6, width = .4, height = 0) +
+  geom_smooth(method = "loess", span = .4, se = FALSE,
+              color = cleanplots_colors("ltblue")) +
+  facet_wrap(~ degree) +
+  scale_x_continuous(breaks = seq(20, 80, 10)) +
+  labs(x = "Age", y = "Hourly wages",
+       title = "[7.2.f] Scatterplot of Hourly Wages and Age, by Education",
+       subtitle = "Including Loess Smoothed Line")
+```
+
+:::
 
 - Small multiples can help emphasize a common (or diverging) trend across groups
 

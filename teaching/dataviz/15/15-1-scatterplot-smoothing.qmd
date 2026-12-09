@@ -3,12 +3,15 @@ title: "15.1 Scatterplot Smoothing"
 ---
 
 - Earlier we learned one method for assessing nonlinearities:
-  - Scatterplot smoothers like **lowess** and **lpoly** (see [7.2](../07/7-2-fitted-lines.qmd))
+  - Scatterplot smoothers like **lowess** and **lpoly** (see [7.2](../07/7-2-fitted-lines.qmd)); in R, **lowess( )** or **geom_smooth( )**
 - Relationship observed may suggest a parametric solution (e.g., add a squared term if only one turn in line)
 - With polynomials you can add an additional polynomial per turns in the prediction line
   - E.g., Two turns? Need *x*, *x^2^*, and *x^3^*
     - *x* will determine the initial relationship, *x^2^* how the line turns the first time, and *x^3^* how the line turns the second time
 - Consider this data on the careers of STEM scientists (from [Scott Long](https://sociology.indiana.edu/about/emeriti/long-j.html))
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/regjob3", clear
@@ -37,6 +40,38 @@ phd        408     89  3.200564    1  4.8  PhD prestige on 1 to 5 scale
 
 ![](fig/dvs-15_1_a-lowess-job_phd.png){width=80% fig-alt="Scatterplot of the prestige of a scientist's first job (1 to 5) by the prestige of their PhD department (1 to 5), red hollow markers with a light blue lowess line (bandwidth 0.4): the line rises from about 1.2 at PhD prestige 1 to about 2.5 at 3.5, flattens and dips slightly until about 4.3, then rises steeply to about 4 at 4.8."}
 
+## R
+
+```{r}
+#| fig-alt: "Scatterplot of the prestige of a scientist's first job (1 to 5) by the prestige of their PhD department (1 to 5) with a lowess line that rises from about 1.1 to 2.4 at a PhD prestige of about 3.4, flattens and dips slightly until about 4, and then rises to about 3.1."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(modelsummary)       # coefficient plots & nice tables
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+jobs <- read_dta("https://tdmize.github.io/data/data/regjob3.dta")
+summary(select(jobs, job, phd))
+
+# lowess( ) with f = 0.4 (like bwidth(0.4)); saved for future use
+low <- as.data.frame(lowess(jobs$phd, jobs$job, f = .4))
+
+# 15.1.a
+ggplot(jobs, aes(x = phd, y = job)) +
+  geom_point() +
+  geom_line(data = low, aes(x = x, y = y)) +
+  labs(x = "Prestige of PhD department", y = "Prestige of first job",
+       title = "[15.1.a] Relationship between PhD department prestige and 1st job prestige",
+       subtitle = "With lowess smoothed line")
+```
+
+:::
+
 Do you think we can model this relationship in a regression model?
 
 ## Comparing lowess and regression
@@ -45,6 +80,9 @@ Do you think we can model this relationship in a regression model?
   - Each additional higher order polynomial term added to a model allows an additional change of direction (a "bend") in the prediction line
     - So, try *phd* and *phd^2^*
     - Also try *phd*, *phd^2^*, *phd^3^*, and *phd^4^*
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *Label new var for future use
@@ -115,7 +153,26 @@ Prestige of first job by prestige of PhD
 
 ```
 
+## R
+
+```{r}
+# Try a few parametric models: phd, then adding phd^2, phd^3, and phd^4
+job1 <- lm(job ~ phd, data = jobs)
+job2 <- lm(job ~ poly(phd, 2, raw = TRUE), data = jobs)
+job3 <- lm(job ~ poly(phd, 3, raw = TRUE), data = jobs)
+job4 <- lm(job ~ poly(phd, 4, raw = TRUE), data = jobs)
+
+modelsummary(list(job1, job2, job3, job4), stars = c("*" = .05, "**" = .01, "***" = .001),
+             fmt = 3, gof_map = c("nobs", "r.squared"),
+             title = "Prestige of first job by prestige of PhD")
+```
+
+:::
+
 - The coefficient on *phd^4^* is statistically significant, indicating that including it in the model significantly improves the fit of the model to the data (see also the R^2^)
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *15.1.b - Comparison of various approaches
@@ -134,5 +191,26 @@ Prestige of first job by prestige of PhD
 ```
 
 ![](fig/dvs-15_1_b-lowess-job_phd.png){width=80% fig-alt="Predicted prestige of first job by PhD prestige from three approaches: the lowess line (red with markers), a straight linear regression line (light blue) rising from about 1.4 to 2.9, and the quartic (phd to the fourth) regression line (black), which follows the lowess line closely, including its flat stretch between about 3.3 and 4.3 and its steep rise at the top."}
+
+## R
+
+```{r}
+#| fig-alt: "Predicted prestige of first job by PhD prestige from three approaches: the lowess line (red), a straight line from the linear regression (light blue) rising from about 1.4 to 2.9, and the curve from the regression with phd to the 4th power (black), which follows the lowess line closely and turns up sharply to about 4 at a PhD prestige of 5."
+# Predictions from the linear and phd^4 models, plus the lowess line
+fits <- bind_rows(
+  "Lowess"            = data.frame(phd = low$x, estimate = low$y),
+  "Phd Regression"    = predictions(job1, newdata = datagrid(phd = seq(1, 5, .1))),
+  "Phd^4 Regression"  = predictions(job4, newdata = datagrid(phd = seq(1, 5, .1))),
+  .id = "model")
+
+# 15.1.b - Comparison of various approaches
+ggplot(fits, aes(x = phd, y = estimate, color = model)) +
+  geom_line(linewidth = 1) +
+  scale_y_continuous(breaks = 1:5, limits = c(1, 5)) +
+  labs(x = "Prestige of PhD department", y = "Prestige of first job", color = "",
+       title = "[15.1.b] Comparison of Predictions from Lowess and Parametric Regression")
+```
+
+:::
 
 \*The quartic model fits very well---though I do worry about overfitting the data here

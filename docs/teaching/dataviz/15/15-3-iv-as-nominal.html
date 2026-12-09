@@ -2274,9 +2274,10 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <ul>
 <li>Enter the continuous variable as nominal in the model with <strong>i.</strong>
 <ul>
+<li>In R, use <strong>factor( )</strong> in the model formula: e.g., <strong>factor(role)</strong></li>
 <li>Then, plot predictions as if IV was entered as continuous</li>
 </ul></li>
-<li>If IV has many categories, bin it first (<a href="https://www.stata.com/manuals/degen.pdf"><strong>egen… cut( )</strong></a> is useful)
+<li>If IV has many categories, bin it first (<a href="https://www.stata.com/manuals/degen.pdf"><strong>egen… cut( )</strong></a> is useful; in R, <strong>cut( )</strong>)
 <ul>
 <li>E.g., To make age categories in 10-year increments (e.g.&nbsp;20-30, 31-40, 41-50, etc.)</li>
 </ul></li>
@@ -2286,6 +2287,10 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    c.role c.income i.race c.exercisSS</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>margins, <span class="fu">at</span>(agebins=(20(10)100))</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>marginsplot …</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
 <div class="stata-run">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://tdmize.github.io/data/data/cda_ah4"</span>, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(cda_ah4.dta | Add Health Wave 4 - | )</code></pre>
@@ -2300,32 +2305,141 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <pre class="stata-output"><code>Variables that uniquely identify margins: role</code></pre>
 </div>
 <p><img src="fig/dvs-15_3_a-mastery_roles.png" class="img-fluid" style="width:80.0%" alt="Predicted mastery by number of social roles held, 0 to 10, with roles treated as nominal: a red line with markers and capped confidence intervals rising from about -1.1 at 0 roles (very wide interval) to about -0.4 at 1 role, dipping to -0.5 at 2, then rising gradually to about 0.1 at 7 to 9 roles and 0.3 at 10 roles (wide interval)."></p>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(haven)              <span class="co"># load Stata datasets</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)            <span class="co"># main graphics package</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)              <span class="co"># data manipulation tools</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(marginaleffects)    <span class="co"># predictions and marginal effects</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(modelsummary)       <span class="co"># coefficient plots &amp; nice tables</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cleanplots)         <span class="co"># Mize's graphics scheme</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="do">## Use cleanplots colors, markers, lines, and theme for all graphs ##</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="fu">cleanplots_defaults</span>()</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_update</span>(<span class="at">plot.title.position =</span> <span class="st">"plot"</span>)   <span class="co"># titles start at left edge of graph</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>ah4 <span class="ot">&lt;-</span> <span class="fu">read_dta</span>(<span class="st">"https://tdmize.github.io/data/data/cda_ah4.dta"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">zap_missing</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">race =</span> <span class="fu">as_factor</span>(race)) <span class="sc">%&gt;%</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">droplevels</span>()</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a><span class="co"># 15.3.a - Treat a continuous var as nominal with factor( )</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>nom_model <span class="ot">&lt;-</span> <span class="fu">lm</span>(masterySS <span class="sc">~</span> <span class="fu">factor</span>(role) <span class="sc">+</span> age <span class="sc">+</span> income <span class="sc">+</span> race <span class="sc">+</span> exercisSS, <span class="at">data =</span> ah4)</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a><span class="co"># Save predictions for later use</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a><span class="co">#   (as.numeric(as.character( )) turns role back into a number for the x-axis)</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>prs_nom <span class="ot">&lt;-</span> <span class="fu">avg_predictions</span>(nom_model, <span class="at">by =</span> <span class="st">"role"</span>,</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>                           <span class="at">newdata =</span> <span class="fu">datagrid</span>(<span class="at">role =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">10</span>, <span class="at">grid_type =</span> <span class="st">"counterfactual"</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">role =</span> <span class="fu">as.numeric</span>(<span class="fu">as.character</span>(role)))</span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(prs_nom, <span class="fu">aes</span>(<span class="at">x =</span> role, <span class="at">y =</span> estimate)) <span class="sc">+</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_errorbar</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> conf.low, <span class="at">ymax =</span> conf.high), <span class="at">width =</span> .<span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">10</span>) <span class="sc">+</span></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of social roles"</span>, <span class="at">y =</span> <span class="st">"Mastery"</span>,</span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[15.3.a] Predicted mastery levels based on # of social roles held"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="15-3-iv-as-nominal_files/figure-html/unnamed-chunk-1-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Predicted mastery by number of social roles held, 0 to 10, with roles treated as nominal: a black line with markers and capped confidence intervals that rises from about -1.1 at 0 roles to about 0.1 at 7 or 8 roles, with a dip at 2 roles and wide intervals at 0 and 10 roles."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <p>Note, despite this pattern, there is no monotonic restriction on the functional form</p>
 <ul>
 <li>Can we model this relationship parametrically?</li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" role="tab" aria-controls="tabset-2-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-2-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-2-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>*15.3.b - Looks like a role^2 based <span class="kw">on</span> <span class="fu">last</span> <span class="kw">graph</span>; <span class="kw">try</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">reg</span> masterySS c.role##c.role <span class="co">///</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    c.age c.income i.race c.exercisSS</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(role=(0(1)10)) <span class="kw">saving</span>(prs_sq, <span class="kw">replace</span>)</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>marginsplot, <span class="co">///</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[15.3.b] Predicted mastery levels based on # of social roles held"</span>) <span class="co">///</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"{it:roles} and {it:roles{sup:2}} included in model"</span>) <span class="co">///</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="bn">ytitle</span>(<span class="st">"Mastery"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>*15.3.b - Looks like a role^2 based <span class="kw">on</span> <span class="fu">last</span> <span class="kw">graph</span>; <span class="kw">try</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">reg</span> masterySS c.role##c.role <span class="co">///</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    c.age c.income i.race c.exercisSS</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(role=(0(1)10)) <span class="kw">saving</span>(prs_sq, <span class="kw">replace</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>marginsplot, <span class="co">///</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[15.3.b] Predicted mastery levels based on # of social roles held"</span>) <span class="co">///</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"{it:roles} and {it:roles{sup:2}} included in model"</span>) <span class="co">///</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="bn">ytitle</span>(<span class="st">"Mastery"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Variables that uniquely identify margins: role</code></pre>
 </div>
 <p><img src="fig/dvs-15_3_b-mastery_roles2.png" class="img-fluid" style="width:80.0%" alt="Predicted mastery by number of social roles from the model with roles and roles squared: a smooth curve with markers and capped confidence intervals rising from about -0.74 at 0 roles to about 0.11 at 8 roles and leveling off near 0.07 at 10."></p>
+</div>
+<div id="tabset-2-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-2-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 15.3.b - Looks like a role^2 based on last graph; try</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>sq_model <span class="ot">&lt;-</span> <span class="fu">lm</span>(masterySS <span class="sc">~</span> <span class="fu">poly</span>(role, <span class="dv">2</span>, <span class="at">raw =</span> <span class="cn">TRUE</span>) <span class="sc">+</span> age <span class="sc">+</span> income <span class="sc">+</span> race <span class="sc">+</span> exercisSS,</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>               <span class="at">data =</span> ah4)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>prs_sq <span class="ot">&lt;-</span> <span class="fu">avg_predictions</span>(sq_model, <span class="at">by =</span> <span class="st">"role"</span>,</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>                          <span class="at">newdata =</span> <span class="fu">datagrid</span>(<span class="at">role =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">10</span>, <span class="at">grid_type =</span> <span class="st">"counterfactual"</span>))</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(prs_sq, <span class="fu">aes</span>(<span class="at">x =</span> role, <span class="at">y =</span> estimate)) <span class="sc">+</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_errorbar</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> conf.low, <span class="at">ymax =</span> conf.high), <span class="at">width =</span> .<span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">10</span>) <span class="sc">+</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of social roles"</span>, <span class="at">y =</span> <span class="st">"Mastery"</span>,</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[15.3.b] Predicted mastery levels based on # of social roles held"</span>,</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>       <span class="at">subtitle =</span> <span class="st">"roles and roles squared included in model"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="15-3-iv-as-nominal_files/figure-html/unnamed-chunk-2-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Predicted mastery by number of social roles from the model with roles and roles squared: a smooth curve with markers and capped confidence intervals that rises from about -0.73 at 0 roles and levels off near 0.1 from about 7 roles on."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-3-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-1" role="tab" aria-controls="tabset-3-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-3-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-2" role="tab" aria-controls="tabset-3-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-3-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-3-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>*15.3.c - Combine predictions into one <span class="kw">graph</span> <span class="kw">using</span> combomarginsplot <span class="kw">for</span> comparison</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>combomarginsplot prs_nom prs_sq, <span class="co">///</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    labels(<span class="st">"Categorical Model"</span> <span class="st">"Roles^2 Model"</span>) <span class="co">///</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[15.3.c] Comparison of Predictions for Various Functional Forms of Roles"</span>) <span class="co">///</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="bn">ytitle</span>(<span class="st">"Mastery"</span>) <span class="bn">xtitle</span>(<span class="st">"Number of Social Roles"</span>) <span class="co">///</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(pos(6) <span class="ot">row</span>(1))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>*15.3.c - Combine predictions into one <span class="kw">graph</span> <span class="kw">using</span> combomarginsplot <span class="kw">for</span> comparison</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>combomarginsplot prs_nom prs_sq, <span class="co">///</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    labels(<span class="st">"Categorical Model"</span> <span class="st">"Roles^2 Model"</span>) <span class="co">///</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[15.3.c] Comparison of Predictions for Various Functional Forms of Roles"</span>) <span class="co">///</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="bn">ytitle</span>(<span class="st">"Mastery"</span>) <span class="bn">xtitle</span>(<span class="st">"Number of Social Roles"</span>) <span class="co">///</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(pos(6) <span class="ot">row</span>(1))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>  Variables that uniquely identify margins: role _filenumber</code></pre>
 </div>
 <p><img src="fig/dvs-15_3_c-mastery_roles2.png" class="img-fluid" style="width:80.0%" alt="The two sets of predictions overlaid: the categorical model (red) and the roles squared model (light blue) agree closely from 3 to 9 roles and differ mainly at 0, 1, 2, and 10 roles, where the categorical model's confidence intervals are wide."></p>
+</div>
+<div id="tabset-3-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-3-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 15.3.c - Combine predictions into one graph for comparison</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>both_preds <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(<span class="st">"Categorical Model"</span> <span class="ot">=</span> prs_nom, <span class="st">"Roles^2 Model"</span> <span class="ot">=</span> prs_sq,</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>                        <span class="at">.id =</span> <span class="st">"model"</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(both_preds, <span class="fu">aes</span>(<span class="at">x =</span> role, <span class="at">y =</span> estimate, <span class="at">color =</span> model)) <span class="sc">+</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_errorbar</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> conf.low, <span class="at">ymax =</span> conf.high), <span class="at">width =</span> .<span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">10</span>) <span class="sc">+</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">+</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Number of Social Roles"</span>, <span class="at">y =</span> <span class="st">"Mastery"</span>, <span class="at">color =</span> <span class="st">""</span>,</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[15.3.c] Comparison of Predictions for Various Functional Forms of Roles"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="15-3-iv-as-nominal_files/figure-html/unnamed-chunk-3-1.png" class="img-fluid figure-img" style="width:80.0%" alt="The two sets of predictions overlaid: the categorical model (red) and the roles squared model (light blue) agree closely from 1 to 9 roles but differ at 0 roles (about -1.1 vs -0.73) and at 10 roles."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 </section>
 <section id="using-combomarginsplot-to-overlay-marginsplots" class="level2">
 <h2 class="anchored" data-anchor-id="using-combomarginsplot-to-overlay-marginsplots">Using combomarginsplot to overlay marginsplots</h2>
@@ -2336,6 +2450,7 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <li>Use <strong>combomarginsplot</strong> to overlay the predictions</li>
 <li>Add the <strong>labels( )</strong> option to label each set of predictions</li>
 </ul></li>
+<li>In R, stack the predictions from each model with <strong>bind_rows( )</strong> and color them by model</li>
 </ul>
 <section id="example-2-education-in-years" class="level3">
 <h3 class="anchored" data-anchor-id="example-2-education-in-years">Example 2: Education in years</h3>
@@ -2345,56 +2460,140 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <li>Use education in years as IV</li>
 </ul></li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-4-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-1" role="tab" aria-controls="tabset-4-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-4-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-2" role="tab" aria-controls="tabset-4-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-4-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-4-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>usetdm cda_gss, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>usetdm cda_gss, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Loading dataset...
 (cda_gss.dta |  GSS 1972-2021 CDA - Categorical Data Analysis | date created 202
 &gt; 3)</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">codebook</span> freespchSS edyrs, c</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">codebook</span> freespchSS edyrs, c</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Variable      Obs Unique      Mean  Min  Max  Label
 --------------------------------------------------------------------------------
 freespchSS  40269     97  .6264342    0    1  Support for free speech SS
 edyrs       68603     21  12.97949    0   20  Education in Years
 --------------------------------------------------------------------------------</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>*15.3.<span class="kw">d</span> - plot smoothed relationship</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> <span class="kw">scatter</span> freespchSS edyrs, jitter(3) || <span class="co">///</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    lpolyci freespchSS edyrs, bwidth(1.3) || <span class="co">///</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    , <span class="bn">legend</span>(<span class="kw">off</span>) <span class="bn">ytitle</span>(<span class="st">"Support for free speech"</span>) xlab(0(2)20) <span class="co">///</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">"Educational years completed"</span>) <span class="co">///</span></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[15.3.d] Smoothed relationship of education and support for free speech rights"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>*15.3.<span class="kw">d</span> - plot smoothed relationship</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> <span class="kw">scatter</span> freespchSS edyrs, jitter(3) || <span class="co">///</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    lpolyci freespchSS edyrs, bwidth(1.3) || <span class="co">///</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    , <span class="bn">legend</span>(<span class="kw">off</span>) <span class="bn">ytitle</span>(<span class="st">"Support for free speech"</span>) xlab(0(2)20) <span class="co">///</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">"Educational years completed"</span>) <span class="co">///</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[15.3.d] Smoothed relationship of education and support for free speech rights"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><img src="fig/dvs-15_3_d-freespch_edyrs.png" class="img-fluid" style="width:80.0%" alt="Jittered scatterplot of support for free speech (0 to 1) by years of education (0 to 20), dense red columns of points with a light blue local polynomial line and shaded confidence band: the line falls from about 0.39 at 0 years to about 0.31 at 3 to 5 years, then rises steadily to about 0.84 at 20 years."></p>
+</div>
+<div id="tabset-4-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-4-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>gss <span class="ot">&lt;-</span> <span class="fu">read_dta</span>(<span class="st">"https://tdmize.github.io/data/data/cda_gss.dta"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">zap_missing</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(freespchSS), <span class="sc">!</span><span class="fu">is.na</span>(edyrs))</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">select</span>(gss, freespchSS, edyrs))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code>   freespchSS         edyrs      
+ Min.   :0.0000   Min.   : 0.00  
+ 1st Qu.:0.3571   1st Qu.:12.00  
+ Median :0.7059   Median :12.00  
+ Mean   :0.6268   Mean   :12.95  
+ 3rd Qu.:0.9286   3rd Qu.:15.00  
+ Max.   :1.0000   Max.   :20.00  </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 15.3.d - plot smoothed relationship</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(gss, <span class="fu">aes</span>(<span class="at">x =</span> edyrs, <span class="at">y =</span> freespchSS)) <span class="sc">+</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_jitter</span>(<span class="at">width =</span> .<span class="dv">3</span>, <span class="at">height =</span> .<span class="dv">02</span>, <span class="at">alpha =</span> .<span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"gam"</span>, <span class="at">formula =</span> y <span class="sc">~</span> <span class="fu">s</span>(x, <span class="at">bs =</span> <span class="st">"cs"</span>), <span class="at">color =</span> <span class="st">"red3"</span>) <span class="sc">+</span>  <span class="co"># smoothed line + CI</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">20</span>, <span class="dv">2</span>)) <span class="sc">+</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Educational years completed"</span>, <span class="at">y =</span> <span class="st">"Support for free speech"</span>,</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[15.3.d] Smoothed relationship of education and support for free speech rights"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="15-3-iv-as-nominal_files/figure-html/unnamed-chunk-4-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Jittered scatterplot of support for free speech (0 to 1) by years of education (0 to 20), dense columns of points at each year, with a red smoothed line and confidence band that dips from about 0.39 at 0 years to about 0.32 at 5 years and then rises to about 0.85 at 20 years."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-5-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-1" role="tab" aria-controls="tabset-5-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-5-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-2" role="tab" aria-controls="tabset-5-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-5-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-5-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>*15.3.<span class="fu">e</span> - Treat edyrs <span class="kw">as</span> nominal to assess functional form</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">reg</span> freespchSS i.edyrs</span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> ed_nom</span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(edyrs=(0(1)20)) <span class="kw">saving</span>(pr_nom, <span class="kw">replace</span>)</span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>*Try c.edyrs</span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">reg</span> freespchSS c.edyrs</span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> ed1</span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(edyrs=(0(1)20)) <span class="kw">saving</span>(pr_lin, <span class="kw">replace</span>)</span>
-<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>*Try edyrs^2</span>
-<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">reg</span> freespchSS c.edyrs##c.edyrs</span>
-<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> ed2</span>
-<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(edyrs=(0(1)20)) <span class="kw">saving</span>(pr_sq, <span class="kw">replace</span>)</span>
-<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>*Try edyrs^3</span>
-<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">reg</span> freespchSS c.edyrs##c.edyrs##c.edyrs</span>
-<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> ed3</span>
-<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(edyrs=(0(1)20)) <span class="kw">saving</span>(pr_cub, <span class="kw">replace</span>)</span>
-<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>*Compare predictions from each <span class="kw">model</span></span>
-<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>combomarginsplot pr_nom pr_lin pr_sq pr_cub, <span class="co">///</span></span>
-<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a>    labels(<span class="st">"Categorical Model"</span> <span class="st">"{it:edyrs}{sup:1} Model"</span> <span class="co">///</span></span>
-<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a>        <span class="st">"{it:edyrs}{sup:2} Model"</span> <span class="st">"{it:edyrs}{sup:3} Model"</span>) <span class="co">///</span></span>
-<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[15.3.e] Comparison of Predictions for Various Functional Forms of Educ. Years"</span>) <span class="co">///</span></span>
-<span id="cb15-22"><a href="#cb15-22" aria-hidden="true" tabindex="-1"></a>    <span class="bn">ytitle</span>(<span class="st">"Support for free speech"</span>) <span class="co">///</span></span>
-<span id="cb15-23"><a href="#cb15-23" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(pos(6) <span class="ot">row</span>(1))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>*15.3.<span class="fu">e</span> - Treat edyrs <span class="kw">as</span> nominal to assess functional form</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">reg</span> freespchSS i.edyrs</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> ed_nom</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(edyrs=(0(1)20)) <span class="kw">saving</span>(pr_nom, <span class="kw">replace</span>)</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>*Try c.edyrs</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">reg</span> freespchSS c.edyrs</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> ed1</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(edyrs=(0(1)20)) <span class="kw">saving</span>(pr_lin, <span class="kw">replace</span>)</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>*Try edyrs^2</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">reg</span> freespchSS c.edyrs##c.edyrs</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> ed2</span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(edyrs=(0(1)20)) <span class="kw">saving</span>(pr_sq, <span class="kw">replace</span>)</span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>*Try edyrs^3</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">reg</span> freespchSS c.edyrs##c.edyrs##c.edyrs</span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> ed3</span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(edyrs=(0(1)20)) <span class="kw">saving</span>(pr_cub, <span class="kw">replace</span>)</span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a>*Compare predictions from each <span class="kw">model</span></span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a>combomarginsplot pr_nom pr_lin pr_sq pr_cub, <span class="co">///</span></span>
+<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a>    labels(<span class="st">"Categorical Model"</span> <span class="st">"{it:edyrs}{sup:1} Model"</span> <span class="co">///</span></span>
+<span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a>        <span class="st">"{it:edyrs}{sup:2} Model"</span> <span class="st">"{it:edyrs}{sup:3} Model"</span>) <span class="co">///</span></span>
+<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[15.3.e] Comparison of Predictions for Various Functional Forms of Educ. Years"</span>) <span class="co">///</span></span>
+<span id="cb21-22"><a href="#cb21-22" aria-hidden="true" tabindex="-1"></a>    <span class="bn">ytitle</span>(<span class="st">"Support for free speech"</span>) <span class="co">///</span></span>
+<span id="cb21-23"><a href="#cb21-23" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(pos(6) <span class="ot">row</span>(1))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>  Variables that uniquely identify margins: edyrs _filenumber</code></pre>
 </div>
 <p><img src="fig/dvs-15_3_e-freespch_edyrs.png" class="img-fluid" style="width:80.0%" alt="Predicted support for free speech by years of education from four models, lines with markers and capped intervals: the categorical model (red) and the cubic model (gray) both dip from about 0.4 at 0 years to 0.3 at 3 to 5 years before rising to about 0.84 at 20; the linear (light blue) and quadratic (black) models rise steadily from about 0.1 to 0.93 and miss the dip at low education."></p>
+</div>
+<div id="tabset-5-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-5-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 15.3.e - Treat edyrs as nominal to assess functional form; then try edyrs, edyrs^2, edyrs^3</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>ed_nom <span class="ot">&lt;-</span> <span class="fu">lm</span>(freespchSS <span class="sc">~</span> <span class="fu">factor</span>(edyrs), <span class="at">data =</span> gss)</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>ed1    <span class="ot">&lt;-</span> <span class="fu">lm</span>(freespchSS <span class="sc">~</span> edyrs, <span class="at">data =</span> gss)</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>ed2    <span class="ot">&lt;-</span> <span class="fu">lm</span>(freespchSS <span class="sc">~</span> <span class="fu">poly</span>(edyrs, <span class="dv">2</span>, <span class="at">raw =</span> <span class="cn">TRUE</span>), <span class="at">data =</span> gss)</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>ed3    <span class="ot">&lt;-</span> <span class="fu">lm</span>(freespchSS <span class="sc">~</span> <span class="fu">poly</span>(edyrs, <span class="dv">3</span>, <span class="at">raw =</span> <span class="cn">TRUE</span>), <span class="at">data =</span> gss)</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Compare predictions from each model</span></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>ed_preds <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Categorical Model"</span> <span class="ot">=</span> <span class="fu">predictions</span>(ed_nom, <span class="at">newdata =</span> <span class="fu">datagrid</span>(<span class="at">edyrs =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">20</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">edyrs =</span> <span class="fu">as.numeric</span>(<span class="fu">as.character</span>(edyrs))),</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>  <span class="st">"edyrs^1 Model"</span>     <span class="ot">=</span> <span class="fu">predictions</span>(ed1, <span class="at">newdata =</span> <span class="fu">datagrid</span>(<span class="at">edyrs =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">20</span>)),</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>  <span class="st">"edyrs^2 Model"</span>     <span class="ot">=</span> <span class="fu">predictions</span>(ed2, <span class="at">newdata =</span> <span class="fu">datagrid</span>(<span class="at">edyrs =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">20</span>)),</span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>  <span class="st">"edyrs^3 Model"</span>     <span class="ot">=</span> <span class="fu">predictions</span>(ed3, <span class="at">newdata =</span> <span class="fu">datagrid</span>(<span class="at">edyrs =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">20</span>)),</span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">.id =</span> <span class="st">"model"</span>)</span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(ed_preds, <span class="fu">aes</span>(<span class="at">x =</span> edyrs, <span class="at">y =</span> estimate, <span class="at">color =</span> model)) <span class="sc">+</span></span>
+<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb23-18"><a href="#cb23-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb23-19"><a href="#cb23-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_errorbar</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> conf.low, <span class="at">ymax =</span> conf.high), <span class="at">width =</span> .<span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb23-20"><a href="#cb23-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">20</span>, <span class="dv">2</span>)) <span class="sc">+</span></span>
+<span id="cb23-21"><a href="#cb23-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">+</span></span>
+<span id="cb23-22"><a href="#cb23-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Educational years completed"</span>, <span class="at">y =</span> <span class="st">"Support for free speech"</span>, <span class="at">color =</span> <span class="st">""</span>,</span>
+<span id="cb23-23"><a href="#cb23-23" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[15.3.e] Comparison of Predictions for Various Functional Forms of Educ. Years"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="15-3-iv-as-nominal_files/figure-html/unnamed-chunk-5-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Predicted support for free speech by years of education from four models, lines with markers and capped intervals: the categorical model (red) and the cubic model (gray) both dip at low education and level off near 0.84 at 18 to 20 years, while the linear (light blue) and quadratic (black) models rise steadily from about 0.1 to about 0.92."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-6-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-6-1" role="tab" aria-controls="tabset-6-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-6-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-6-2" role="tab" aria-controls="tabset-6-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-6-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-6-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">table</span> ed_nom ed1 ed2 ed3, <span class="co">///</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"Support for free speech by education in years"</span>) <span class="co">///</span></span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    b(%5.3f) <span class="kw">star</span>(.05 .01 .001) stat(r2 bic) <span class="kw">stfmt</span>(%9.3f) vsquish</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">table</span> ed_nom ed1 ed2 ed3, <span class="co">///</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"Support for free speech by education in years"</span>) <span class="co">///</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>    b(%5.3f) <span class="kw">star</span>(.05 .01 .001) stat(r2 bic) <span class="kw">stfmt</span>(%9.3f) vsquish</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Support for free speech by education in years
 
 --------------------------------------------------------------------------
@@ -2433,6 +2632,477 @@ edyrs       68603     21  12.97949    0   20  Education in Years
          bic | 14965.702      15307.817      15313.246      14855.542     
 --------------------------------------------------------------------------
                                      Legend: * p&lt;.05; ** p&lt;.01; *** p&lt;.001</code></pre>
+</div>
+</div>
+<div id="tabset-6-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-6-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="fu">modelsummary</span>(<span class="fu">list</span>(ed_nom, ed1, ed2, ed3), <span class="at">stars =</span> <span class="fu">c</span>(<span class="st">"*"</span> <span class="ot">=</span> .<span class="dv">05</span>, <span class="st">"**"</span> <span class="ot">=</span> .<span class="dv">01</span>, <span class="st">"***"</span> <span class="ot">=</span> .<span class="dv">001</span>),</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">fmt =</span> <span class="dv">3</span>, <span class="at">gof_map =</span> <span class="fu">c</span>(<span class="st">"nobs"</span>, <span class="st">"r.squared"</span>, <span class="st">"bic"</span>),</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>             <span class="at">title =</span> <span class="st">"Support for free speech by education in years"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<!-- preamble start -->
+
+    <script src="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.js"></script>
+
+    <script>
+      // Create table-specific functions using external factory
+      const tableFns_yse0aipnafxeh5pfybz1 = TinyTable.createTableFunctions("tinytable_yse0aipnafxeh5pfybz1");
+      // tinytable span after
+      window.addEventListener('load', function () {
+          var cellsToStyle = [
+            // tinytable style arrays after
+          { positions: [ { i: '57', j: 2 }, { i: '57', j: 3 }, { i: '57', j: 4 }, { i: '57', j: 5 } ], css_id: 'tinytable_css_8t1g2cna4slblqx09dob',}, 
+          { positions: [ { i: '54', j: 2 }, { i: '54', j: 3 }, { i: '54', j: 4 }, { i: '54', j: 5 } ], css_id: 'tinytable_css_oknmik8k3j0cw1t6nsde',}, 
+          { positions: [ { i: '1', j: 2 }, { i: '2', j: 2 }, { i: '3', j: 2 }, { i: '4', j: 2 }, { i: '5', j: 2 }, { i: '6', j: 2 }, { i: '7', j: 2 }, { i: '8', j: 2 }, { i: '9', j: 2 }, { i: '10', j: 2 }, { i: '11', j: 2 }, { i: '12', j: 2 }, { i: '13', j: 2 }, { i: '14', j: 2 }, { i: '15', j: 2 }, { i: '16', j: 2 }, { i: '17', j: 2 }, { i: '18', j: 2 }, { i: '19', j: 2 }, { i: '20', j: 2 }, { i: '21', j: 2 }, { i: '22', j: 2 }, { i: '23', j: 2 }, { i: '24', j: 2 }, { i: '25', j: 2 }, { i: '26', j: 2 }, { i: '27', j: 2 }, { i: '28', j: 2 }, { i: '29', j: 2 }, { i: '30', j: 2 }, { i: '31', j: 2 }, { i: '32', j: 2 }, { i: '33', j: 2 }, { i: '34', j: 2 }, { i: '35', j: 2 }, { i: '36', j: 2 }, { i: '37', j: 2 }, { i: '38', j: 2 }, { i: '39', j: 2 }, { i: '40', j: 2 }, { i: '41', j: 2 }, { i: '42', j: 2 }, { i: '43', j: 2 }, { i: '44', j: 2 }, { i: '45', j: 2 }, { i: '46', j: 2 }, { i: '47', j: 2 }, { i: '48', j: 2 }, { i: '49', j: 2 }, { i: '50', j: 2 }, { i: '51', j: 2 }, { i: '52', j: 2 }, { i: '53', j: 2 }, { i: '55', j: 2 }, { i: '56', j: 2 }, { i: '1', j: 3 }, { i: '2', j: 3 }, { i: '3', j: 3 }, { i: '4', j: 3 }, { i: '5', j: 3 }, { i: '6', j: 3 }, { i: '7', j: 3 }, { i: '8', j: 3 }, { i: '9', j: 3 }, { i: '10', j: 3 }, { i: '11', j: 3 }, { i: '12', j: 3 }, { i: '13', j: 3 }, { i: '14', j: 3 }, { i: '15', j: 3 }, { i: '16', j: 3 }, { i: '17', j: 3 }, { i: '18', j: 3 }, { i: '19', j: 3 }, { i: '20', j: 3 }, { i: '21', j: 3 }, { i: '22', j: 3 }, { i: '23', j: 3 }, { i: '24', j: 3 }, { i: '25', j: 3 }, { i: '26', j: 3 }, { i: '27', j: 3 }, { i: '28', j: 3 }, { i: '29', j: 3 }, { i: '30', j: 3 }, { i: '31', j: 3 }, { i: '32', j: 3 }, { i: '33', j: 3 }, { i: '34', j: 3 }, { i: '35', j: 3 }, { i: '36', j: 3 }, { i: '37', j: 3 }, { i: '38', j: 3 }, { i: '39', j: 3 }, { i: '40', j: 3 }, { i: '41', j: 3 }, { i: '42', j: 3 }, { i: '43', j: 3 }, { i: '44', j: 3 }, { i: '45', j: 3 }, { i: '46', j: 3 }, { i: '47', j: 3 }, { i: '48', j: 3 }, { i: '49', j: 3 }, { i: '50', j: 3 }, { i: '51', j: 3 }, { i: '52', j: 3 }, { i: '53', j: 3 }, { i: '55', j: 3 }, { i: '56', j: 3 }, { i: '1', j: 4 }, { i: '2', j: 4 }, { i: '3', j: 4 }, { i: '4', j: 4 }, { i: '5', j: 4 }, { i: '6', j: 4 }, { i: '7', j: 4 }, { i: '8', j: 4 }, { i: '9', j: 4 }, { i: '10', j: 4 }, { i: '11', j: 4 }, { i: '12', j: 4 }, { i: '13', j: 4 }, { i: '14', j: 4 }, { i: '15', j: 4 }, { i: '16', j: 4 }, { i: '17', j: 4 }, { i: '18', j: 4 }, { i: '19', j: 4 }, { i: '20', j: 4 }, { i: '21', j: 4 }, { i: '22', j: 4 }, { i: '23', j: 4 }, { i: '24', j: 4 }, { i: '25', j: 4 }, { i: '26', j: 4 }, { i: '27', j: 4 }, { i: '28', j: 4 }, { i: '29', j: 4 }, { i: '30', j: 4 }, { i: '31', j: 4 }, { i: '32', j: 4 }, { i: '33', j: 4 }, { i: '34', j: 4 }, { i: '35', j: 4 }, { i: '36', j: 4 }, { i: '37', j: 4 }, { i: '38', j: 4 }, { i: '39', j: 4 }, { i: '40', j: 4 }, { i: '41', j: 4 }, { i: '42', j: 4 }, { i: '43', j: 4 }, { i: '44', j: 4 }, { i: '45', j: 4 }, { i: '46', j: 4 }, { i: '47', j: 4 }, { i: '48', j: 4 }, { i: '49', j: 4 }, { i: '50', j: 4 }, { i: '51', j: 4 }, { i: '52', j: 4 }, { i: '53', j: 4 }, { i: '55', j: 4 }, { i: '56', j: 4 }, { i: '1', j: 5 }, { i: '2', j: 5 }, { i: '3', j: 5 }, { i: '4', j: 5 }, { i: '5', j: 5 }, { i: '6', j: 5 }, { i: '7', j: 5 }, { i: '8', j: 5 }, { i: '9', j: 5 }, { i: '10', j: 5 }, { i: '11', j: 5 }, { i: '12', j: 5 }, { i: '13', j: 5 }, { i: '14', j: 5 }, { i: '15', j: 5 }, { i: '16', j: 5 }, { i: '17', j: 5 }, { i: '18', j: 5 }, { i: '19', j: 5 }, { i: '20', j: 5 }, { i: '21', j: 5 }, { i: '22', j: 5 }, { i: '23', j: 5 }, { i: '24', j: 5 }, { i: '25', j: 5 }, { i: '26', j: 5 }, { i: '27', j: 5 }, { i: '28', j: 5 }, { i: '29', j: 5 }, { i: '30', j: 5 }, { i: '31', j: 5 }, { i: '32', j: 5 }, { i: '33', j: 5 }, { i: '34', j: 5 }, { i: '35', j: 5 }, { i: '36', j: 5 }, { i: '37', j: 5 }, { i: '38', j: 5 }, { i: '39', j: 5 }, { i: '40', j: 5 }, { i: '41', j: 5 }, { i: '42', j: 5 }, { i: '43', j: 5 }, { i: '44', j: 5 }, { i: '45', j: 5 }, { i: '46', j: 5 }, { i: '47', j: 5 }, { i: '48', j: 5 }, { i: '49', j: 5 }, { i: '50', j: 5 }, { i: '51', j: 5 }, { i: '52', j: 5 }, { i: '53', j: 5 }, { i: '55', j: 5 }, { i: '56', j: 5 } ], css_id: 'tinytable_css_63y5fqzp3vig0cdc1ar5',}, 
+          { positions: [ { i: '0', j: 2 }, { i: '0', j: 3 }, { i: '0', j: 4 }, { i: '0', j: 5 } ], css_id: 'tinytable_css_ag9ehrmdftyyqq0eydev',}, 
+          { positions: [ { i: '57', j: 1 } ], css_id: 'tinytable_css_bohsvdlvy779288gaw3p',}, 
+          { positions: [ { i: '54', j: 1 } ], css_id: 'tinytable_css_4l32gobkny5gwrqn5mkf',}, 
+          { positions: [ { i: '1', j: 1 }, { i: '2', j: 1 }, { i: '3', j: 1 }, { i: '4', j: 1 }, { i: '5', j: 1 }, { i: '6', j: 1 }, { i: '7', j: 1 }, { i: '8', j: 1 }, { i: '9', j: 1 }, { i: '10', j: 1 }, { i: '11', j: 1 }, { i: '12', j: 1 }, { i: '13', j: 1 }, { i: '14', j: 1 }, { i: '15', j: 1 }, { i: '16', j: 1 }, { i: '17', j: 1 }, { i: '18', j: 1 }, { i: '19', j: 1 }, { i: '20', j: 1 }, { i: '21', j: 1 }, { i: '22', j: 1 }, { i: '23', j: 1 }, { i: '24', j: 1 }, { i: '25', j: 1 }, { i: '26', j: 1 }, { i: '27', j: 1 }, { i: '28', j: 1 }, { i: '29', j: 1 }, { i: '30', j: 1 }, { i: '31', j: 1 }, { i: '32', j: 1 }, { i: '33', j: 1 }, { i: '34', j: 1 }, { i: '35', j: 1 }, { i: '36', j: 1 }, { i: '37', j: 1 }, { i: '38', j: 1 }, { i: '39', j: 1 }, { i: '40', j: 1 }, { i: '41', j: 1 }, { i: '42', j: 1 }, { i: '43', j: 1 }, { i: '44', j: 1 }, { i: '45', j: 1 }, { i: '46', j: 1 }, { i: '47', j: 1 }, { i: '48', j: 1 }, { i: '49', j: 1 }, { i: '50', j: 1 }, { i: '51', j: 1 }, { i: '52', j: 1 }, { i: '53', j: 1 }, { i: '55', j: 1 }, { i: '56', j: 1 } ], css_id: 'tinytable_css_ztdsq1uocv4xh5cmhcb9',}, 
+          { positions: [ { i: '0', j: 1 } ], css_id: 'tinytable_css_ajozri8d6473sewp4m4c',}, 
+          ];
+
+          // Loop over the arrays to style the cells
+          cellsToStyle.forEach(function (group) {
+              group.positions.forEach(function (cell) {
+                  tableFns_yse0aipnafxeh5pfybz1.styleCell(cell.i, cell.j, group.css_id);
+              });
+          });
+      });
+    </script>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.css">
+    <style>
+    /* tinytable css entries after */
+    #tinytable_yse0aipnafxeh5pfybz1 td.tinytable_css_8t1g2cna4slblqx09dob, #tinytable_yse0aipnafxeh5pfybz1 th.tinytable_css_8t1g2cna4slblqx09dob {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_yse0aipnafxeh5pfybz1 td.tinytable_css_oknmik8k3j0cw1t6nsde, #tinytable_yse0aipnafxeh5pfybz1 th.tinytable_css_oknmik8k3j0cw1t6nsde {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_yse0aipnafxeh5pfybz1 td.tinytable_css_63y5fqzp3vig0cdc1ar5, #tinytable_yse0aipnafxeh5pfybz1 th.tinytable_css_63y5fqzp3vig0cdc1ar5 { text-align: center }
+    #tinytable_yse0aipnafxeh5pfybz1 td.tinytable_css_ag9ehrmdftyyqq0eydev, #tinytable_yse0aipnafxeh5pfybz1 th.tinytable_css_ag9ehrmdftyyqq0eydev {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_yse0aipnafxeh5pfybz1 td.tinytable_css_bohsvdlvy779288gaw3p, #tinytable_yse0aipnafxeh5pfybz1 th.tinytable_css_bohsvdlvy779288gaw3p {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_yse0aipnafxeh5pfybz1 td.tinytable_css_4l32gobkny5gwrqn5mkf, #tinytable_yse0aipnafxeh5pfybz1 th.tinytable_css_4l32gobkny5gwrqn5mkf {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_yse0aipnafxeh5pfybz1 td.tinytable_css_ztdsq1uocv4xh5cmhcb9, #tinytable_yse0aipnafxeh5pfybz1 th.tinytable_css_ztdsq1uocv4xh5cmhcb9 { text-align: left }
+    #tinytable_yse0aipnafxeh5pfybz1 td.tinytable_css_ajozri8d6473sewp4m4c, #tinytable_yse0aipnafxeh5pfybz1 th.tinytable_css_ajozri8d6473sewp4m4c {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    </style>
+    <div class="container">
+      <table class="tinytable" id="tinytable_yse0aipnafxeh5pfybz1" style="width: auto; margin-left: auto; margin-right: auto;" data-quarto-disable-processing="true">
+        <caption>Support for free speech by education in years</caption>
+        <thead>
+              <tr>
+                <th scope="col" data-row="0" data-col="1"> </th>
+                <th scope="col" data-row="0" data-col="2">(1)</th>
+                <th scope="col" data-row="0" data-col="3">(2)</th>
+                <th scope="col" data-row="0" data-col="4">(3)</th>
+                <th scope="col" data-row="0" data-col="5">(4)</th>
+              </tr>
+        </thead>
+        <tfoot><tr><td colspan="5">* p &lt; 0.05, ** p &lt; 0.01, *** p &lt; 0.001</td></tr></tfoot>
+        <tbody>
+                <tr>
+                  <td data-row="1" data-col="1">(Intercept)</td>
+                  <td data-row="1" data-col="2">0.397***</td>
+                  <td data-row="1" data-col="3">0.081***</td>
+                  <td data-row="1" data-col="4">0.109***</td>
+                  <td data-row="1" data-col="5">0.455***</td>
+                </tr>
+                <tr>
+                  <td data-row="2" data-col="1"></td>
+                  <td data-row="2" data-col="2">(0.032)</td>
+                  <td data-row="2" data-col="3">(0.006)</td>
+                  <td data-row="2" data-col="4">(0.014)</td>
+                  <td data-row="2" data-col="5">(0.021)</td>
+                </tr>
+                <tr>
+                  <td data-row="3" data-col="1">factor(edyrs)1</td>
+                  <td data-row="3" data-col="2">-0.041</td>
+                  <td data-row="3" data-col="3"></td>
+                  <td data-row="3" data-col="4"></td>
+                  <td data-row="3" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="4" data-col="1"></td>
+                  <td data-row="4" data-col="2">(0.067)</td>
+                  <td data-row="4" data-col="3"></td>
+                  <td data-row="4" data-col="4"></td>
+                  <td data-row="4" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="5" data-col="1">factor(edyrs)2</td>
+                  <td data-row="5" data-col="2">-0.004</td>
+                  <td data-row="5" data-col="3"></td>
+                  <td data-row="5" data-col="4"></td>
+                  <td data-row="5" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="6" data-col="1"></td>
+                  <td data-row="6" data-col="2">(0.045)</td>
+                  <td data-row="6" data-col="3"></td>
+                  <td data-row="6" data-col="4"></td>
+                  <td data-row="6" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="7" data-col="1">factor(edyrs)3</td>
+                  <td data-row="7" data-col="2">-0.096*</td>
+                  <td data-row="7" data-col="3"></td>
+                  <td data-row="7" data-col="4"></td>
+                  <td data-row="7" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="8" data-col="1"></td>
+                  <td data-row="8" data-col="2">(0.040)</td>
+                  <td data-row="8" data-col="3"></td>
+                  <td data-row="8" data-col="4"></td>
+                  <td data-row="8" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="9" data-col="1">factor(edyrs)4</td>
+                  <td data-row="9" data-col="2">-0.093*</td>
+                  <td data-row="9" data-col="3"></td>
+                  <td data-row="9" data-col="4"></td>
+                  <td data-row="9" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="10" data-col="1"></td>
+                  <td data-row="10" data-col="2">(0.038)</td>
+                  <td data-row="10" data-col="3"></td>
+                  <td data-row="10" data-col="4"></td>
+                  <td data-row="10" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="11" data-col="1">factor(edyrs)5</td>
+                  <td data-row="11" data-col="2">-0.104**</td>
+                  <td data-row="11" data-col="3"></td>
+                  <td data-row="11" data-col="4"></td>
+                  <td data-row="11" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="12" data-col="1"></td>
+                  <td data-row="12" data-col="2">(0.037)</td>
+                  <td data-row="12" data-col="3"></td>
+                  <td data-row="12" data-col="4"></td>
+                  <td data-row="12" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="13" data-col="1">factor(edyrs)6</td>
+                  <td data-row="13" data-col="2">-0.036</td>
+                  <td data-row="13" data-col="3"></td>
+                  <td data-row="13" data-col="4"></td>
+                  <td data-row="13" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="14" data-col="1"></td>
+                  <td data-row="14" data-col="2">(0.034)</td>
+                  <td data-row="14" data-col="3"></td>
+                  <td data-row="14" data-col="4"></td>
+                  <td data-row="14" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="15" data-col="1">factor(edyrs)7</td>
+                  <td data-row="15" data-col="2">-0.069*</td>
+                  <td data-row="15" data-col="3"></td>
+                  <td data-row="15" data-col="4"></td>
+                  <td data-row="15" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="16" data-col="1"></td>
+                  <td data-row="16" data-col="2">(0.034)</td>
+                  <td data-row="16" data-col="3"></td>
+                  <td data-row="16" data-col="4"></td>
+                  <td data-row="16" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="17" data-col="1">factor(edyrs)8</td>
+                  <td data-row="17" data-col="2">-0.032</td>
+                  <td data-row="17" data-col="3"></td>
+                  <td data-row="17" data-col="4"></td>
+                  <td data-row="17" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="18" data-col="1"></td>
+                  <td data-row="18" data-col="2">(0.033)</td>
+                  <td data-row="18" data-col="3"></td>
+                  <td data-row="18" data-col="4"></td>
+                  <td data-row="18" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="19" data-col="1">factor(edyrs)9</td>
+                  <td data-row="19" data-col="2">0.032</td>
+                  <td data-row="19" data-col="3"></td>
+                  <td data-row="19" data-col="4"></td>
+                  <td data-row="19" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="20" data-col="1"></td>
+                  <td data-row="20" data-col="2">(0.033)</td>
+                  <td data-row="20" data-col="3"></td>
+                  <td data-row="20" data-col="4"></td>
+                  <td data-row="20" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="21" data-col="1">factor(edyrs)10</td>
+                  <td data-row="21" data-col="2">0.069*</td>
+                  <td data-row="21" data-col="3"></td>
+                  <td data-row="21" data-col="4"></td>
+                  <td data-row="21" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="22" data-col="1"></td>
+                  <td data-row="22" data-col="2">(0.032)</td>
+                  <td data-row="22" data-col="3"></td>
+                  <td data-row="22" data-col="4"></td>
+                  <td data-row="22" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="23" data-col="1">factor(edyrs)11</td>
+                  <td data-row="23" data-col="2">0.120***</td>
+                  <td data-row="23" data-col="3"></td>
+                  <td data-row="23" data-col="4"></td>
+                  <td data-row="23" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="24" data-col="1"></td>
+                  <td data-row="24" data-col="2">(0.032)</td>
+                  <td data-row="24" data-col="3"></td>
+                  <td data-row="24" data-col="4"></td>
+                  <td data-row="24" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="25" data-col="1">factor(edyrs)12</td>
+                  <td data-row="25" data-col="2">0.183***</td>
+                  <td data-row="25" data-col="3"></td>
+                  <td data-row="25" data-col="4"></td>
+                  <td data-row="25" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="26" data-col="1"></td>
+                  <td data-row="26" data-col="2">(0.032)</td>
+                  <td data-row="26" data-col="3"></td>
+                  <td data-row="26" data-col="4"></td>
+                  <td data-row="26" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="27" data-col="1">factor(edyrs)13</td>
+                  <td data-row="27" data-col="2">0.267***</td>
+                  <td data-row="27" data-col="3"></td>
+                  <td data-row="27" data-col="4"></td>
+                  <td data-row="27" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="28" data-col="1"></td>
+                  <td data-row="28" data-col="2">(0.032)</td>
+                  <td data-row="28" data-col="3"></td>
+                  <td data-row="28" data-col="4"></td>
+                  <td data-row="28" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="29" data-col="1">factor(edyrs)14</td>
+                  <td data-row="29" data-col="2">0.300***</td>
+                  <td data-row="29" data-col="3"></td>
+                  <td data-row="29" data-col="4"></td>
+                  <td data-row="29" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="30" data-col="1"></td>
+                  <td data-row="30" data-col="2">(0.032)</td>
+                  <td data-row="30" data-col="3"></td>
+                  <td data-row="30" data-col="4"></td>
+                  <td data-row="30" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="31" data-col="1">factor(edyrs)15</td>
+                  <td data-row="31" data-col="2">0.342***</td>
+                  <td data-row="31" data-col="3"></td>
+                  <td data-row="31" data-col="4"></td>
+                  <td data-row="31" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="32" data-col="1"></td>
+                  <td data-row="32" data-col="2">(0.032)</td>
+                  <td data-row="32" data-col="3"></td>
+                  <td data-row="32" data-col="4"></td>
+                  <td data-row="32" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="33" data-col="1">factor(edyrs)16</td>
+                  <td data-row="33" data-col="2">0.383***</td>
+                  <td data-row="33" data-col="3"></td>
+                  <td data-row="33" data-col="4"></td>
+                  <td data-row="33" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="34" data-col="1"></td>
+                  <td data-row="34" data-col="2">(0.032)</td>
+                  <td data-row="34" data-col="3"></td>
+                  <td data-row="34" data-col="4"></td>
+                  <td data-row="34" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="35" data-col="1">factor(edyrs)17</td>
+                  <td data-row="35" data-col="2">0.403***</td>
+                  <td data-row="35" data-col="3"></td>
+                  <td data-row="35" data-col="4"></td>
+                  <td data-row="35" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="36" data-col="1"></td>
+                  <td data-row="36" data-col="2">(0.033)</td>
+                  <td data-row="36" data-col="3"></td>
+                  <td data-row="36" data-col="4"></td>
+                  <td data-row="36" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="37" data-col="1">factor(edyrs)18</td>
+                  <td data-row="37" data-col="2">0.421***</td>
+                  <td data-row="37" data-col="3"></td>
+                  <td data-row="37" data-col="4"></td>
+                  <td data-row="37" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="38" data-col="1"></td>
+                  <td data-row="38" data-col="2">(0.033)</td>
+                  <td data-row="38" data-col="3"></td>
+                  <td data-row="38" data-col="4"></td>
+                  <td data-row="38" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="39" data-col="1">factor(edyrs)19</td>
+                  <td data-row="39" data-col="2">0.453***</td>
+                  <td data-row="39" data-col="3"></td>
+                  <td data-row="39" data-col="4"></td>
+                  <td data-row="39" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="40" data-col="1"></td>
+                  <td data-row="40" data-col="2">(0.034)</td>
+                  <td data-row="40" data-col="3"></td>
+                  <td data-row="40" data-col="4"></td>
+                  <td data-row="40" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="41" data-col="1">factor(edyrs)20</td>
+                  <td data-row="41" data-col="2">0.452***</td>
+                  <td data-row="41" data-col="3"></td>
+                  <td data-row="41" data-col="4"></td>
+                  <td data-row="41" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="42" data-col="1"></td>
+                  <td data-row="42" data-col="2">(0.033)</td>
+                  <td data-row="42" data-col="3"></td>
+                  <td data-row="42" data-col="4"></td>
+                  <td data-row="42" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="43" data-col="1">edyrs</td>
+                  <td data-row="43" data-col="2"></td>
+                  <td data-row="43" data-col="3">0.042***</td>
+                  <td data-row="43" data-col="4"></td>
+                  <td data-row="43" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="44" data-col="1"></td>
+                  <td data-row="44" data-col="2"></td>
+                  <td data-row="44" data-col="3">(0.000)</td>
+                  <td data-row="44" data-col="4"></td>
+                  <td data-row="44" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="45" data-col="1">poly(edyrs, 2, raw = TRUE)1</td>
+                  <td data-row="45" data-col="2"></td>
+                  <td data-row="45" data-col="3"></td>
+                  <td data-row="45" data-col="4">0.037***</td>
+                  <td data-row="45" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="46" data-col="1"></td>
+                  <td data-row="46" data-col="2"></td>
+                  <td data-row="46" data-col="3"></td>
+                  <td data-row="46" data-col="4">(0.002)</td>
+                  <td data-row="46" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="47" data-col="1">poly(edyrs, 2, raw = TRUE)2</td>
+                  <td data-row="47" data-col="2"></td>
+                  <td data-row="47" data-col="3"></td>
+                  <td data-row="47" data-col="4">0.000*</td>
+                  <td data-row="47" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="48" data-col="1"></td>
+                  <td data-row="48" data-col="2"></td>
+                  <td data-row="48" data-col="3"></td>
+                  <td data-row="48" data-col="4">(0.000)</td>
+                  <td data-row="48" data-col="5"></td>
+                </tr>
+                <tr>
+                  <td data-row="49" data-col="1">poly(edyrs, 3, raw = TRUE)1</td>
+                  <td data-row="49" data-col="2"></td>
+                  <td data-row="49" data-col="3"></td>
+                  <td data-row="49" data-col="4"></td>
+                  <td data-row="49" data-col="5">-0.083***</td>
+                </tr>
+                <tr>
+                  <td data-row="50" data-col="1"></td>
+                  <td data-row="50" data-col="2"></td>
+                  <td data-row="50" data-col="3"></td>
+                  <td data-row="50" data-col="4"></td>
+                  <td data-row="50" data-col="5">(0.006)</td>
+                </tr>
+                <tr>
+                  <td data-row="51" data-col="1">poly(edyrs, 3, raw = TRUE)2</td>
+                  <td data-row="51" data-col="2"></td>
+                  <td data-row="51" data-col="3"></td>
+                  <td data-row="51" data-col="4"></td>
+                  <td data-row="51" data-col="5">0.012***</td>
+                </tr>
+                <tr>
+                  <td data-row="52" data-col="1"></td>
+                  <td data-row="52" data-col="2"></td>
+                  <td data-row="52" data-col="3"></td>
+                  <td data-row="52" data-col="4"></td>
+                  <td data-row="52" data-col="5">(0.001)</td>
+                </tr>
+                <tr>
+                  <td data-row="53" data-col="1">poly(edyrs, 3, raw = TRUE)3</td>
+                  <td data-row="53" data-col="2"></td>
+                  <td data-row="53" data-col="3"></td>
+                  <td data-row="53" data-col="4"></td>
+                  <td data-row="53" data-col="5">-0.000***</td>
+                </tr>
+                <tr>
+                  <td data-row="54" data-col="1"></td>
+                  <td data-row="54" data-col="2"></td>
+                  <td data-row="54" data-col="3"></td>
+                  <td data-row="54" data-col="4"></td>
+                  <td data-row="54" data-col="5">(0.000)</td>
+                </tr>
+                <tr>
+                  <td data-row="55" data-col="1">Num.Obs.</td>
+                  <td data-row="55" data-col="2">40152</td>
+                  <td data-row="55" data-col="3">40152</td>
+                  <td data-row="55" data-col="4">40152</td>
+                  <td data-row="55" data-col="5">40152</td>
+                </tr>
+                <tr>
+                  <td data-row="56" data-col="1">R2</td>
+                  <td data-row="56" data-col="2">0.183</td>
+                  <td data-row="56" data-col="3">0.172</td>
+                  <td data-row="56" data-col="4">0.172</td>
+                  <td data-row="56" data-col="5">0.182</td>
+                </tr>
+                <tr>
+                  <td data-row="57" data-col="1">BIC</td>
+                  <td data-row="57" data-col="2">14976.3</td>
+                  <td data-row="57" data-col="3">15318.4</td>
+                  <td data-row="57" data-col="4">15323.8</td>
+                  <td data-row="57" data-col="5">14866.1</td>
+                </tr>
+        </tbody>
+      </table>
+    </div>
+<!-- hack to avoid NA insertion in last line -->
+</div>
+</div>
+</div>
+</div>
 </div>
 <div class="callout callout-style-simple callout-note no-icon">
 <div class="callout-body d-flex">

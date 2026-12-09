@@ -2267,6 +2267,10 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <li>In any case, if you need to conduct a balance test with experimental data it is easy with <strong>balanceplot</strong></li>
 </ul></li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
 <div class="stata-run">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://tdmize.github.io/data/data/pmh_tess"</span>, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(pmh2-TESS-01-cleaned.dta | Cleaned TESS Data pmh2 Precarious Male Heterosexuali
@@ -2358,6 +2362,107 @@ Other Race (ref = White) |      0.064 |      0.050 |     -0.063 |      0.305
       HH Income in 1000s |     60.052 |     62.635 |      0.057 |      0.358 </code></pre>
 </div>
 <p><img src="fig/dvs-6_2_a-balanceplot_experiment.png" class="img-fluid" style="width:80.0%" alt="Balance plot comparing the Male Het Past condition with each of the other three conditions (Male Gay Past, Fem Het Past, Fem Gay Past) on age, education, race, and household income. All standardized differences fall within about plus or minus 0.17; the HS degree category has the largest positive differences, about 0.09 to 0.17."></p>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(haven)              <span class="co"># load Stata datasets</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)            <span class="co"># main graphics package</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)              <span class="co"># data manipulation tools</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cobalt)             <span class="co"># balance tables and plots</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cleanplots)         <span class="co"># Mize's graphics scheme</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="do">## Use cleanplots colors, markers, lines, and theme for all graphs ##</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="fu">cleanplots_defaults</span>()</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_update</span>(<span class="at">plot.title.position =</span> <span class="st">"plot"</span>)   <span class="co"># titles start at left edge of graph</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co"># zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>pmh <span class="ot">&lt;-</span> <span class="fu">read_dta</span>(<span class="st">"https://tdmize.github.io/data/data/pmh_tess.dta"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">zap_missing</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(cond, educ, race), as_factor)) <span class="sc">%&gt;%</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">droplevels</span>()</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="co"># 6.2.a - each condition compared with Male Het Past</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="fu">bal.tab</span>(cond <span class="sc">~</span> age <span class="sc">+</span> educ <span class="sc">+</span> race <span class="sc">+</span> hhincome, <span class="at">data =</span> pmh,</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>        <span class="at">binary =</span> <span class="st">"std"</span>, <span class="at">s.d.denom =</span> <span class="st">"pooled"</span>, <span class="at">which.treat =</span> <span class="st">"Male Het Past"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code>Balance by treatment pair
+
+─── Male Het Past (0) vs. Male Gay Past (1) 
+
+Balance Measures
+                     Type Diff.Un
+age               Contin.  0.0220
+educ_No HS         Binary  0.0370
+educ_HS            Binary  0.1685
+educ_Some College  Binary -0.0408
+educ_College       Binary -0.1361
+educ_Graduate      Binary -0.0436
+race_White         Binary -0.1088
+race_Black         Binary  0.1217
+race_Other Race    Binary  0.0022
+race_Hispanic      Binary  0.0399
+hhincome          Contin. -0.0271
+
+Sample sizes
+    Male Het Past Male Gay Past
+All           529           463
+
+─── Male Het Past (0) vs. Fem Het Past (1) ─
+
+Balance Measures
+                     Type Diff.Un
+age               Contin. -0.1060
+educ_No HS         Binary  0.0606
+educ_HS            Binary  0.1625
+educ_Some College  Binary -0.0201
+educ_College       Binary -0.0825
+educ_Graduate      Binary -0.1449
+race_White         Binary  0.0065
+race_Black         Binary  0.0241
+race_Other Race    Binary -0.0397
+race_Hispanic      Binary -0.0012
+hhincome          Contin. -0.0274
+
+Sample sizes
+    Male Het Past Fem Het Past
+All           529          473
+
+─── Male Het Past (0) vs. Fem Gay Past (1) ─
+
+Balance Measures
+                     Type Diff.Un
+age               Contin. -0.0342
+educ_No HS         Binary  0.1101
+educ_HS            Binary  0.0887
+educ_Some College  Binary -0.0240
+educ_College       Binary -0.1370
+educ_Graduate      Binary -0.0181
+race_White         Binary -0.0532
+race_Black         Binary  0.0362
+race_Other Race    Binary -0.0625
+race_Hispanic      Binary  0.0873
+hhincome          Contin.  0.0568
+
+Sample sizes
+    Male Het Past Fem Gay Past
+All           529          524</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">love.plot</span>(cond <span class="sc">~</span> age <span class="sc">+</span> educ <span class="sc">+</span> race <span class="sc">+</span> hhincome, <span class="at">data =</span> pmh,</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>          <span class="at">binary =</span> <span class="st">"std"</span>, <span class="at">s.d.denom =</span> <span class="st">"pooled"</span>, <span class="at">abs =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>          <span class="at">which.treat =</span> <span class="st">"Male Het Past"</span>) <span class="sc">+</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">strip.text =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">9</span>)) <span class="sc">+</span>    <span class="co"># smaller panel titles so they fit</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"[6.2.a] Imbalance across randomly assigned experimental conditions"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6-2-experimental-data_files/figure-html/unnamed-chunk-1-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Balance plot with three panels comparing each experimental condition (Fem Gay Past, Fem Het Past, Male Gay Past) with Male Het Past on age, education, race, and household income. All standardized differences fall within about plus or minus 0.17; the HS category has the largest positive differences in two panels."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <p>*Example based on data from <a href="https://doi.org/10.1177/0003122418759544">Mize and Manago 2018</a></p>
 <section id="table-of-imbalance-statistics-with-significance-tests" class="level2">
 <h2 class="anchored" data-anchor-id="table-of-imbalance-statistics-with-significance-tests">Table of imbalance statistics (with significance tests)</h2>
@@ -2369,6 +2474,7 @@ Other Race (ref = White) |      0.064 |      0.050 |     -0.063 |      0.305
 <li>Does this worry me? No.&nbsp;See <a href="https://doi.org/10.1016/j.ssresearch.2022.102799">Mize and Manago (2022)</a></li>
 </ul></li>
 </ul></li>
+<li>In R, <strong>bal.tab( )</strong> gives the table of standardized differences (without significance tests)</li>
 </ul>
 
 

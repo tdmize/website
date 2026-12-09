@@ -2266,7 +2266,12 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 </ul></li>
 </ul></li>
 <li>Slope graphs also use <a href="https://www.stata.com/manuals/g-2graphtwowaypcarrow.pdf"><strong>twoway pcarrow</strong></a> in Stata</li>
+<li>In R, they also use <strong>geom_segment( )</strong>, with <strong>geom_text( )</strong> to label the values and groups</li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
 <div class="stata-run">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://tdmize.github.io/data/data/gss"</span>, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(gss.dta | GSS 1972 - 2016 Data | DMV Workshop)</code></pre>
@@ -2308,49 +2313,161 @@ Total                         |      62466     100.00
 <span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> right = 1</span>
 <span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> vright = 1.1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(haven)              <span class="co"># load Stata datasets</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)            <span class="co"># main graphics package</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)              <span class="co"># data manipulation tools</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cleanplots)         <span class="co"># Mize's graphics scheme</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="do">## Use cleanplots colors, markers, lines, and theme for all graphs ##</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="fu">cleanplots_defaults</span>()</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_update</span>(<span class="at">plot.title.position =</span> <span class="st">"plot"</span>)   <span class="co"># titles start at left edge of graph</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a><span class="co"># zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA</span></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>gss <span class="ot">&lt;-</span> <span class="fu">read_dta</span>(<span class="st">"https://tdmize.github.io/data/data/gss.dta"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">zap_missing</span>()</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(<span class="fu">as_factor</span>(gss<span class="sc">$</span>helpsick))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code>
+  govt should help                  2    agree with both                  4 people help selves 
+              9240               6304              10035               3055               2548 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Percent saying government is responsible in 1984 and 2016, by political views</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="co"># round( ) gives nice round numbers to make the plot easier to read</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>slopes <span class="ot">&lt;-</span> gss <span class="sc">%&gt;%</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(helpsick), <span class="sc">!</span><span class="fu">is.na</span>(polviews)) <span class="sc">%&gt;%</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">polviews =</span> <span class="fu">as_factor</span>(polviews)) <span class="sc">%&gt;%</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">droplevels</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(polviews) <span class="sc">%&gt;%</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">hs1984 =</span> <span class="fu">round</span>(<span class="fu">mean</span>(helpsickB[year <span class="sc">==</span> <span class="dv">1984</span>], <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">2</span>) <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>            <span class="at">hs2016 =</span> <span class="fu">round</span>(<span class="fu">mean</span>(helpsickB[year <span class="sc">==</span> <span class="dv">2016</span>], <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">2</span>) <span class="sc">*</span> <span class="dv">100</span>)</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>slopes</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code># A tibble: 7 × 3
+  polviews             hs1984 hs2016
+  &lt;fct&gt;                 &lt;dbl&gt;  &lt;dbl&gt;
+1 extremely liberal        68     72
+2 liberal                  54     76
+3 slightly liberal         53     65
+4 moderate                 45     49
+5 slghtly conservative     38     38
+6 conservative             30     25
+7 extrmly conservative     44     31</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" role="tab" aria-controls="tabset-2-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-2-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-2-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>*8.2.a</span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>*Gray arrows with labels to right <span class="kw">of</span> arrow</span>
-<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> pcarrow hs1984 left hs2016 right, <span class="co">///</span></span>
-<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>    yla(20 <span class="st">" "</span> 80 <span class="st">" "</span>, notick <span class="bn">nogrid</span>) ysc(noline) <span class="co">///</span></span>
-<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>    xla(.3 <span class="st">" "</span> .48 <span class="st">"1984"</span> 1.025 <span class="st">"2016 "</span> 1.4 <span class="st">" "</span>, <span class="bn">labsize</span>(medium) notick <span class="bn">nogrid</span>) <span class="co">///</span></span>
-<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">""</span>) xsc(noline) col(gs8) <span class="bn">ytitle</span>(<span class="st">"% (Govt' Responsible)"</span>) <span class="co">///</span></span>
-<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>    || <span class="kw">scatter</span> hs1984 left, mla(hs1984) mlabpos(9) msym(<span class="kw">none</span>) mlabcol(<span class="bn">black</span>) <span class="co">///</span></span>
-<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>    || <span class="kw">scatter</span> hs2016 right, mla(hs2016) mlabpos(3) msym(<span class="kw">none</span>) mlabcol(<span class="bn">black</span>) <span class="co">///</span></span>
-<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>    || <span class="kw">scatter</span> hs2016 vright, mla(polviews) mlabpos(3) ms(<span class="kw">none</span>) <span class="co">///</span></span>
-<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.2.a] Shift in Public Opinion of Government's Responsibility for Healthcare"</span>) <span class="co">///</span></span>
-<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"Percent Saying Government is Responsible"</span>) <span class="bn">legend</span>(<span class="kw">off</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>*8.2.a</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>*Gray arrows with labels to right <span class="kw">of</span> arrow</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> pcarrow hs1984 left hs2016 right, <span class="co">///</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    yla(20 <span class="st">" "</span> 80 <span class="st">" "</span>, notick <span class="bn">nogrid</span>) ysc(noline) <span class="co">///</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    xla(.3 <span class="st">" "</span> .48 <span class="st">"1984"</span> 1.025 <span class="st">"2016 "</span> 1.4 <span class="st">" "</span>, <span class="bn">labsize</span>(medium) notick <span class="bn">nogrid</span>) <span class="co">///</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">""</span>) xsc(noline) col(gs8) <span class="bn">ytitle</span>(<span class="st">"% (Govt' Responsible)"</span>) <span class="co">///</span></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>    || <span class="kw">scatter</span> hs1984 left, mla(hs1984) mlabpos(9) msym(<span class="kw">none</span>) mlabcol(<span class="bn">black</span>) <span class="co">///</span></span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    || <span class="kw">scatter</span> hs2016 right, mla(hs2016) mlabpos(3) msym(<span class="kw">none</span>) mlabcol(<span class="bn">black</span>) <span class="co">///</span></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>    || <span class="kw">scatter</span> hs2016 vright, mla(polviews) mlabpos(3) ms(<span class="kw">none</span>) <span class="co">///</span></span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.2.a] Shift in Public Opinion of Government's Responsibility for Healthcare"</span>) <span class="co">///</span></span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"Percent Saying Government is Responsible"</span>) <span class="bn">legend</span>(<span class="kw">off</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><img src="fig/dvs-8_2_a-slopegraph_helpsick.png" class="img-fluid" style="width:80.0%" alt="Slope graph of the percent saying government is responsible for healthcare in 1984 (left) and 2016 (right) for the seven political views, drawn as gray arrows with the percents at each end and the political view labels on the right: liberal 54 to 76, extremely liberal 68 to 72, slightly liberal 53 to 65, moderate 45 to 49, slightly conservative 38 to 38, extremely conservative 44 to 31, and conservative 30 to 25."></p>
+</div>
+<div id="tabset-2-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-2-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 8.2.a - Gray arrows with labels to right of arrow</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="co"># The x-axis positions: 1 for 1984 and 2 for 2016</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(slopes) <span class="sc">+</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_segment</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">xend =</span> <span class="dv">2</span>, <span class="at">y =</span> hs1984, <span class="at">yend =</span> hs2016),</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>               <span class="at">arrow =</span> <span class="fu">arrow</span>(<span class="at">length =</span> <span class="fu">unit</span>(.<span class="dv">3</span>, <span class="st">"cm"</span>)), <span class="at">color =</span> <span class="st">"gray50"</span>) <span class="sc">+</span></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> hs1984, <span class="at">label =</span> hs1984), <span class="at">hjust =</span> <span class="fl">1.4</span>) <span class="sc">+</span></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="dv">2</span>, <span class="at">y =</span> hs2016, <span class="at">label =</span> hs2016), <span class="at">hjust =</span> <span class="sc">-</span><span class="fl">0.4</span>) <span class="sc">+</span></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="fl">2.15</span>, <span class="at">y =</span> hs2016, <span class="at">label =</span> polviews), <span class="at">hjust =</span> <span class="dv">0</span>) <span class="sc">+</span></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>), <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"1984"</span>, <span class="st">"2016"</span>), <span class="at">limits =</span> <span class="fu">c</span>(.<span class="dv">8</span>, <span class="fl">2.7</span>)) <span class="sc">+</span></span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">axis.text.y =</span> <span class="fu">element_blank</span>(), <span class="at">panel.grid =</span> <span class="fu">element_blank</span>()) <span class="sc">+</span></span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">""</span>, <span class="at">y =</span> <span class="st">"% (Govt' Responsible)"</span>,</span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[8.2.a] Shift in Public Opinion of Government's Responsibility for Healthcare"</span>,</span>
+<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a>       <span class="at">subtitle =</span> <span class="st">"Percent Saying Government is Responsible"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="8-2-slope-graphs_files/figure-html/unnamed-chunk-2-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Slope graph of the percent saying government is responsible for healthcare in 1984 (left) and 2016 (right) for the seven political views, drawn as gray arrows with the percents at each end and the political view labels on the right: liberal 54 to 76, extremely liberal 68 to 72, slightly liberal 53 to 65, moderate 45 to 49, slightly conservative 38 to 38, extremely conservative 44 to 31, and conservative 30 to 25."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-3-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-1" role="tab" aria-controls="tabset-3-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-3-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-2" role="tab" aria-controls="tabset-3-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-3-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-3-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>*8.2.b</span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>*Color-coded arrows with <span class="bn">legend</span></span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> pcarrow hs1984 left hs2016 right <span class="kw">if</span> polviews == 1, <span class="co">///</span></span>
-<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>        col(<span class="bn">blue</span>*1.7) lw(<span class="bn">medthick</span>) <span class="co">///</span></span>
-<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>    || pcarrow hs1984 left hs2016 right <span class="kw">if</span> polviews == 2, <span class="co">///</span></span>
-<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>        col(<span class="bn">blue</span>*1) lw(<span class="bn">medthick</span>) <span class="co">///</span></span>
-<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>    || pcarrow hs1984 left hs2016 right <span class="kw">if</span> polviews == 3, <span class="co">///</span></span>
-<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>        col(<span class="bn">blue</span>*.3) lw(<span class="bn">medthick</span>) <span class="co">///</span></span>
-<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>    || pcarrow hs1984 left hs2016 right <span class="kw">if</span> polviews == 4, <span class="co">///</span></span>
-<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>        col(gs8) lw(<span class="bn">medthick</span>) <span class="co">///</span></span>
-<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>    || pcarrow hs1984 left hs2016 right <span class="kw">if</span> polviews == 5, <span class="co">///</span></span>
-<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>        col(<span class="kw">red</span>*.3) lw(<span class="bn">medthick</span>) <span class="co">///</span></span>
-<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>    || pcarrow hs1984 left hs2016 right <span class="kw">if</span> polviews == 6, <span class="co">///</span></span>
-<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>        col(<span class="kw">red</span>*1) lw(<span class="bn">medthick</span>) <span class="co">///</span></span>
-<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>    || pcarrow hs1984 left hs2016 right <span class="kw">if</span> polviews == 7, <span class="co">///</span></span>
-<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a>        col(<span class="kw">red</span>*1.7) lw(<span class="bn">medthick</span>) <span class="co">///</span></span>
-<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a>    yla(20 <span class="st">" "</span> 80 <span class="st">" "</span>, notick <span class="bn">nogrid</span>) ysc(noline) <span class="co">///</span></span>
-<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a>    xla(.3 <span class="st">" "</span> .48 <span class="st">"1984"</span> 1.025 <span class="st">"2016 "</span> 1.1 <span class="st">" "</span>, <span class="bn">labsize</span>(medium) notick <span class="bn">nogrid</span>) <span class="co">///</span></span>
-<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">""</span>) xsc(noline) <span class="bn">ytitle</span>(<span class="st">"% (Govt' Responsible)"</span>) <span class="co">///</span></span>
-<span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a>    || <span class="kw">scatter</span> hs1984 left, mla(hs1984) mlabpos(9) ms(<span class="kw">none</span>) mlabcol(<span class="bn">black</span>) <span class="co">///</span></span>
-<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a>    || <span class="kw">scatter</span> hs2016 right, mla(hs2016) mlabpos(3) ms(<span class="kw">none</span>) mlabcol(<span class="bn">black</span>) <span class="co">///</span></span>
-<span id="cb21-22"><a href="#cb21-22" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.2.b] Shift in Public Opinion of Government's Responsibility for Healthcare"</span>, span) <span class="co">///</span></span>
-<span id="cb21-23"><a href="#cb21-23" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"Percent Saying Government is Responsible"</span>, span) <span class="co">///</span></span>
-<span id="cb21-24"><a href="#cb21-24" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(1 <span class="st">"Extremely Liberal"</span> 2 <span class="st">"Liberal"</span> 3 <span class="st">"Somewhat Liberal"</span> <span class="co">///</span></span>
-<span id="cb21-25"><a href="#cb21-25" aria-hidden="true" tabindex="-1"></a>        4 <span class="st">"Moderate"</span> 5 <span class="st">"Somewhat Conservative"</span> <span class="co">///</span></span>
-<span id="cb21-26"><a href="#cb21-26" aria-hidden="true" tabindex="-1"></a>        6 <span class="st">"Conservative"</span> 7 <span class="st">"Extremely Conservative"</span>) pos(3))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>*8.2.b</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>*Color-coded arrows with <span class="bn">legend</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> pcarrow hs1984 left hs2016 right <span class="kw">if</span> polviews == 1, <span class="co">///</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>        col(<span class="bn">blue</span>*1.7) lw(<span class="bn">medthick</span>) <span class="co">///</span></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    || pcarrow hs1984 left hs2016 right <span class="kw">if</span> polviews == 2, <span class="co">///</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>        col(<span class="bn">blue</span>*1) lw(<span class="bn">medthick</span>) <span class="co">///</span></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>    || pcarrow hs1984 left hs2016 right <span class="kw">if</span> polviews == 3, <span class="co">///</span></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>        col(<span class="bn">blue</span>*.3) lw(<span class="bn">medthick</span>) <span class="co">///</span></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>    || pcarrow hs1984 left hs2016 right <span class="kw">if</span> polviews == 4, <span class="co">///</span></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>        col(gs8) lw(<span class="bn">medthick</span>) <span class="co">///</span></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>    || pcarrow hs1984 left hs2016 right <span class="kw">if</span> polviews == 5, <span class="co">///</span></span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>        col(<span class="kw">red</span>*.3) lw(<span class="bn">medthick</span>) <span class="co">///</span></span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>    || pcarrow hs1984 left hs2016 right <span class="kw">if</span> polviews == 6, <span class="co">///</span></span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>        col(<span class="kw">red</span>*1) lw(<span class="bn">medthick</span>) <span class="co">///</span></span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>    || pcarrow hs1984 left hs2016 right <span class="kw">if</span> polviews == 7, <span class="co">///</span></span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>        col(<span class="kw">red</span>*1.7) lw(<span class="bn">medthick</span>) <span class="co">///</span></span>
+<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a>    yla(20 <span class="st">" "</span> 80 <span class="st">" "</span>, notick <span class="bn">nogrid</span>) ysc(noline) <span class="co">///</span></span>
+<span id="cb26-18"><a href="#cb26-18" aria-hidden="true" tabindex="-1"></a>    xla(.3 <span class="st">" "</span> .48 <span class="st">"1984"</span> 1.025 <span class="st">"2016 "</span> 1.1 <span class="st">" "</span>, <span class="bn">labsize</span>(medium) notick <span class="bn">nogrid</span>) <span class="co">///</span></span>
+<span id="cb26-19"><a href="#cb26-19" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">""</span>) xsc(noline) <span class="bn">ytitle</span>(<span class="st">"% (Govt' Responsible)"</span>) <span class="co">///</span></span>
+<span id="cb26-20"><a href="#cb26-20" aria-hidden="true" tabindex="-1"></a>    || <span class="kw">scatter</span> hs1984 left, mla(hs1984) mlabpos(9) ms(<span class="kw">none</span>) mlabcol(<span class="bn">black</span>) <span class="co">///</span></span>
+<span id="cb26-21"><a href="#cb26-21" aria-hidden="true" tabindex="-1"></a>    || <span class="kw">scatter</span> hs2016 right, mla(hs2016) mlabpos(3) ms(<span class="kw">none</span>) mlabcol(<span class="bn">black</span>) <span class="co">///</span></span>
+<span id="cb26-22"><a href="#cb26-22" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.2.b] Shift in Public Opinion of Government's Responsibility for Healthcare"</span>, span) <span class="co">///</span></span>
+<span id="cb26-23"><a href="#cb26-23" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"Percent Saying Government is Responsible"</span>, span) <span class="co">///</span></span>
+<span id="cb26-24"><a href="#cb26-24" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(1 <span class="st">"Extremely Liberal"</span> 2 <span class="st">"Liberal"</span> 3 <span class="st">"Somewhat Liberal"</span> <span class="co">///</span></span>
+<span id="cb26-25"><a href="#cb26-25" aria-hidden="true" tabindex="-1"></a>        4 <span class="st">"Moderate"</span> 5 <span class="st">"Somewhat Conservative"</span> <span class="co">///</span></span>
+<span id="cb26-26"><a href="#cb26-26" aria-hidden="true" tabindex="-1"></a>        6 <span class="st">"Conservative"</span> 7 <span class="st">"Extremely Conservative"</span>) pos(3))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><img src="fig/dvs-8_2_b-slopegraph_helpsick-color.png" class="img-fluid" style="width:80.0%" alt="The same slope graph with color-coded arrows and a legend on the right: shades of blue for the liberal groups (darkest for extremely liberal), gray for moderate, and shades of red for the conservative groups (darkest for extremely conservative); the liberal arrows rise and the conservative arrows are flat or fall."></p>
+</div>
+<div id="tabset-3-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-3-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Blues for liberals, gray for moderates, reds for conservatives</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>view_colors <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"navy"</span>, <span class="st">"royalblue"</span>, <span class="st">"lightskyblue"</span>, <span class="st">"gray60"</span>,</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"lightpink"</span>, <span class="st">"red"</span>, <span class="st">"darkred"</span>)</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a><span class="co"># 8.2.b - Color-coded arrows with legend</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(slopes) <span class="sc">+</span></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_segment</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">xend =</span> <span class="dv">2</span>, <span class="at">y =</span> hs1984, <span class="at">yend =</span> hs2016, <span class="at">color =</span> polviews),</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>               <span class="at">arrow =</span> <span class="fu">arrow</span>(<span class="at">length =</span> <span class="fu">unit</span>(.<span class="dv">3</span>, <span class="st">"cm"</span>)), <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> hs1984, <span class="at">label =</span> hs1984), <span class="at">hjust =</span> <span class="fl">1.4</span>) <span class="sc">+</span></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="dv">2</span>, <span class="at">y =</span> hs2016, <span class="at">label =</span> hs2016), <span class="at">hjust =</span> <span class="sc">-</span><span class="fl">0.4</span>) <span class="sc">+</span></span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> view_colors) <span class="sc">+</span></span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>), <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"1984"</span>, <span class="st">"2016"</span>), <span class="at">limits =</span> <span class="fu">c</span>(.<span class="dv">8</span>, <span class="fl">2.2</span>)) <span class="sc">+</span></span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">axis.text.y =</span> <span class="fu">element_blank</span>(), <span class="at">panel.grid =</span> <span class="fu">element_blank</span>()) <span class="sc">+</span></span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">""</span>, <span class="at">y =</span> <span class="st">"% (Govt' Responsible)"</span>, <span class="at">color =</span> <span class="st">""</span>,</span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[8.2.b] Shift in Public Opinion of Government's Responsibility for Healthcare"</span>,</span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a>       <span class="at">subtitle =</span> <span class="st">"Percent Saying Government is Responsible"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="8-2-slope-graphs_files/figure-html/unnamed-chunk-3-1.png" class="img-fluid figure-img" style="width:80.0%" alt="The same slope graph with color-coded arrows and a legend on the right: shades of blue for the liberal groups (navy for extremely liberal), gray for moderate, and shades of red for the conservative groups (dark red for extremely conservative); the liberal arrows rise and the conservative arrows are flat or fall."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <section id="potential-problems-with-slopegraphs" class="level2">
 <h2 class="anchored" data-anchor-id="potential-problems-with-slopegraphs">Potential problems with slopegraphs</h2>
 <ul>
@@ -2360,24 +2477,55 @@ Total                         |      62466     100.00
 <li>However, the angle displayed on the graph is affected by the aspect ratio of the graph / how far apart the time points are</li>
 </ul></li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-4-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-1" role="tab" aria-controls="tabset-4-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-4-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-2" role="tab" aria-controls="tabset-4-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-4-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-4-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>*Illustrate effect <span class="kw">of</span> changing aspect <span class="kw">ratio</span> <span class="kw">on</span> slope</span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>*Change the x-coordinates <span class="kw">for</span> plot</span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> farright = 2</span>
-<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> farvright = 2.1</span>
-<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>*8.2.c</span>
-<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>*Gray arrows with labels to right <span class="kw">of</span> arrow</span>
-<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> pcarrow hs1984 left hs2016 farright, <span class="co">///</span></span>
-<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>    yla(20 <span class="st">" "</span> 80 <span class="st">" "</span>, notick <span class="bn">nogrid</span>) ysc(noline) <span class="co">///</span></span>
-<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>    xla(.3 <span class="st">" "</span> .48 <span class="st">"1984"</span> 2.05 <span class="st">"2016 "</span> 2.5 <span class="st">" "</span>, <span class="bn">labsize</span>(medium) notick <span class="bn">nogrid</span>) <span class="co">///</span></span>
-<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">""</span>) xsc(noline) col(gs8) <span class="bn">ytitle</span>(<span class="st">"% (Govt' Responsible)"</span>) <span class="co">///</span></span>
-<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>    || <span class="kw">scatter</span> hs1984 left, mla(hs1984) mlabpos(9) msym(<span class="kw">none</span>) mlabcol(<span class="bn">black</span>) <span class="co">///</span></span>
-<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>    || <span class="kw">scatter</span> hs2016 farright, mla(hs2016) mlabpos(3) msym(<span class="kw">none</span>) mlabcol(<span class="bn">black</span>) <span class="co">///</span></span>
-<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>    || <span class="kw">scatter</span> hs2016 farvright, mla(polviews) mlabpos(3) ms(<span class="kw">none</span>) <span class="co">///</span></span>
-<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.2.c] Shift in Public Opinion of Government's Responsibility for Healthcare"</span>) <span class="co">///</span></span>
-<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"Percent Saying Government is Responsible"</span>) <span class="bn">legend</span>(<span class="kw">off</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>*Illustrate effect <span class="kw">of</span> changing aspect <span class="kw">ratio</span> <span class="kw">on</span> slope</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>*Change the x-coordinates <span class="kw">for</span> plot</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> farright = 2</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> farvright = 2.1</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>*8.2.c</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>*Gray arrows with labels to right <span class="kw">of</span> arrow</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> pcarrow hs1984 left hs2016 farright, <span class="co">///</span></span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>    yla(20 <span class="st">" "</span> 80 <span class="st">" "</span>, notick <span class="bn">nogrid</span>) ysc(noline) <span class="co">///</span></span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>    xla(.3 <span class="st">" "</span> .48 <span class="st">"1984"</span> 2.05 <span class="st">"2016 "</span> 2.5 <span class="st">" "</span>, <span class="bn">labsize</span>(medium) notick <span class="bn">nogrid</span>) <span class="co">///</span></span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">""</span>) xsc(noline) col(gs8) <span class="bn">ytitle</span>(<span class="st">"% (Govt' Responsible)"</span>) <span class="co">///</span></span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>    || <span class="kw">scatter</span> hs1984 left, mla(hs1984) mlabpos(9) msym(<span class="kw">none</span>) mlabcol(<span class="bn">black</span>) <span class="co">///</span></span>
+<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>    || <span class="kw">scatter</span> hs2016 farright, mla(hs2016) mlabpos(3) msym(<span class="kw">none</span>) mlabcol(<span class="bn">black</span>) <span class="co">///</span></span>
+<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a>    || <span class="kw">scatter</span> hs2016 farvright, mla(polviews) mlabpos(3) ms(<span class="kw">none</span>) <span class="co">///</span></span>
+<span id="cb28-14"><a href="#cb28-14" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.2.c] Shift in Public Opinion of Government's Responsibility for Healthcare"</span>) <span class="co">///</span></span>
+<span id="cb28-15"><a href="#cb28-15" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"Percent Saying Government is Responsible"</span>) <span class="bn">legend</span>(<span class="kw">off</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><img src="fig/dvs-8_2_c-slopegraph_wide_aspect.png" class="img-fluid" style="width:80.0%" alt="The gray slope graph redrawn with the 2016 end placed twice as far to the right, so the same changes appear as much flatter slopes."></p>
+</div>
+<div id="tabset-4-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-4-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 8.2.c - Illustrate effect of changing aspect ratio on slope</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="co"># The 2016 end is now at x = 3 rather than 2</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(slopes) <span class="sc">+</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_segment</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">xend =</span> <span class="dv">3</span>, <span class="at">y =</span> hs1984, <span class="at">yend =</span> hs2016),</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>               <span class="at">arrow =</span> <span class="fu">arrow</span>(<span class="at">length =</span> <span class="fu">unit</span>(.<span class="dv">3</span>, <span class="st">"cm"</span>)), <span class="at">color =</span> <span class="st">"gray50"</span>) <span class="sc">+</span></span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> hs1984, <span class="at">label =</span> hs1984), <span class="at">hjust =</span> <span class="fl">1.4</span>) <span class="sc">+</span></span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="dv">3</span>, <span class="at">y =</span> hs2016, <span class="at">label =</span> hs2016), <span class="at">hjust =</span> <span class="sc">-</span><span class="fl">0.4</span>) <span class="sc">+</span></span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">x =</span> <span class="fl">3.15</span>, <span class="at">y =</span> hs2016, <span class="at">label =</span> polviews), <span class="at">hjust =</span> <span class="dv">0</span>) <span class="sc">+</span></span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>), <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"1984"</span>, <span class="st">"2016"</span>), <span class="at">limits =</span> <span class="fu">c</span>(.<span class="dv">8</span>, <span class="fl">3.7</span>)) <span class="sc">+</span></span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">axis.text.y =</span> <span class="fu">element_blank</span>(), <span class="at">panel.grid =</span> <span class="fu">element_blank</span>()) <span class="sc">+</span></span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">""</span>, <span class="at">y =</span> <span class="st">"% (Govt' Responsible)"</span>,</span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[8.2.c] Shift in Public Opinion of Government's Responsibility for Healthcare"</span>,</span>
+<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a>       <span class="at">subtitle =</span> <span class="st">"Percent Saying Government is Responsible"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="8-2-slope-graphs_files/figure-html/unnamed-chunk-4-1.png" class="img-fluid figure-img" style="width:80.0%" alt="The gray slope graph redrawn with the 2016 end placed twice as far to the right, so the same changes appear as much flatter slopes."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 </section>
 <section id="more-potential-problems-with-slopegraphs" class="level2">
 <h2 class="anchored" data-anchor-id="more-potential-problems-with-slopegraphs">More potential problems with slopegraphs</h2>

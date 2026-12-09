@@ -31,6 +31,9 @@ $$age_{\geq 60} = \begin{cases} 0 & \text{if } age \leq 60 \\ \text{\# of years 
 
 - For example, age 65 is coded as 5 on *age~≥60~*; age 80 is coded as 20 on *age~≥60~*
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 use "https://tdmize.github.io/data/data/cda_gss", clear
@@ -50,6 +53,39 @@ graph export "fig/dvs-15_5_a-lpoly-samesexop.png", replace width(1400)
 
 ![](fig/dvs-15_5_a-lpoly-samesexop.png){width=80% fig-alt="Local polynomial smoothed line with a narrow confidence band of support for same-gender relationships (1 to 4) by survey year: roughly flat at about 1.6 from 1974 to 1990, rising to about 2.05 by 1997, rising slowly to about 2.2 by 2006, then rising more steeply to about 3 by 2021."}
 
+## R
+
+```{r}
+#| fig-alt: "Smoothed line with a narrow confidence band of support for same-gender relationships (1 to 4) by survey year: flat at about 1.6 until about 1990, rising to about 2.1 by the late 1990s, leveling off until about 2004, and then rising steadily to about 3 by 2021."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(modelsummary)       # coefficient plots & nice tables
+library(splines)            # cubic splines: ns( )
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+gss <- read_dta("https://tdmize.github.io/data/data/cda_gss.dta") %>%
+  zap_missing() %>%
+  filter(!is.na(samesexop), !is.na(year)) %>%
+  mutate(samesexop = as.numeric(samesexop))
+
+# 15.5.a - smoothed line with its CI (gam smoother from the mgcv package, which comes with R)
+ggplot(gss, aes(x = year, y = samesexop)) +
+  geom_smooth(method = "gam", formula = y ~ s(x, bs = "cs"), color = "red3") +
+  scale_x_continuous(breaks = seq(1974, 2018, 4)) +
+  scale_y_continuous(breaks = 1:4, limits = c(1, 4)) +
+  labs(x = "Year", y = "Support for same-gender relationships",
+       title = "[15.5.a] Change in supportive attitudes toward same-gender relationships from 1972 to 2020",
+       subtitle = "Smoothed line")
+```
+
+:::
+
 \*Where would you place the "knots" to model this with splines?
 
 ## Splines in Stata
@@ -58,6 +94,10 @@ graph export "fig/dvs-15_5_a-lpoly-samesexop.png", replace width(1400)
   - Specify names of new variables and the knot locations
     - I chose knots at 1990, 1996, and 2006 based on graph above
 - Simply add the new spline variables as IVs instead of the original *year* var
+- In R, make the spline variables with **pmin( )** and **pmax( )**, as in the R code below
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -69,7 +109,28 @@ est store splinemod
 <</dd_do>>
 ```
 
+## R
+
+```{r}
+# Spline variables with knots at 1990, 1996, and 2006 (like mkspline)
+gss <- gss %>%
+  mutate(year_lt90  = pmin(year, 1990),                    # year, up to 1990
+         year_90_96 = pmax(pmin(year, 1996) - 1990, 0),    # years past 1990, up to 1996
+         year_96_06 = pmax(pmin(year, 2006) - 1996, 0),    # years past 1996, up to 2006
+         year_06_18 = pmax(year - 2006, 0))                # years past 2006
+
+summary(select(gss, starts_with("year")))
+
+splinemod <- lm(samesexop ~ year_lt90 + year_90_96 + year_96_06 + year_06_18, data = gss)
+summary(splinemod)
+```
+
+:::
+
 ### Interpreting linear splines
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -78,6 +139,16 @@ est table splinemod, ///
     b(%5.3f) star(.05 .01 .001)
 <</dd_do>>
 ```
+
+## R
+
+```{r}
+modelsummary(splinemod, stars = c("*" = .05, "**" = .01, "***" = .001), fmt = 3,
+             gof_map = "nobs",
+             title = "Spline regression model for opinion of same-gender relationships")
+```
+
+:::
 
 - What do the coefficients mean?\*
 
@@ -91,6 +162,10 @@ $$\beta_{year\_06\_18} = \text{slope if } year \geq 2006$$
 ## Plotting spline regression predictions
 
 - To plot predictions from the spline regression model, use the original *year* variable and **over( )** with **margins**. Then plot as normal with **marginsplot**
+  - In R: **avg_predictions(model, by = "year")**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -110,6 +185,25 @@ graph export "fig/dvs-15_5_b-splines-samesexop.png", replace width(1400)
 
 ![](fig/dvs-15_5_b-splines-samesexop.png){width=80% fig-alt="Predicted support for same-gender relationships from the linear spline model: four straight segments joined at the knots, nearly flat and slightly declining from about 1.64 in 1974 to 1.57 in 1990, rising steeply to about 2.04 in 1996, rising slowly to about 2.2 in 2006, then rising steadily to about 3 by 2021."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted support for same-gender relationships from the linear spline model: four straight segments joined at 1990, 1996, and 2006, nearly flat at about 1.6 until 1990, rising steeply to about 2.0 in 1996, rising slowly to about 2.2 in 2006, and then rising steadily to about 3."
+# 15.5.b - average prediction for each year of the survey
+spline_preds <- avg_predictions(splinemod, by = "year")
+
+ggplot(spline_preds, aes(x = year, y = estimate)) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high), fill = "gray85") +
+  geom_line(color = "red3") +
+  scale_x_continuous(breaks = seq(1974, 2018, 4)) +
+  scale_y_continuous(breaks = 1:4, limits = c(1, 4)) +
+  labs(x = "Year of survey", y = "Support for same-gender relationships",
+       title = "[15.5.b] Support for same-gender relationships - GSS 1973 - 2018",
+       subtitle = "Regression splines with knots at 1990, 1996, and 2006")
+```
+
+:::
+
 ## Cubic splines
 
 - Cubic splines are especially helpful for modeling complex nonlinearities
@@ -125,6 +219,10 @@ graph export "fig/dvs-15_5_b-splines-samesexop.png", replace width(1400)
 - For cubic splines, use **cubic** option on **mkspline** (see help file for options. By default, it will choose the \# of knots (5) and the locations)
   - Note I recommend using **mkspline2** so you can use **adjustrcspline** to plot the predictions
     - Both are part of [Buis's package **postrcspline**](https://core.ac.uk/download/pdf/6276812.pdf) which is very useful for plotting cubic spline model predictions
+- In R, **ns( )** from the **splines** package (which comes with R) adds natural (restricted) cubic splines in the model formula: e.g., **ns(year, df = 4)** for 5 knots
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -143,5 +241,28 @@ graph export "fig/dvs-15_5_c-lpoly-splines.png", replace width(1400)
 ```
 
 ![](fig/dvs-15_5_c-lpoly-splines.png){width=80% fig-alt="Predicted support for same-gender relationships from the cubic spline model: a smooth curve with a narrow confidence band that dips slightly from about 1.7 in 1972 to 1.55 around 1983, then rises smoothly and steadily to about 3.05 by 2021."}
+
+## R
+
+```{r}
+#| fig-alt: "Predicted support for same-gender relationships from the cubic spline model: a smooth curve with a narrow confidence band that dips slightly from about 1.7 to 1.55 around 1982 and then rises to about 3 by 2021."
+# Natural (restricted) cubic splines: df = 4 places 5 knots at quantiles of year
+cubicmod <- lm(samesexop ~ ns(year, df = 4), data = gss)
+summary(cubicmod)
+
+cubic_preds <- predictions(cubicmod, newdata = datagrid(year = 1973:2021))
+
+# 15.5.c
+ggplot(cubic_preds, aes(x = year, y = estimate)) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high), fill = "gray85") +
+  geom_line(color = "red3") +
+  scale_x_continuous(breaks = seq(1974, 2018, 4)) +
+  scale_y_continuous(breaks = 1:4, limits = c(1, 4)) +
+  labs(x = "Year of survey", y = "Support for same-gender relationships",
+       title = "[15.5.c] Support for same-gender relationships - GSS 1973 - 2018",
+       subtitle = "Restricted cubic splines with 5 knots")
+```
+
+:::
 
 [![](images/xkcd-curve-fitting.png){width=40% fig-alt="xkcd comic 'Curve-Fitting Methods and the messages they send': twelve small scatterplots, each with a different kind of fitted line (linear, quadratic, logarithmic, exponential, loess, linear with no slope, logistic, confidence interval, piecewise, connecting lines, ad-hoc filter, and house of cards) and a caption joking about what choosing that method says about the analyst."}](https://xkcd.com/2048/)

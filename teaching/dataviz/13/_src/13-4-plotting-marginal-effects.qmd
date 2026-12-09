@@ -10,6 +10,10 @@ title: "13.4 Plotting Marginal Effects"
   - Easiest way to get ME estimates is with **margins, dydx(\*)**
     - The **\*** means include all IVs (alternatively specify a *varlist*); for binary IVs a 1 vs 0 effect is calculated; for continuous IVs an instantaneous change (1^st^ derivative) is calculated
   - Plot estimates using **coefplot**
+- In R, **avg_slopes( )** from **marginaleffects** calculates the average marginal effects of all IVs (or of those listed in **variables =**); plot them with **ggplot( )**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -33,6 +37,53 @@ graph export "fig/dvs-13_4_a-MEs_coefplot.png", replace width(1400)
 
 ![](fig/dvs-13_4_a-MEs_coefplot.png){width=80% fig-alt="Coefficient plot of average marginal effects on the probability of diabetes in an older adult sample, red dots with red confidence interval lines and a dashed line at zero: Black 0.08; body mass index 0.016 and age 0.003 per unit, close to zero; female -0.04; and education of 12 years -0.05, 13-15 years -0.07, and 16+ years -0.09 relative to less than 12 years."}
 
+## R
+
+```{r}
+#| fig-alt: "Coefficient plot of average marginal effects on the probability of diabetes in an older adult sample, red dots with red confidence interval lines and a dashed line at zero: being Black increases the probability by about 0.08, more education decreases it (by up to about 0.09 for 16 or more years), being female decreases it by about 0.04, and the effects of a one-unit change in age and body mass index are small."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+hrs <- read_dta("https://tdmize.github.io/data/data/hrs06.dta") %>%
+  zap_missing() %>%
+  mutate(black = as_factor(black), female = as_factor(female),
+         ed4cat = as_factor(ed4cat)) %>%
+  droplevels()
+
+# Pr(Diabetes)
+diab_model <- glm(diabetes ~ black + bmi + I(bmi^2) + age + I(age^2) + female + ed4cat,
+                  family = binomial, data = hrs)
+
+# Average marginal effects (AMEs) of all IVs
+diab_mes <- avg_slopes(diab_model)
+diab_mes
+
+# Name each estimate by its variable and contrast
+diab_mes$term <- paste(diab_mes$term, diab_mes$contrast)
+
+# 13.4.a - coef style plot for ME estimates
+ggplot(diab_mes, aes(x = estimate, y = term)) +
+  geom_linerange(aes(xmin = conf.low, xmax = conf.high), color = "red3") +
+  geom_point(color = "red3", size = 2.5) +
+  geom_vline(xintercept = 0, linetype = "dashed") +
+  scale_y_discrete(limits = rev) +
+  labs(x = "Marginal effect", y = "",
+       title = "[13.4.a] Marginal effects on Pr(diabetes) in older adult sample")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *13.4.b - Present MEs as a bar chart instead
@@ -48,7 +99,27 @@ graph export "fig/dvs-13_4_b-MEs_coefplot_bar.png", replace width(1400)
 
 ![](fig/dvs-13_4_b-MEs_coefplot_bar.png){width=80% fig-alt="The same marginal effects as horizontal red bars from zero with gray capped confidence intervals: one bar to the right for Black, tiny bars for body mass index and age, and bars to the left for female and the three education categories, longest for 16+ years."}
 
+## R
+
+```{r}
+#| fig-alt: "The same marginal effects as horizontal red bars from zero with gray capped confidence intervals: one bar to the right for Black, small bars for body mass index and age, and bars to the left for the education groups and female."
+# 13.4.b - Present MEs as a bar chart instead
+ggplot(diab_mes, aes(x = estimate, y = term)) +
+  geom_col(fill = "red3", width = .3) +
+  geom_errorbar(aes(xmin = conf.low, xmax = conf.high), width = .2, color = "gray60") +
+  geom_vline(xintercept = 0) +
+  scale_y_discrete(limits = rev) +
+  labs(x = "Marginal effect", y = "",
+       title = "[13.4.b] Marginal effects on Pr(diabetes) in older adult sample")
+```
+
+:::
+
 - If multiple models, save the ME estimates and plot each set of estimates simultaneously using **coefplot**
+  - In R, stack the estimates from each model with **bind_rows( )** and color them by model
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -74,6 +145,40 @@ graph export "fig/dvs-13_4_c-MEs_coefplot_groups.png", replace width(1400)
 
 ![](fig/dvs-13_4_c-MEs_coefplot_groups.png){width=80% fig-alt="Coefficient plot of the marginal effects from separate models for White (red) and Black (light blue) older adults: body mass index and age close to zero for both; female about -0.04 for White and -0.015 for Black (interval crossing zero); 12 years about -0.05 and -0.04; 13-15 years about -0.07 for both; 16+ years about -0.09 and -0.08. The intervals for Black adults are much wider."}
 
+## R
+
+```{r}
+#| fig-alt: "Coefficient plot of the marginal effects from separate models for White (red) and Black (light blue) older adults: body mass index and age close to zero for both, education effects negative for both with much wider intervals for Black adults, and the female effect negative for White adults but near zero for Black adults."
+# Separate models for white and black adults
+diab_white <- glm(diabetes ~ bmi + I(bmi^2) + age + I(age^2) + female + ed4cat,
+                  family = binomial, data = filter(hrs, black == "White"))
+diab_black <- glm(diabetes ~ bmi + I(bmi^2) + age + I(age^2) + female + ed4cat,
+                  family = binomial, data = filter(hrs, black == "Black"))
+
+# Stack the AMEs from both models
+group_mes <- bind_rows("White" = avg_slopes(diab_white),
+                       "Black" = avg_slopes(diab_black), .id = "model") %>%
+  mutate(term = paste(term, contrast),
+         model = factor(model, levels = c("White", "Black")))
+
+# 13.4.c - coef style plot for ME estimates
+ggplot(group_mes, aes(x = estimate, y = term, color = model)) +
+  geom_linerange(aes(xmin = conf.low, xmax = conf.high),
+                 position = position_dodge(width = .5)) +
+  geom_point(size = 2.5, position = position_dodge(width = .5)) +
+  geom_vline(xintercept = 0, linetype = "dashed") +
+  scale_y_discrete(limits = rev) +
+  guides(color = guide_legend(reverse = TRUE)) +   # legend order matches the plot
+  labs(x = "Marginal effect", y = "", color = "",
+       title = "[13.4.c] Marginal effects on Pr(diabetes) in older adult sample",
+       subtitle = "Separate models for Black and White adults")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *13.4.d - Present MEs as a bar chart instead
@@ -88,6 +193,24 @@ graph export "fig/dvs-13_4_d-MEs_coefplot_bar_groups.png", replace width(1400)
 ```
 
 ![](fig/dvs-13_4_d-MEs_coefplot_bar_groups.png){width=80% fig-alt="The two models' marginal effects as pairs of horizontal bars, red for White and light blue for Black adults, with gray capped confidence intervals."}
+
+## R
+
+```{r}
+#| fig-alt: "The two models' marginal effects as pairs of horizontal bars, red for White and light blue for Black adults, with gray capped confidence intervals."
+# 13.4.d - Present MEs as a bar chart instead
+ggplot(group_mes, aes(x = estimate, y = term, fill = model)) +
+  geom_col(width = .6, position = position_dodge(width = .6)) +
+  geom_errorbar(aes(xmin = conf.low, xmax = conf.high), width = .2, color = "gray60",
+                position = position_dodge(width = .6)) +
+  geom_vline(xintercept = 0) +
+  scale_y_discrete(limits = rev) +
+  guides(fill = guide_legend(reverse = TRUE)) +
+  labs(x = "Marginal effect", y = "", fill = "",
+       title = "[13.4.d] Marginal effects on Pr(diabetes) in older adult sample")
+```
+
+:::
 
 ### Published example
 

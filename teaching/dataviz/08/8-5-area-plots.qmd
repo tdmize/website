@@ -18,7 +18,7 @@ title: "8.5 Area Plots"
 
 ![](images/owid-world-as-100-people.png){fig-alt="Our World in Data poster The World as 100 People over the last two centuries: six stacked area charts from 1820 to 2015 showing the shares of the world living in extreme poverty (falling from 94 to 10), living in a democracy (rising to 56), with basic education (rising to 86), vaccinated (rising to 86), literate (rising to 85), and with children dying before age 5 (falling from 43 to 4)."}
 
-## Making area plots in Stata
+## Making area plots in Stata and R
 
 - You can use [**graph twoway area**](https://www.stata.com/manuals/g-2graphtwowayarea.pdf) to make an area plot in Stata
   - However, while possible to make a stacked area plot in Stata using built-in commands, it is cumbersome
@@ -33,6 +33,10 @@ plotshares yvar, over(xvar)
 - Where *yvar* is most effective (in my opinion) when it is a binary or nominal variable so the totals sum to 100% at all time points
 - One quirk of **plotshares** is it additively creates graphs, piling on prior graphs onto the next
   - Usually, you do not want this. Use the **clear** option to create a clean and fresh graph
+- In R, calculate the proportion in each category at each time point and stack them with **geom_area( )**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/cda_gss", clear
@@ -60,6 +64,44 @@ plotshares yvar, over(xvar)
 
 ![](fig/dvs-8_5_a-area_college_year.png){width=80% fig-alt="Stacked area plot of the proportion of GSS respondents with a college degree by survey year, 1972 to 2021: a light blue College Degree area rising from about .11 to .30 by 2018 and to about .45 in 2021, with the rest of the graph filled in red for No Degree."}
 
+## R
+
+```{r}
+#| fig-alt: "Stacked area plot of the proportion of GSS respondents with a college degree by survey year, 1972 to 2021: a light blue College Degree area at the bottom rising from about .11 to .30 by 2018 and to about .45 in 2021, with the rest of the graph filled in red for No Degree."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/cda_gss.dta") %>%
+  zap_missing()
+
+# Proportion with and without a college degree in each year
+shares <- gss %>%
+  filter(!is.na(college)) %>%
+  mutate(college = factor(college, levels = 0:1,
+                          labels = c("No Degree", "College Degree"))) %>%
+  count(year, college) %>%
+  group_by(year) %>%
+  mutate(prop = n / sum(n)) %>%
+  ungroup()
+
+# 8.5.a - Show share of US population with a college degree over time
+ggplot(shares, aes(x = year, y = prop, fill = college)) +
+  geom_area(stat = "identity") +
+  scale_x_continuous(breaks = seq(1972, 2022, 5)) +
+  scale_y_continuous(breaks = seq(0, 1, .1)) +
+  labs(x = "Year of Survey", y = "Proportion with college degree", fill = "",
+       title = "[8.5.a] Change in proportion of U.S. population with college degree 1973 - 2021 (GSS)")
+```
+
+:::
+
 ## Omitting a color with binary outcomes
 
 - With a binary DV, I find the plot most effective when you omit the area for one of the categories
@@ -68,6 +110,10 @@ plotshares yvar, over(xvar)
   - Easy to do via the Stata graph editor
   - Choose "none" as the color to omit the area completely
     - Because you now only have one color on the graph I don't find a legend necessary; omit this with the **legend(off)** option
+- In R, this is easy with code: plot only the category you want with **geom_area( )**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```stata
 *8.5.b - Change one of the category to have no color (effective for a binary DV)
@@ -80,6 +126,24 @@ plotshares college, over(year) clear legend(off) ///
 ```
 
 ![](images/area-plot-college-graph-editor.png){width=80% fig-alt="The same area plot after setting the No Degree area's color to none in the graph editor: only the light blue area for the proportion with a college degree remains, rising from about .11 in 1972 to about .45 in 2022, with no legend."}
+
+## R
+
+```{r}
+#| fig-alt: "Area plot of only the proportion with a college degree, filled in light blue and rising from about .11 in 1972 to about .45 in 2021, with no legend."
+# 8.5.b - In R, plot the college degree area alone; no editing needed
+ggplot(filter(shares, college == "College Degree"), aes(x = year, y = prop)) +
+  geom_area(fill = cleanplots_colors("ltblue")) +
+  scale_x_continuous(breaks = seq(1972, 2022, 5)) +
+  scale_y_continuous(breaks = seq(0, 1, .1), limits = c(0, 1)) +
+  labs(x = "Year of Survey", y = "Proportion with college degree",
+       title = "[8.5.b] Change in proportion of U.S. population with college degree 1973 - 2021 (GSS)")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . fre samesexop
@@ -123,6 +187,34 @@ Total                           |      68846     100.00
 
 ![](fig/dvs-8_5_c-area_samesexop_year.png){width=80% fig-alt="Stacked area plot of opinions of same-sex relationships by survey year, 1973 to 2021, in the default colors: gray for Not Wrong At All at the bottom, rising from about .11 to .62; black for Sometimes Wrong and light blue for Almost Always Wrong as thin bands; and red for Always Wrong at the top, shrinking from about .74 to .27."}
 
+## R
+
+```{r}
+#| fig-alt: "Stacked area plot of opinions of same-sex relationships by survey year, 1973 to 2021: gray for Not Wrong At All at the bottom, rising from about .11 to .62; dark gray for Sometimes Wrong and light blue for Almost Always Wrong as thin bands; and red for Always Wrong at the top, shrinking from about .74 to .27."
+table(as_factor(gss$samesexop))
+
+# Proportion in each opinion category in each year
+opinions <- gss %>%
+  filter(!is.na(samesexop), samesexop != 5) %>%
+  mutate(samesexop = factor(samesexop, levels = 1:4,
+                            labels = c("Always Wrong", "Almost Always Wrong",
+                                       "Sometimes Wrong", "Not Wrong At All"))) %>%
+  count(year, samesexop) %>%
+  group_by(year) %>%
+  mutate(prop = n / sum(n)) %>%
+  ungroup()
+
+# 8.5.c Default
+ggplot(opinions, aes(x = year, y = prop, fill = samesexop)) +
+  geom_area(stat = "identity") +
+  scale_x_continuous(breaks = seq(1973, 2018, 5)) +
+  theme(legend.position = "bottom") +
+  labs(x = "Year of Survey", y = "Proportion in each category", fill = "",
+       title = "[8.5.c] Change in opinions of same-sex relationships 1973 - 2021 (GSS)")
+```
+
+:::
+
 ## Using graphics schemes to select colors
 
 :::: {.columns}
@@ -131,11 +223,15 @@ Total                           |      68846     100.00
 - Selecting a graphics scheme that has the look you want is much easier
   - For ordinal DVs, an ordinal color scheme is ideal
   - I've applied an ordinal scheme with the **scheme(white_viridis)** in the following example
+- In R, use an ordinal color scale such as **scale_fill_viridis_d( )**
 :::
 ::: {.column width="35%"}
 ![](images/work-smarter-turtle.jpeg){fig-alt="Photo of a small turtle riding a skateboard with the caption Work Smarter, Not Harder."}
 :::
 ::::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *8.5.d Switch to an ordinal color scheme
@@ -159,6 +255,22 @@ Total                           |      68846     100.00
 ```
 
 ![](fig/dvs-8_5_d-area_samesexop_year-ordinal.png){width=80% fig-alt="The same area plot with the white_viridis ordinal scheme: Always Wrong in yellow at the top and the other categories in light green through green to Not Wrong At All in darker green at the bottom."}
+
+## R
+
+```{r}
+#| fig-alt: "The same area plot with the ordinal viridis colors: Not Wrong At All in dark purple at the bottom, then blue for Sometimes Wrong, green for Almost Always Wrong, and yellow for Always Wrong at the top."
+# 8.5.d Switch to an ordinal color scale
+ggplot(opinions, aes(x = year, y = prop, fill = samesexop)) +
+  geom_area(stat = "identity") +
+  scale_fill_viridis_d(direction = -1) +
+  scale_x_continuous(breaks = seq(1973, 2018, 5)) +
+  theme(legend.position = "bottom") +
+  labs(x = "Year of Survey", y = "Proportion in each category", fill = "",
+       title = "[8.5.d] Change in opinions of same-sex relationships 1973 - 2021 (GSS)")
+```
+
+:::
 
 ### Published example ([Au and Johnston 2014](https://doi.org/10.1016/j.socscimed.2014.10.007))
 

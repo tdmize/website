@@ -40,6 +40,9 @@ title: "12.4 Plotting Predictions of Nominal IVs"
 - Focal IV: Religious affiliation (7 categories)
   - Note even this 7-category version is a simplified version---there could be many more categories!
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 use "https://tdmize.github.io/data/data/cda_gss", clear
@@ -56,6 +59,34 @@ fre samesexAW reltrad
 <</dd_do>>
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/cda_gss.dta") %>%
+  zap_missing() %>%
+  mutate(samesexAW = ifelse(samesexop == 1, 1, 0)) %>%   # 1 = Always Wrong; 0 = all else
+  filter(complete.cases(samesexAW, reltrad, woman, college, race3, faminc, age, year)) %>%
+  mutate(reltrad = as_factor(reltrad), woman = as_factor(woman),
+         college = as_factor(college), race3 = as_factor(race3)) %>%
+  droplevels()
+
+count(gss, samesexAW)
+count(gss, reltrad)
+```
+
+:::
+
 ## Plotting predictions for multi-category IVs
 
 - I find plotting predictions for each category the most effective first step (I would then move on to marginal effects; see [Section 13](../13/index.qmd))
@@ -63,8 +94,13 @@ fre samesexAW reltrad
   - I.e., Even though we have to omit a reference in the regression model, we can plot predictions for all groups
 - The **marginsplot** default for this type of plot is not great; I recommend either **recast(scatter)** or **recast(bar)**
   - The x-axis labels are difficult to read with so many categories; to keep them from overlapping I've plotted them at a 45° angle with the option **xlab(, angle(45))**
+- In R, plot the prediction for each category with **geom_point( )** and **geom_linerange( )** (or **geom_col( )** and **geom_errorbar( )** for bars)
+  - Angle the x-axis labels with **theme(axis.text.x = element_text(angle = 45, hjust = 1))**
 
 ## Calculate predictions with margins
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -77,7 +113,26 @@ margins reltrad
 <</dd_do>>
 ```
 
+## R
+
+```{r}
+# Only including surveys beginning in 2000
+rel_model <- glm(samesexAW ~ reltrad + woman + college + race3 + faminc + age,
+                 family = binomial, data = filter(gss, year >= 2000))
+
+# Get predictions for each category
+rel_preds <- avg_predictions(rel_model, by = "reltrad",
+                             newdata = datagrid(reltrad = unique,
+                                                grid_type = "counterfactual"))
+rel_preds
+```
+
+:::
+
 - **marginsplot** will visualize these predictions along with confidence intervals
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -93,6 +148,28 @@ graph export "fig/dvs-12_4_a-Prs_multi_groups.png", replace width(1400)
 ```
 
 ![](fig/dvs-12_4_a-Prs_multi_groups.png){width=80% fig-alt="Dot plot of the predicted probability of viewing same-sex relationships as always wrong for seven religious traditions, red dots with light red confidence intervals and angled labels: Evangelical 0.71, Mainline Protestant 0.42, Black Protestant 0.49, Catholic 0.38, Jewish 0.18, Other Faith 0.41, and Nonaffiliated 0.19."}
+
+## R
+
+```{r}
+#| fig-alt: "Dot plot of the predicted probability of viewing same-sex relationships as always wrong for seven religious traditions, red dots with light red 95% confidence intervals: Evangelical highest at about 0.71, Black Protestant about 0.49, Mainline Protestant, Catholic, and Other Faith about 0.38 to 0.42, and Jewish and Nonaffiliated lowest at about 0.17 to 0.19."
+# 12.4.a - plot predictions
+ggplot(rel_preds, aes(x = reltrad, y = estimate)) +
+  geom_linerange(aes(ymin = conf.low, ymax = conf.high), color = "red3", alpha = .4,
+                 linewidth = 1) +
+  geom_point(color = "red3", size = 3) +
+  scale_y_continuous(breaks = seq(0, 1, .2)) +
+  coord_cartesian(ylim = c(0, 1)) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  labs(x = "", y = "Pr(Always Wrong)",
+       title = "[12.4.a] Predicted Probability of Viewing Same-Sex Relationships As 'Always Wrong'",
+       subtitle = "By Religious Affiliation (2000 - 2016)")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -110,6 +187,29 @@ graph export "fig/dvs-12_4_a_NOT-Prs_multi_groups.png", replace width(1400)
 
 ![](fig/dvs-12_4_a_NOT-Prs_multi_groups.png){width=80% fig-alt="The same seven predictions with a red line connecting them from Evangelical to Nonaffiliated, titled Don't Do This: Do Not Connect Lines of Predictions for Nominal IVs."}
 
+## R
+
+```{r}
+#| fig-alt: "The same seven predictions with a red line connecting them from Evangelical to Nonaffiliated, titled Don't Do This: Do Not Connect Lines of Predictions for Nominal IVs."
+# 12.4.a_NOT - ex of what NOT to do (don't connect predictions w lines for nominal IV)
+ggplot(rel_preds, aes(x = reltrad, y = estimate)) +
+  geom_linerange(aes(ymin = conf.low, ymax = conf.high), color = "red3", alpha = .4,
+                 linewidth = 1) +
+  geom_point(color = "red3", size = 3) +
+  geom_line(aes(group = 1), color = "red3") +       # group = 1 connects all the points
+  scale_y_continuous(breaks = seq(0, 1, .2)) +
+  coord_cartesian(ylim = c(0, 1)) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  labs(x = "", y = "Pr(Always Wrong)",
+       title = "[12.4.a_NOT] Don't Do This: Do Not Connect Lines of Predictions for Nominal IVs",
+       subtitle = "Connected lines suggest a continuous IV which this is not")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *12.4.b - change chart type to a bar chart with CIs
@@ -124,6 +224,24 @@ graph export "fig/dvs-12_4_b-Prs_multi_groups.png", replace width(1400)
 ```
 
 ![](fig/dvs-12_4_b-Prs_multi_groups.png){width=80% fig-alt="The same seven predictions as light blue bars with dark gray capped confidence intervals, tallest for Evangelical (0.71) and shortest for Jewish (0.18) and Nonaffiliated (0.19)."}
+
+## R
+
+```{r}
+#| fig-alt: "The same seven predictions as light blue bars with dark gray capped confidence intervals, tallest for Evangelical (0.71) and shortest for Jewish (0.17)."
+# 12.4.b - change chart type to a bar chart with CIs
+ggplot(rel_preds, aes(x = reltrad, y = estimate)) +
+  geom_col(width = .6, fill = "lightblue") +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .2, color = "gray40") +
+  scale_y_continuous(breaks = seq(0, 1, .2)) +
+  coord_cartesian(ylim = c(0, 1)) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  labs(x = "", y = "Pr(Always Wrong)",
+       title = "[12.4.b] Predicted Probability of Viewing Same-Sex Relationships As 'Always Wrong'",
+       subtitle = "By Religious Affiliation (2000 - 2016)")
+```
+
+:::
 
 ### Published example
 
@@ -144,6 +262,9 @@ From [Doan and Mize 2020](https://sociologicalscience.com/articles-v7-21-504/)
 - IVs: age, age^2^, and race (white, black, Hispanic, other)
   - Including all interactions
 - Controls: gender and education
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -167,6 +288,44 @@ graph export "fig/dvs-12_4_c-Prs_multi_groups-Alcohol.png", replace width(1400)
 
 ![](fig/dvs-12_4_c-Prs_multi_groups-Alcohol.png){width=80% fig-alt="Predicted probability of drinking alcohol by age from 40 to 100 for four racial-ethnic groups, lines with markers and no confidence intervals: Non-Hispanic White (red) falls from about 0.72 to 0.35; Non-Hispanic Black (light blue) stays near 0.62 until about 55 and then drops steeply to 0.12; Hispanic (black hollow squares) rises from 0.58 to about 0.64 around ages 55 to 65 and falls to 0.32; Other (gray squares) falls from 0.52 to 0.22."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted probability of drinking alcohol by age from 40 to 100 for four racial-ethnic groups, lines with markers and no confidence intervals: non-Hispanic white falls from about 0.72 to 0.35, non-Hispanic Black from about 0.62 to 0.12, Hispanic rises to about 0.64 at age 60 then falls to 0.32, and Other falls from about 0.52 to 0.22."
+hrs <- read_dta("https://tdmize.github.io/data/data/cda_hrs.dta") %>%
+  zap_missing() %>%
+  filter(age >= 40, age <= 100,
+         complete.cases(everdrink, age, race4cat, woman, degree)) %>%
+  mutate(race4cat = as_factor(race4cat), woman = as_factor(woman),
+         degree = as_factor(degree)) %>%
+  droplevels()
+
+count(hrs, everdrink)
+count(hrs, race4cat)
+
+drink_model <- glm(everdrink ~ poly(age, 2, raw = TRUE) * race4cat + woman + degree,
+                   family = binomial, data = hrs)
+
+drink_preds <- avg_predictions(drink_model, by = c("age", "race4cat"),
+                               newdata = datagrid(age = seq(40, 100, 2.5), race4cat = unique,
+                                                  grid_type = "counterfactual"))
+
+# 12.4.c - No CIs
+ggplot(drink_preds, aes(x = age, y = estimate, color = race4cat)) +
+  geom_line() +
+  geom_point() +
+  scale_x_continuous(breaks = seq(40, 100, 10)) +
+  scale_y_continuous(breaks = seq(0, 1, .2)) +
+  coord_cartesian(ylim = c(0, 1)) +
+  labs(x = "Age", y = "Pr(Drinks Alcohol)", color = "",
+       title = "[12.4.c] Predicted Probability of Drinking Alcohol by Age and Race")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *12.4.d - area CIs
@@ -181,7 +340,28 @@ graph export "fig/dvs-12_4_d-Prs_multi_groups-Alcohol.png", replace width(1400)
 
 ![](fig/dvs-12_4_d-Prs_multi_groups-Alcohol.png){width=80% fig-alt="The four prediction lines with their confidence intervals as overlapping light gray areas, which blend together and make it hard to tell which interval belongs to which group."}
 
+## R
+
+```{r}
+#| fig-alt: "The four prediction lines with their confidence intervals as overlapping light gray areas, which blend together and make it hard to tell which interval belongs to which line."
+# 12.4.d - area CIs
+ggplot(drink_preds, aes(x = age, y = estimate, color = race4cat)) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high, group = race4cat),
+              fill = "gray85", color = NA, alpha = .6) +
+  geom_line(linewidth = 1) +
+  scale_x_continuous(breaks = seq(40, 100, 10)) +
+  scale_y_continuous(breaks = seq(0, 1, .2)) +
+  coord_cartesian(ylim = c(0, 1)) +
+  labs(x = "Age", y = "Pr(Drinks Alcohol)", color = "",
+       title = "[12.4.d] Predicted Probability of Drinking Alcohol by Age and Race")
+```
+
+:::
+
 Confidence intervals are helpful in some places, but confusing in others with so many groups on a single plot.
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -198,6 +378,24 @@ graph export "fig/dvs-12_4_e-Prs_multi_groups-Alcohol.png", replace width(1400)
 
 ![](fig/dvs-12_4_e-Prs_multi_groups-Alcohol.png){width=80% fig-alt="The four prediction lines with eight dashed confidence interval lines in lighter shades of each group's color, crossing each other in a tangle."}
 
+## R
+
+```{r}
+#| fig-alt: "The four prediction lines with eight dashed confidence interval lines in lighter shades of each group's color, crossing each other in a tangle."
+# 12.4.e - dashed CIs
+ggplot(drink_preds, aes(x = age, y = estimate, color = race4cat)) +
+  geom_line(linewidth = 1) +
+  geom_line(aes(y = conf.low), alpha = .4, linetype = "dashed") +
+  geom_line(aes(y = conf.high), alpha = .4, linetype = "dashed") +
+  scale_x_continuous(breaks = seq(40, 100, 10)) +
+  scale_y_continuous(breaks = seq(0, 1, .2)) +
+  coord_cartesian(ylim = c(0, 1)) +
+  labs(x = "Age", y = "Pr(Drinks Alcohol)", color = "",
+       title = "[12.4.e] Predicted Probability of Drinking Alcohol by Age and Race")
+```
+
+:::
+
 This is even worse; we need a different strategy for this situation.
 
 ## Combining small multiple graphs into panels
@@ -210,6 +408,11 @@ This is even worse; we need a different strategy for this situation.
   - First, you should make separate plots for each group
     - Save each individual plot with the **saving(name.gph, replace)** option
   - Combine the plots with **graph combine**
+- In R, **facet_wrap( )** makes a panel for each group in a single step
+  - Separate graphs can also be combined with the **patchwork** package
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -247,3 +450,24 @@ graph export "fig/dvs-12_4_f-Prs_multi_groups-Alcohol.png", replace width(1400)
 ```
 
 ![](fig/dvs-12_4_f-Prs_multi_groups-Alcohol.png){width=80% fig-alt="Four panels, one per racial-ethnic group, each with a prediction line and dashed confidence intervals for the probability of drinking alcohol by age 40 to 100: White in red, falling from about 0.72 to 0.36; Black in black, from about 0.62 to 0.12; Hispanic in blue, rising slightly to about 0.64 near age 60 and falling to 0.32; Other Race in purple, from about 0.52 to 0.22, with the widest intervals."}
+
+## R
+
+```{r}
+#| fig-alt: "Four panels, one per racial-ethnic group, each with a prediction line and dashed confidence intervals for the probability of drinking alcohol by age from 40 to 100; the Other group's intervals are the widest."
+#| fig-height: 7
+# 12.4.f - 4 panels with separate plots by racial group (facet_wrap)
+ggplot(drink_preds, aes(x = age, y = estimate, color = race4cat)) +
+  geom_line(linewidth = 1) +
+  geom_line(aes(y = conf.low), alpha = .4, linetype = "dashed") +
+  geom_line(aes(y = conf.high), alpha = .4, linetype = "dashed") +
+  facet_wrap(~ race4cat) +
+  scale_x_continuous(breaks = seq(40, 100, 10)) +
+  scale_y_continuous(breaks = seq(0, 1, .2)) +
+  coord_cartesian(ylim = c(0, 1)) +
+  guides(color = "none") +          # the panel titles name the groups
+  labs(x = "Age", y = "Pr(Drinks Alcohol)",
+       title = "[12.4.f] Predicted Probability of Drinking Alcohol By Age and Race")
+```
+
+:::

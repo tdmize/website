@@ -2315,6 +2315,10 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <li>Plus controls</li>
 </ul></li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
 <div class="stata-run">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://tdmize.github.io/data/data/nli_gss"</span>, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(GSS 1972-2016 | NLI NonLinear Interaction Effects | 2018-12-17)</code></pre>
@@ -2338,9 +2342,46 @@ Valid   0 Not Conserv  |      12594      66.22      66.22      66.22
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    i.male c.income i.married i.college, <span class="kw">nolog</span> <span class="kw">or</span></span>
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> samemod</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(haven)              <span class="co"># load Stata datasets</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)            <span class="co"># main graphics package</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)              <span class="co"># data manipulation tools</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(marginaleffects)    <span class="co"># predictions and marginal effects</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cleanplots)         <span class="co"># Mize's graphics scheme</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="do">## Use cleanplots colors, markers, lines, and theme for all graphs ##</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="fu">cleanplots_defaults</span>()</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_update</span>(<span class="at">plot.title.position =</span> <span class="st">"plot"</span>)   <span class="co"># titles start at left edge of graph</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Drop any missing data on model vars</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>nli <span class="ot">&lt;-</span> <span class="fu">read_dta</span>(<span class="st">"https://tdmize.github.io/data/data/nli_gss.dta"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">zap_missing</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">complete.cases</span>(sameokB, year1976, conviewSS, age, white, male, income,</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>                        married, college, conserv)) <span class="sc">%&gt;%</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">white =</span> <span class="fu">as_factor</span>(white), <span class="at">woman =</span> <span class="fu">as_factor</span>(woman),</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>         <span class="at">conserv =</span> <span class="fu">factor</span>(conserv, <span class="at">levels =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">1</span>, <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"Not Conserv"</span>, <span class="st">"Conservative"</span>)))</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(nli, conserv)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code># A tibble: 2 × 2
+  conserv          n
+  &lt;fct&gt;        &lt;int&gt;
+1 Not Conserv  12594
+2 Conservative  6425</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Continuous X Binary X Binary Ex</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>same_model <span class="ot">&lt;-</span> <span class="fu">glm</span>(sameokB <span class="sc">~</span> (year1976 <span class="sc">+</span> <span class="fu">I</span>(year1976<span class="sc">^</span><span class="dv">2</span>)) <span class="sc">*</span> white <span class="sc">*</span> conserv <span class="sc">+</span> age <span class="sc">+</span> male <span class="sc">+</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>                    income <span class="sc">+</span> married <span class="sc">+</span> college, <span class="at">family =</span> binomial, <span class="at">data =</span> nli)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
 <ul>
 <li>Stata’s factor syntax makes specifying a three-way interaction easy: Simply add <strong>##</strong> between each variable that is a part of the interaction. Stata will add coefficients for the main effects, two-way interaction terms, and three-way interaction terms
 <ul>
+<li>In R, put <strong>*</strong> between each variable: <strong>(year1976 + I(year1976^2)) * white * conserv</strong></li>
 <li>Here, the polynomial term for year is also easily incorporated</li>
 </ul></li>
 </ul>
@@ -2358,21 +2399,58 @@ Valid   0 Not Conserv  |      12594      66.22      66.22      66.22
 <ul>
 <li>Specify the continuous variable in an <strong>at( )</strong> statement</li>
 </ul></li>
+<li>In R, add all three variables to <strong>by =</strong> and <strong>datagrid( )</strong></li>
 </ul></li>
 </ul></li>
 </ul></li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" role="tab" aria-controls="tabset-2-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-2-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-2-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>*14.5.a - Plots <span class="kw">of</span> ideal types</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins white#conserv, <span class="fu">at</span>(year1976=(0(2)40))</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>marginsplot, <span class="co">///</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    x(year1976) recastci(rline) ciopt(lpat(<span class="kw">dash</span>) col(*.4)) <span class="co">///</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    ylab(0(0.2)1, <span class="kw">format</span>(%2.1f)) xlab(0(4)40, <span class="bn">labsize</span>(2.5)) <span class="co">///</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(pos(6) <span class="ot">row</span>(1)) <span class="co">///</span></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[14.5.a] Probability of thinking same-sex relationships are acceptable"</span>, <span class="kw">size</span>(medlarge))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>*14.5.a - Plots <span class="kw">of</span> ideal types</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins white#conserv, <span class="fu">at</span>(year1976=(0(2)40))</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>marginsplot, <span class="co">///</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    x(year1976) recastci(rline) ciopt(lpat(<span class="kw">dash</span>) col(*.4)) <span class="co">///</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    ylab(0(0.2)1, <span class="kw">format</span>(%2.1f)) xlab(0(4)40, <span class="bn">labsize</span>(2.5)) <span class="co">///</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(pos(6) <span class="ot">row</span>(1)) <span class="co">///</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[14.5.a] Probability of thinking same-sex relationships are acceptable"</span>, <span class="kw">size</span>(medlarge))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Variables that uniquely identify margins: year1976 white conserv</code></pre>
 </div>
 <p><img src="fig/dvs-14_5_a-3_way_interaction.png" class="img-fluid" style="width:80.0%" alt="Predicted probability of thinking same-sex relationships are acceptable by year, 1976 to 2016, for four groups, lines with markers and dashed confidence intervals in lighter shades: White not conservative (black) rises from about 0.21 to 0.75; Black not conservative (red) and White conservative (gray) both rise from about 0.13 to 0.41; Black conservative (light blue) rises from about 0.04 to 0.29. The lines and intervals overlap."></p>
+</div>
+<div id="tabset-2-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-2-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Predictions for the four race X conservative groups across survey year</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>group_preds <span class="ot">&lt;-</span> <span class="fu">avg_predictions</span>(same_model, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"year1976"</span>, <span class="st">"white"</span>, <span class="st">"conserv"</span>),</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>                               <span class="at">newdata =</span> <span class="fu">datagrid</span>(<span class="at">year1976 =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">40</span>, <span class="dv">2</span>), <span class="at">white =</span> unique,</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>                                                  <span class="at">conserv =</span> unique,</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>                                                  <span class="at">grid_type =</span> <span class="st">"counterfactual"</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">group =</span> <span class="fu">paste</span>(white, conserv))</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="co"># 14.5.a - Plots of ideal types</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(group_preds, <span class="fu">aes</span>(<span class="at">x =</span> year1976, <span class="at">y =</span> estimate, <span class="at">color =</span> group)) <span class="sc">+</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> conf.low), <span class="at">alpha =</span> .<span class="dv">4</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> conf.high), <span class="at">alpha =</span> .<span class="dv">4</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">40</span>, <span class="dv">4</span>)) <span class="sc">+</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">1</span>, .<span class="dv">2</span>), <span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>)) <span class="sc">+</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">+</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Year (1976 = 0)"</span>, <span class="at">y =</span> <span class="st">"Pr(Same-Sex Relationships OK)"</span>, <span class="at">color =</span> <span class="st">""</span>,</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[14.5.a] Probability of thinking same-sex relationships are acceptable"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="14-5-three-way-interactions_files/figure-html/unnamed-chunk-2-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Predicted probability of thinking same-sex relationships are acceptable by year, 1976 to 2016, for four groups, lines with markers and dashed confidence intervals in lighter shades: White not conservative (gray) rises from about 0.21 to 0.75; Black not conservative (light blue) and White conservative (black) both rise from about 0.13 to 0.41; Black conservative (red) rises from about 0.04 to 0.29. The lines and intervals overlap."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 </section>
 <section id="using-small-multiples" class="level2">
 <h2 class="anchored" data-anchor-id="using-small-multiples">Using small multiples</h2>
@@ -2388,57 +2466,91 @@ Valid   0 Not Conserv  |      12594      66.22      66.22      66.22
 <ul>
 <li>Combine graphs into one using <strong>graph combine</strong></li>
 </ul></li>
+<li>In R, <strong>facet_wrap( )</strong> makes the small multiples in one step</li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-3-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-1" role="tab" aria-controls="tabset-3-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-3-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-2" role="tab" aria-controls="tabset-3-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-3-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-3-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>*14.5.b - small multiples <span class="kw">graph</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(<span class="bn">white</span>=(0) conserv=(0) year1976=(0(2)40))</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>marginsplot, <span class="co">///</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    x(year1976) recastci(rline) ciopt(lpat(<span class="kw">dash</span>) col(<span class="kw">red</span>)) <span class="co">///</span></span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    plotop(lcol(<span class="kw">red</span>*1.2) msym(<span class="kw">none</span>)) <span class="co">///</span></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    ylab(0(0.2)1, <span class="kw">format</span>(%2.1f)) xlab(0(4)40, <span class="bn">labsize</span>(2.5)) <span class="co">///</span></span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(pos(6) <span class="ot">row</span>(1)) <span class="co">///</span></span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"Non-white Non-conservatives"</span>, <span class="kw">size</span>(medlarge)) <span class="bn">name</span>(nw_con, <span class="kw">replace</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>*14.5.b - small multiples <span class="kw">graph</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(<span class="bn">white</span>=(0) conserv=(0) year1976=(0(2)40))</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>marginsplot, <span class="co">///</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    x(year1976) recastci(rline) ciopt(lpat(<span class="kw">dash</span>) col(<span class="kw">red</span>)) <span class="co">///</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    plotop(lcol(<span class="kw">red</span>*1.2) msym(<span class="kw">none</span>)) <span class="co">///</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    ylab(0(0.2)1, <span class="kw">format</span>(%2.1f)) xlab(0(4)40, <span class="bn">labsize</span>(2.5)) <span class="co">///</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(pos(6) <span class="ot">row</span>(1)) <span class="co">///</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"Non-white Non-conservatives"</span>, <span class="kw">size</span>(medlarge)) <span class="bn">name</span>(nw_con, <span class="kw">replace</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Variables that uniquely identify margins: year1976</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(<span class="bn">white</span>=(1) conserv=(0) year1976=(0(2)40))</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>marginsplot, <span class="co">///</span></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    x(year1976) recastci(rline) ciopt(lpat(<span class="kw">dash</span>) col(<span class="bn">eltblue</span>)) <span class="co">///</span></span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    plotop(lcol(<span class="bn">eltblue</span>) msym(<span class="kw">none</span>)) <span class="co">///</span></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    ylab(0(0.2)1, <span class="kw">format</span>(%2.1f)) xlab(0(4)40, <span class="bn">labsize</span>(2.5)) <span class="co">///</span></span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(pos(6) <span class="ot">row</span>(1)) <span class="co">///</span></span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"White Non-conservatives"</span>, <span class="kw">size</span>(medlarge)) <span class="bn">name</span>(w_ncon, <span class="kw">replace</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<pre class="stata-output"><code>Variables that uniquely identify margins: year1976</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(<span class="bn">white</span>=(0) conserv=(1) year1976=(0(2)40))</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>marginsplot, <span class="co">///</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    x(year1976) recastci(rline) ciopt(lpat(<span class="kw">dash</span>) col(<span class="bn">gray</span>)) <span class="co">///</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    plotop(lcol(<span class="bn">gray</span>) msym(<span class="kw">none</span>)) <span class="co">///</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    ylab(0(0.2)1, <span class="kw">format</span>(%2.1f)) xlab(0(4)40, <span class="bn">labsize</span>(2.5)) <span class="co">///</span></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(pos(6) <span class="ot">row</span>(1)) <span class="co">///</span></span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"Non-white Conservatives"</span>, <span class="kw">size</span>(medlarge)) <span class="bn">name</span>(nw_ncon, <span class="kw">replace</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<pre class="stata-output"><code>Variables that uniquely identify margins: year1976</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(<span class="bn">white</span>=(1) conserv=(1) year1976=(0(2)40))</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(<span class="bn">white</span>=(1) conserv=(0) year1976=(0(2)40))</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>marginsplot, <span class="co">///</span></span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    x(year1976) recastci(rline) ciopt(lpat(<span class="kw">dash</span>) col(<span class="bn">black</span>)) <span class="co">///</span></span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    plotop(lcol(<span class="bn">black</span>*1.2) msym(<span class="kw">none</span>)) <span class="co">///</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    x(year1976) recastci(rline) ciopt(lpat(<span class="kw">dash</span>) col(<span class="bn">eltblue</span>)) <span class="co">///</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    plotop(lcol(<span class="bn">eltblue</span>) msym(<span class="kw">none</span>)) <span class="co">///</span></span>
 <span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    ylab(0(0.2)1, <span class="kw">format</span>(%2.1f)) xlab(0(4)40, <span class="bn">labsize</span>(2.5)) <span class="co">///</span></span>
 <span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(pos(6) <span class="ot">row</span>(1)) <span class="co">///</span></span>
-<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"White Conservatives"</span>, <span class="kw">size</span>(medlarge)) <span class="bn">name</span>(w_con, <span class="kw">replace</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"White Non-conservatives"</span>, <span class="kw">size</span>(medlarge)) <span class="bn">name</span>(w_ncon, <span class="kw">replace</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Variables that uniquely identify margins: year1976</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">graph</span> <span class="bn">combine</span> nw_con w_ncon nw_ncon w_con, <span class="co">///</span></span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[14.5.b] Views of same-sex relationships as acceptable: year * race * conservative"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(<span class="bn">white</span>=(0) conserv=(1) year1976=(0(2)40))</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>marginsplot, <span class="co">///</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    x(year1976) recastci(rline) ciopt(lpat(<span class="kw">dash</span>) col(<span class="bn">gray</span>)) <span class="co">///</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    plotop(lcol(<span class="bn">gray</span>) msym(<span class="kw">none</span>)) <span class="co">///</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    ylab(0(0.2)1, <span class="kw">format</span>(%2.1f)) xlab(0(4)40, <span class="bn">labsize</span>(2.5)) <span class="co">///</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(pos(6) <span class="ot">row</span>(1)) <span class="co">///</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"Non-white Conservatives"</span>, <span class="kw">size</span>(medlarge)) <span class="bn">name</span>(nw_ncon, <span class="kw">replace</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="stata-output"><code>Variables that uniquely identify margins: year1976</code></pre>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(<span class="bn">white</span>=(1) conserv=(1) year1976=(0(2)40))</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>marginsplot, <span class="co">///</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>    x(year1976) recastci(rline) ciopt(lpat(<span class="kw">dash</span>) col(<span class="bn">black</span>)) <span class="co">///</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>    plotop(lcol(<span class="bn">black</span>*1.2) msym(<span class="kw">none</span>)) <span class="co">///</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>    ylab(0(0.2)1, <span class="kw">format</span>(%2.1f)) xlab(0(4)40, <span class="bn">labsize</span>(2.5)) <span class="co">///</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(pos(6) <span class="ot">row</span>(1)) <span class="co">///</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"White Conservatives"</span>, <span class="kw">size</span>(medlarge)) <span class="bn">name</span>(w_con, <span class="kw">replace</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<pre class="stata-output"><code>Variables that uniquely identify margins: year1976</code></pre>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">graph</span> <span class="bn">combine</span> nw_con w_ncon nw_ncon w_con, <span class="co">///</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[14.5.b] Views of same-sex relationships as acceptable: year * race * conservative"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><img src="fig/dvs-14_5_b-3_way_interaction-multiple.png" class="img-fluid" style="width:80.0%" alt="Four panels, one per group, each with a prediction line by year and dashed confidence intervals: non-white non-conservatives (red) rise from about 0.13 to 0.41; white non-conservatives (light blue) from about 0.21 to 0.75; non-white conservatives (gray) from about 0.04 to 0.29 with wide intervals; white conservatives (black) from about 0.13 to 0.41."></p>
+</div>
+<div id="tabset-3-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-3-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 14.5.b - small multiples graph: a panel for each group</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(group_preds, <span class="fu">aes</span>(<span class="at">x =</span> year1976, <span class="at">y =</span> estimate, <span class="at">color =</span> group)) <span class="sc">+</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> conf.low), <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> conf.high), <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> group) <span class="sc">+</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"red3"</span>, <span class="st">"gray50"</span>, <span class="st">"black"</span>, <span class="st">"skyblue"</span>), <span class="at">guide =</span> <span class="st">"none"</span>) <span class="sc">+</span></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">40</span>, <span class="dv">4</span>)) <span class="sc">+</span></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">1</span>, .<span class="dv">2</span>), <span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>)) <span class="sc">+</span></span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Year (1976 = 0)"</span>, <span class="at">y =</span> <span class="st">"Pr(Same-Sex Relationships OK)"</span>,</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[14.5.b] Views of same-sex relationships as acceptable: year * race * conservative"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="14-5-three-way-interactions_files/figure-html/unnamed-chunk-3-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Four panels, one per group, each with a prediction line by year and dashed confidence intervals: Black conservative (red) rises from about 0.04 to 0.29 with wide intervals; Black not conservative (gray) from about 0.13 to 0.41; White conservative (black) from about 0.13 to 0.41; White not conservative (light blue) from about 0.21 to 0.75."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 </section>
 <section id="binary-x-binary-x-binary-example" class="level2">
 <h2 class="anchored" data-anchor-id="binary-x-binary-x-binary-example">Binary X binary X binary example</h2>
 <ul>
 <li>Consider a case of three binary variables in a three-way interaction:</li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-4-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-1" role="tab" aria-controls="tabset-4-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-4-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-2" role="tab" aria-controls="tabset-4-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-4-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-4-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">logit</span> sameokB i.white##i.woman##i.conserv c.year1976##c.year1976 <span class="co">///</span></span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>    c.age c.income i.married i.college, <span class="kw">nolog</span> <span class="kw">or</span></span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> samemod2</span>
-<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>*See <span class="ot">all</span> 8 combinations pred <span class="kw">prob</span></span>
-<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>mtable, <span class="fu">at</span>(<span class="bn">white</span>=(0 1) woman=(0 1) conserv=(0 1))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> <span class="kw">logit</span> sameokB i.white##i.woman##i.conserv c.year1976##c.year1976 <span class="co">///</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>    c.age c.income i.married i.college, <span class="kw">nolog</span> <span class="kw">or</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> samemod2</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>*See <span class="ot">all</span> 8 combinations pred <span class="kw">prob</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>mtable, <span class="fu">at</span>(<span class="bn">white</span>=(0 1) woman=(0 1) conserv=(0 1))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Expression: Pr(sameokB), predict()
 
            |    white     woman   conserv     Pr(y)
@@ -2458,6 +2570,35 @@ Specified values where .n indicates no values specified with at()
  ----------+---------
    Current |       .n</code></pre>
 </div>
+</div>
+<div id="tabset-4-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-4-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>same_model2 <span class="ot">&lt;-</span> <span class="fu">glm</span>(sameokB <span class="sc">~</span> white <span class="sc">*</span> woman <span class="sc">*</span> conserv <span class="sc">+</span> year1976 <span class="sc">+</span> <span class="fu">I</span>(year1976<span class="sc">^</span><span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>                     age <span class="sc">+</span> income <span class="sc">+</span> married <span class="sc">+</span> college, <span class="at">family =</span> binomial, <span class="at">data =</span> nli)</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a><span class="co"># See all 8 combinations pred prob</span></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>pred_8 <span class="ot">&lt;-</span> <span class="fu">avg_predictions</span>(same_model2, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"white"</span>, <span class="st">"woman"</span>, <span class="st">"conserv"</span>),</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>                          <span class="at">newdata =</span> <span class="fu">datagrid</span>(<span class="at">white =</span> unique, <span class="at">woman =</span> unique, <span class="at">conserv =</span> unique,</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>                                             <span class="at">grid_type =</span> <span class="st">"counterfactual"</span>))</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>pred_8</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code>
+ white woman      conserv Estimate Std. Error     z Pr(&gt;|z|)     S  2.5 % 97.5 %
+ Black Man   Not Conserv     0.190    0.01254 15.13   &lt;0.001 169.3 0.1651  0.214
+ Black Man   Conservative    0.113    0.01765  6.43   &lt;0.001  32.8 0.0789  0.148
+ Black Woman Not Conserv     0.218    0.01075 20.30   &lt;0.001 301.8 0.1971  0.239
+ Black Woman Conservative    0.149    0.01702  8.77   &lt;0.001  59.0 0.1159  0.183
+ White Man   Not Conserv     0.330    0.00607 54.40   &lt;0.001   Inf 0.3184  0.342
+ White Man   Conservative    0.169    0.00612 27.69   &lt;0.001 558.4 0.1574  0.181
+ White Woman Not Conserv     0.427    0.00635 67.30   &lt;0.001   Inf 0.4147  0.440
+ White Woman Conservative    0.218    0.00810 26.86   &lt;0.001 525.6 0.2017  0.233
+
+Type: response</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
 </section>
 <section id="using-coefplot-for-three-way-interactions-of-nominal-vars" class="level2">
 <h2 class="anchored" data-anchor-id="using-coefplot-for-three-way-interactions-of-nominal-vars">Using coefplot for three-way interactions of nominal vars</h2>
@@ -2469,37 +2610,66 @@ Specified values where .n indicates no values specified with at()
 <ul>
 <li>Choose one variable to be represented as a grouping variable sorted into two sides of the graph (<em>race</em> in this example)</li>
 </ul></li>
+<li>In R, make one set of predictions for all 8 combinations and use <strong>facet_wrap( )</strong> for the panels</li>
 </ul></li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-5-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-1" role="tab" aria-controls="tabset-5-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-5-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-2" role="tab" aria-controls="tabset-5-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-5-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-5-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>*Save predictions <span class="kw">for</span> a coefplot <span class="bn">bar</span> chart</span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">restore</span> samemod2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>*Save predictions <span class="kw">for</span> a coefplot <span class="bn">bar</span> chart</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">restore</span> samemod2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(results samemod2 are active now)</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(woman=(0) <span class="bn">white</span>=(0) conserv=(0 1)) <span class="kw">post</span></span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> black_men</span>
-<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">restore</span> samemod2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(woman=(0) <span class="bn">white</span>=(0) conserv=(0 1)) <span class="kw">post</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> black_men</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">restore</span> samemod2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(results samemod2 are active now)</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(woman=(0) <span class="bn">white</span>=(1) conserv=(0 1)) <span class="kw">post</span></span>
-<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> white_men</span>
-<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">restore</span> samemod2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(woman=(0) <span class="bn">white</span>=(1) conserv=(0 1)) <span class="kw">post</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> white_men</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">restore</span> samemod2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(results samemod2 are active now)</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(woman=(1) <span class="bn">white</span>=(0) conserv=(0 1)) <span class="kw">post</span></span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> black_women</span>
-<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">restore</span> samemod2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(woman=(1) <span class="bn">white</span>=(0) conserv=(0 1)) <span class="kw">post</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> black_women</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">restore</span> samemod2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(results samemod2 are active now)</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(woman=(1) <span class="bn">white</span>=(1) conserv=(0 1)) <span class="kw">post</span></span>
-<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> white_women</span>
-<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>*14.5.c - <span class="kw">separate</span> panels <span class="kw">for</span> each racial <span class="fu">group</span> <span class="kw">using</span> ||</span>
-<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>*NOTE: For a single overall <span class="bn">title</span>, <span class="kw">use</span> the byop( ) feature</span>
-<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>coefplot black_men black_women, bylabel(<span class="st">"Black"</span>) || <span class="co">///</span></span>
-<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>    white_men white_women, bylabel(<span class="st">"White"</span>) || <span class="co">///</span></span>
-<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>    , byop(<span class="bn">title</span>(<span class="st">"[14.5.c] Probability of thinking same-sex relationships are acceptable"</span>)) <span class="co">///</span></span>
-<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>    vertical <span class="kw">recast</span>(<span class="bn">bar</span>) barw(0.15) <span class="co">///</span></span>
-<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>    citop ciopts(<span class="kw">recast</span>(rcap) <span class="kw">color</span>(gs8)) <span class="bn">ytitle</span>(<span class="st">"Pr(Same-sex relationships OK)"</span>) <span class="co">///</span></span>
-<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>    ylab(0(.1).5) xlab(1 <span class="st">"Not Conservative"</span> 2 <span class="st">"Conservative"</span>) <span class="co">///</span></span>
-<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(1 <span class="st">"Men"</span> 3 <span class="st">"Women"</span>) <span class="ot">row</span>(1))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="fu">at</span>(woman=(1) <span class="bn">white</span>=(1) conserv=(0 1)) <span class="kw">post</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">store</span> white_women</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>*14.5.c - <span class="kw">separate</span> panels <span class="kw">for</span> each racial <span class="fu">group</span> <span class="kw">using</span> ||</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>*NOTE: For a single overall <span class="bn">title</span>, <span class="kw">use</span> the byop( ) feature</span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>coefplot black_men black_women, bylabel(<span class="st">"Black"</span>) || <span class="co">///</span></span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>    white_men white_women, bylabel(<span class="st">"White"</span>) || <span class="co">///</span></span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a>    , byop(<span class="bn">title</span>(<span class="st">"[14.5.c] Probability of thinking same-sex relationships are acceptable"</span>)) <span class="co">///</span></span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a>    vertical <span class="kw">recast</span>(<span class="bn">bar</span>) barw(0.15) <span class="co">///</span></span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a>    citop ciopts(<span class="kw">recast</span>(rcap) <span class="kw">color</span>(gs8)) <span class="bn">ytitle</span>(<span class="st">"Pr(Same-sex relationships OK)"</span>) <span class="co">///</span></span>
+<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a>    ylab(0(.1).5) xlab(1 <span class="st">"Not Conservative"</span> 2 <span class="st">"Conservative"</span>) <span class="co">///</span></span>
+<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(1 <span class="st">"Men"</span> 3 <span class="st">"Women"</span>) <span class="ot">row</span>(1))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><img src="fig/dvs-14_5_c-3_way_interaction-coefplot_bar.png" class="img-fluid" style="width:80.0%" alt="Two-panel bar chart (Black and White) of the predicted probability of thinking same-sex relationships are acceptable for men (red) and women (light blue) who are not conservative or conservative, with capped confidence intervals. Black: not conservative 0.19 and 0.22, conservative 0.11 and 0.15. White: not conservative 0.33 and 0.43, conservative 0.17 and 0.22."></p>
+</div>
+<div id="tabset-5-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-5-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 14.5.c - separate panels for each racial group</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(pred_8, <span class="fu">aes</span>(<span class="at">x =</span> conserv, <span class="at">y =</span> estimate, <span class="at">fill =</span> woman)) <span class="sc">+</span></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">width =</span> .<span class="dv">5</span>, <span class="at">position =</span> <span class="fu">position_dodge</span>(<span class="at">width =</span> .<span class="dv">5</span>)) <span class="sc">+</span></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_errorbar</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> conf.low, <span class="at">ymax =</span> conf.high), <span class="at">width =</span> .<span class="dv">15</span>, <span class="at">color =</span> <span class="st">"gray40"</span>,</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>                <span class="at">position =</span> <span class="fu">position_dodge</span>(<span class="at">width =</span> .<span class="dv">5</span>)) <span class="sc">+</span></span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> white) <span class="sc">+</span></span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, .<span class="dv">5</span>, .<span class="dv">1</span>)) <span class="sc">+</span></span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">+</span></span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">""</span>, <span class="at">y =</span> <span class="st">"Pr(Same-sex relationships OK)"</span>, <span class="at">fill =</span> <span class="st">""</span>,</span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[14.5.c] Probability of thinking same-sex relationships are acceptable"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="14-5-three-way-interactions_files/figure-html/unnamed-chunk-5-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Two-panel bar chart (Black and White) of the predicted probability of thinking same-sex relationships are acceptable for men (red) and women (light blue) who are not conservative or conservative, with capped confidence intervals. Black: not conservative 0.19 and 0.22, conservative 0.11 and 0.15. White: not conservative 0.33 and 0.43, conservative 0.17 and 0.22."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 
 
 </section>

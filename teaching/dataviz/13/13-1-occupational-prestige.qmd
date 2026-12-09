@@ -4,6 +4,9 @@ title: "13.1 Example: Occupational Prestige"
 
 Data is from pooled General Social Survey (GSS) data from 1972 -- 2021
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/cda_gss", clear
 (cda_gss.dta |  GSS 1972-2021 CDA - Categorical Data Analysis | date created 202
@@ -19,11 +22,47 @@ Data is from pooled General Social Survey (GSS) data from 1972 -- 2021
 
 ![](fig/dvs-13_1_a-hist_occprest.png){width=80% fig-alt="Histogram of occupational prestige scores in percent, with outlined bars from about 15 to 85: most scores fall between 20 and 50, with the tallest bar (about 9 percent) near 50 and several other peaks between 30 and 47."}
 
+## R
+
+```{r}
+#| fig-alt: "Histogram of occupational prestige scores in percent, with outlined bars from about 12 to 86: most scores fall between 20 and 50, with the tallest bars near 45 to 50."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(modelsummary)       # coefficient plots & nice tables
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/cda_gss.dta") %>%
+  zap_missing() %>%
+  mutate(woman = as_factor(woman), college = as_factor(college)) %>%
+  droplevels()
+
+# 13.1.a
+ggplot(gss, aes(x = occprest)) +
+  geom_histogram(aes(y = after_stat(count / sum(count) * 100)), binwidth = 2,
+                 fill = NA, color = "black") +
+  scale_y_continuous(breaks = seq(0, 10, 2)) +
+  labs(x = "Occupational prestige", y = "Percent",
+       title = "[13.1.a] Distribution of occupational prestige scores")
+```
+
+:::
+
 ## Polynomials of continuous IVs
 
 - Let's fit an occupational prestige model and include a polynomial term for age. Note if you include a higher order polynomial (e.g. *age^2^*) in a regression model you need to also include the lower order terms (here, *age*)
+  - In R, add the squared term with **I(age^2)** in the model formula
 
 $${occupational\ prestige}_{i} = \beta_{0} + \beta_{age}{age}_{i} + \beta_{{age}^{2}}{{age}^{2}}_{i} \ldots$$
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . qui regress occprest c.age##c.age i.woman i.college
@@ -53,6 +92,18 @@ Legend: * p<.05; ** p<.01; *** p<.001
 
 ```
 
+## R
+
+```{r}
+# I( ) tells R to square age inside the model formula
+occ_model <- lm(occprest ~ age + I(age^2) + woman + college, data = gss)
+
+modelsummary(occ_model, stars = c("*" = .05, "**" = .01, "***" = .001), fmt = 3,
+             gof_map = "nobs", title = "Occupational prestige linear regression model")
+```
+
+:::
+
 ## Interpreting polynomial IVs
 
 - The *age^2^* coefficient is statistically significant---which is what we usually use to determine whether we should keep it in the model or not
@@ -61,6 +112,9 @@ Legend: * p<.05; ** p<.01; *** p<.001
 - The squared term (*age^2^*) tells us how the regression line's slope will change: here, become more negative/less positive
 - The coefficients don't tell us at what age the effect becomes more negative; they do not tell us if the slope of age just becomes less positive or if it ever becomes negative (i.e., direction of effect reverses)
   - To answer these questions, we need to make and plot predictions
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . qui margins, at(age=(20(5)80))
@@ -79,6 +133,29 @@ Variables that uniquely identify margins: age
 ```
 
 ![](fig/dvs-13_2_a-PRs_occprest-age2.png){width=80% fig-alt="Predicted occupational prestige by age from 20 to 80, a red curved line with markers every five years and gray dashed confidence intervals: it rises from about 39.6 at age 20 to a peak of about 43.2 around ages 55 to 60, then falls to about 42.1 at age 80."}
+
+## R
+
+```{r}
+#| fig-alt: "Predicted occupational prestige by age from 20 to 80, a red curved line with markers every five years and gray dashed confidence intervals: prestige rises from about 39.6 at age 20 to a peak of about 43.2 near age 60, then dips to about 42 at age 80."
+age_preds <- avg_predictions(occ_model, by = "age",
+                             newdata = datagrid(age = seq(20, 80, 5),
+                                                grid_type = "counterfactual"))
+
+# 13.2.a
+ggplot(age_preds, aes(x = age, y = estimate)) +
+  geom_line(color = "red3") +
+  geom_point(color = "red3") +
+  geom_line(aes(y = conf.low), color = "gray70", linetype = "dashed") +
+  geom_line(aes(y = conf.high), color = "gray70", linetype = "dashed") +
+  scale_x_continuous(breaks = seq(20, 80, 10)) +
+  scale_y_continuous(breaks = seq(38, 46, 2), limits = c(38, 46)) +
+  labs(x = "Age", y = "Occupational Prestige",
+       title = "[13.2.a] Predicted Occupational Prestige Based on Person's Age",
+       subtitle = "Quadratic Term for Age")
+```
+
+:::
 
 ME~age~ is now different depending on what starting and ending values are used to calculate ME~age~
 

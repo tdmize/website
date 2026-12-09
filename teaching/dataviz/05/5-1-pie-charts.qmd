@@ -16,6 +16,11 @@ graph pie, over(group)
 ```
 
 - Where the *group* variable determines what categories to divide into different sized slices in the pie (based on % of sample in each category)
+- In R, a pie chart is a single stacked bar drawn in a circle with **coord_polar( )**:
+
+```r
+ggplot(data, aes(x = "", fill = group)) + geom_bar( ) + coord_polar(theta = "y")
+```
 
 ## Historical example
 
@@ -24,6 +29,9 @@ graph pie, over(group)
 ::: {.callout-note appearance="simple" icon="false"}
 Read more about W.E.B. DuBois's pioneering data visualizations [here](https://www.smithsonianmag.com/history/first-time-together-and-color-book-displays-web-du-bois-visionary-infographics-180970826/) (and a whole [book here](https://www.amazon.com/W-Boiss-Data-Portraits-Visualizing/dp/1616897066))
 :::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/gss", clear
@@ -43,6 +51,41 @@ Read more about W.E.B. DuBois's pioneering data visualizations [here](https://ww
 
 ![](fig/dvs-5_1_a-pie_partyid.png){width=80% fig-alt="Pie chart of the seven party identification categories from strong Democrat to strong Republican in the default colors (red, light blue, black, gray, purple, pink, dark blue), which have no logical order."}
 
+## R
+
+```{r}
+#| fig-alt: "Pie chart of the seven party identification categories from Strong Dem to Strong Repub in the default cleanplots colors (red, light blue, dark gray, gray, purple, pink, slate blue), which have no logical order."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss16 <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing() %>%
+  filter(year == 2016, !is.na(partyid7)) %>%
+  mutate(partyid7 = as_factor(partyid7)) %>%
+  droplevels()
+
+# 5.1.a - Pie chart with default colors
+# theme_void( ) removes the axes and grid lines, which a pie chart does not need
+ggplot(gss16, aes(x = "", fill = partyid7)) +
+  geom_bar(width = 1) +
+  coord_polar(theta = "y") +
+  theme_void() +
+  labs(fill = "",
+       title = "[5.1.a] Proportion Identifying with Each Political Affiliation: 2016 GSS")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *5.1.b
 . *With logical colors
@@ -56,6 +99,29 @@ Read more about W.E.B. DuBois's pioneering data visualizations [here](https://ww
 
 ![](fig/dvs-5_1_b-pie_partyid_blue-red.png){width=80% fig-alt="The same pie chart with the Democratic categories in shades of blue, independents in gray, and the Republican categories in shades of red."}
 
+## R
+
+```{r}
+#| fig-alt: "The same pie chart with the Democratic categories in shades of blue, Independent in gray, and the Republican categories in shades of red."
+# Colors with a logical order: blues for Democrats, gray, reds for Republicans
+party_colors <- c("navy", "royalblue", "lightskyblue", "gray60",
+                  "lightpink", "red", "darkred")
+
+# 5.1.b - With logical colors
+ggplot(gss16, aes(x = "", fill = partyid7)) +
+  geom_bar(width = 1) +
+  coord_polar(theta = "y") +
+  scale_fill_manual(values = party_colors) +
+  theme_void() +
+  labs(fill = "",
+       title = "[5.1.b] Proportion Identifying with Each Political Affiliation: 2016 GSS")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *5.1.c
 . *With an exploded slice!
@@ -68,6 +134,12 @@ Read more about W.E.B. DuBois's pioneering data visualizations [here](https://ww
 ```
 
 ![](fig/dvs-5_1_c-pie_exploded.png){width=80% fig-alt="The blue-to-red pie chart with the gray Independent slice pulled out from the rest of the pie."}
+
+## R
+
+**ggplot2** has no option to pull out ("explode") a slice of a pie chart.
+
+:::
 
 ::: {.callout-note appearance="simple" icon="false"}
 \*You can't deny that an "exploded" pie slice sure is fun!

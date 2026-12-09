@@ -21,8 +21,9 @@ Figure 1 from [Petts, Mize, and Kaufman 2022](https://drive.google.com/file/d/1j
   - Earlier in these notes, I used a "coefficient plot" to show group means and CIs
   - Other metrics than coefficients (which are often more helpful)---e.g., marginal effects---can also be presented in the same type of plot
 - **Stata**: [**coefplot**](https://www.stata.com/meeting/germany14/abstracts/materials/de14_jann.pdf)
+- **R**: [**modelplot( )**](https://modelsummary.com/vignettes/modelplot.html) in the **modelsummary** package
 
-## Using coefplot in Stata
+## Using coefplot in Stata and modelplot in R
 
 - To plot a single model of coefficient estimates, simply estimate the model and then run **coefplot**
 - To overlay multiple models, save each set of estimates with **est store**
@@ -32,6 +33,12 @@ Figure 1 from [Petts, Mize, and Kaufman 2022](https://drive.google.com/file/d/1j
 - Multiple levels of the confidence intervals can be specified in a **level( )** option, e.g. **level(95 99 99.9)**
   - Smoothed confidence intervals come from the **cismooth** option
   - See the examples below
+- In R, **modelplot( )** plots one model, or a list of models to overlay them
+  - **coef_omit = "Intercept"** drops the constant; add a line at zero with **geom_vline(xintercept = 0)**
+  - **draw = FALSE** returns the estimates and confidence intervals as data, to build any custom plot with **ggplot( )**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/addhealth4", clear
@@ -82,6 +89,43 @@ College De..  |      0.944      0.050   18.730   0.000        0.845       1.042
 
 ![](fig/dvs-11_1_a-reg_subjclass.png){width=80% fig-alt="Coefficient plot of a linear regression of subjective class standing, with red hollow markers, gray 95% confidence interval lines, and a dashed line at zero on an x-axis from -1 to 1: woman about 0.15; Black -0.11 and other race -0.04 (wide interval) relative to white; age and personal income about 0.01 and 0.02, close to zero; college degree 0.94; part time -0.04 and unemployed -0.11 relative to full time. Base categories (white, no college, full time) sit at zero."}
 
+## R
+
+```{r}
+#| fig-alt: "Coefficient plot of a linear regression of subjective class standing, with black markers, 95% confidence interval lines, and a dashed line at zero: a college degree has the largest effect (about 0.94), women are about 0.15 higher, Black respondents and the unemployed are about 0.1 lower, and the effects of age and income are near zero."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(modelsummary)       # coefficient plots & nice tables
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+ah4 <- read_dta("https://tdmize.github.io/data/data/addhealth4.dta") %>%
+  zap_missing() %>%
+  mutate(subjclass = as.numeric(subjclass),
+         woman = as_factor(woman), race3 = as_factor(race3),
+         college = as_factor(college), workstat = as_factor(workstat)) %>%
+  droplevels()
+
+reg_sc <- lm(subjclass ~ woman + race3 + age + income + college + workstat, data = ah4)
+summary(reg_sc)
+
+# 11.1.a
+modelplot(reg_sc, coef_omit = "Intercept") +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray20") +
+  scale_x_continuous(breaks = seq(-1, 1, .5)) +
+  scale_y_discrete(limits = rev) +       # first predictor at the top
+  labs(title = "[11.1.a] Predictors of Subjective Class Standing - Linear Regression",
+       caption = "Effects above zero indicate higher subjective class standing")
+```
+
+:::
+
 ## Presenting multiple model results
 
 - Coefficient plots are very effective when the goal is to compare effects across models
@@ -90,6 +134,9 @@ College De..  |      0.944      0.050   18.730   0.000        0.845       1.042
 - Estimate each model
   - Save the estimates
   - Use coefplot to plot estimates
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *Separate models for men and women
@@ -169,6 +216,40 @@ College De..  |      0.901      0.068   13.163   0.000        0.766       1.035
 
 ![](fig/dvs-11_1_b-reg_subjclass-2_models.png){width=80% fig-alt="Coefficient plot of the same predictors from separate models for men (red hollow markers) and women (light blue markers), each with gray confidence interval lines: Black 0.01 for men and -0.18 for women; other race -0.06 and -0.02, both with wide intervals; age and personal income close to zero for both; college degree 1.04 for men and 0.90 for women; part time 0.02 and -0.09; unemployed -0.19 and -0.12."}
 
+## R
+
+```{r}
+#| fig-alt: "Coefficient plot of the same predictors from separate models for men (red markers) and women (light blue markers), each with gray confidence interval lines: the college degree effect is large for both (about 1.0 for men and 0.9 for women), and the other effects are small for both."
+# Separate models for men and women
+reg_men <- lm(subjclass ~ race3 + age + income + college + workstat,
+              data = filter(ah4, woman == "Man"))
+reg_wom <- lm(subjclass ~ race3 + age + income + college + workstat,
+              data = filter(ah4, woman == "Woman"))
+
+# draw = FALSE saves the estimates as data for ggplot( )
+mp_gender <- modelplot(list("Men" = reg_men, "Women" = reg_wom),
+                       coef_omit = "Intercept", draw = FALSE)
+
+# 11.1.b
+ggplot(mp_gender, aes(x = estimate, y = term, color = model)) +
+  geom_linerange(aes(xmin = conf.low, xmax = conf.high, group = model), color = "gray70",
+                 position = position_dodge(width = .5)) +
+  geom_point(size = 2.5, position = position_dodge(width = .5)) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray20") +
+  scale_x_continuous(breaks = seq(-1, 1, .5)) +
+  scale_y_discrete(limits = rev) +
+  guides(color = guide_legend(reverse = TRUE)) +   # legend order matches the plot
+  labs(x = "Coefficient estimates and 95% confidence intervals", y = "", color = "",
+       title = "[11.1.b] Predictors of Subjective Class Standing - Linear Regression",
+       subtitle = "Separate Models for Men and Women",
+       caption = "Effects above zero indicate higher subjective class standing")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *11.1.d - Smoothed CIs
 . coefplot (scmen, label("Men")) (scwom, label("Women")), ///
@@ -181,6 +262,33 @@ College De..  |      0.901      0.068   13.163   0.000        0.766       1.035
 ```
 
 ![](fig/dvs-11_1_d-reg_subjclass-2_models.png){width=80% fig-alt="The same two-model coefficient plot with smoothed confidence intervals: each estimate's interval is a band in the marker's color (red for men, light blue for women) that fades out toward its ends."}
+
+## R
+
+```{r}
+#| fig-alt: "The same two-model coefficient plot with smoothed confidence intervals: each estimate's interval is a band in the marker's color (red for men, light blue for women) that is darkest near the estimate and fades out toward the 99% limits."
+# 11.1.d - Smoothed CIs: overlay faint confidence intervals from 50% to 99%,
+#   so the color is darkest near the estimate and fades out toward the 99% limits
+smooth_cis <- mp_gender %>%
+  cross_join(data.frame(level = seq(.50, .99, .01))) %>%
+  mutate(low  = estimate - qnorm(.5 + level / 2) * std.error,
+         high = estimate + qnorm(.5 + level / 2) * std.error)
+
+ggplot(mp_gender, aes(x = estimate, y = term, color = model)) +
+  geom_linerange(data = smooth_cis, aes(xmin = low, xmax = high), linewidth = 4,
+                 alpha = .04, position = position_dodge(width = .5)) +
+  geom_point(size = 2.5, position = position_dodge(width = .5)) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray20") +
+  scale_x_continuous(breaks = seq(-1, 1, .5)) +
+  scale_y_discrete(limits = rev) +
+  guides(color = guide_legend(reverse = TRUE)) +   # legend order matches the plot
+  labs(x = "Coefficient estimates and 50% to 99% confidence intervals", y = "", color = "",
+       title = "[11.1.d] Predictors of Subjective Class Standing - Linear Regression",
+       subtitle = "Separate Models for Men and Women",
+       caption = "Effects above zero indicate higher subjective class standing")
+```
+
+:::
 
 ### Published example
 
@@ -214,9 +322,12 @@ $$\frac{y}{\sigma_{y}} = \frac{\beta_{0}}{\sigma_{y}} + \left( \frac{\sigma_{1}\
 
 - Interpretation: *For a standard deviation increase in x, y is expected to change by β standard deviations*
 
-## Standardized coefficients example in Stata
+## Standardized coefficients example in Stata and R
 
 - Consider a very simple example predicting hourly wages (in \$ units) with years of education completed
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . tabstat wages edyrs, stat(mean sd) col(stat) format(%4.2f)
@@ -253,7 +364,35 @@ $$\frac{y}{\sigma_{y}} = \frac{\beta_{0}}{\sigma_{y}} + \left( \frac{\sigma_{1}\
 .32599209
 ```
 
+## R
+
+```{r}
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing() %>%
+  filter(!is.na(wages), !is.na(edyrs))
+
+# Mean and SD of wages and years of education
+gss %>%
+  summarise(across(c(wages, edyrs), list(mean = mean, sd = sd)))
+
+wage_edyrs <- lm(wages ~ edyrs, data = gss)
+summary(wage_edyrs)
+
+b    <- coef(wage_edyrs)["edyrs"]
+sd_x <- sd(gss$edyrs)
+sd_y <- sd(gss$wages)
+
+b * sd_x            # x-standardized coef
+b / sd_y            # y-standardized coef
+(b * sd_x) / sd_y   # xy (fully) standardized coef
+```
+
+:::
+
 - The [Long and Freese (2014)](https://www.stata.com/bookstore/regression-models-categorical-dependent-variables/) SPost command **listcoef** with the **std** option reports x, y, and xy standardized coefficients
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . listcoef, std
@@ -268,6 +407,16 @@ $$\frac{y}{\sigma_{y}} = \frac{\beta_{0}}{\sigma_{y}} + \left( \frac{\sigma_{1}\
 -------------------------------------------------------------------------------
 ```
 
+## R
+
+```{r}
+# All three standardized coefficients in one table (like listcoef, std)
+data.frame(b = b, bStdX = b * sd_x, bStdY = b / sd_y, bStdXY = b * sd_x / sd_y,
+           SDofX = sd_x)
+```
+
+:::
+
 ## Standardized coefficients with coefplot
 
 - **coefplot** doesn't directly support standardized coefficients
@@ -275,6 +424,10 @@ $$\frac{y}{\sigma_{y}} = \frac{\beta_{0}}{\sigma_{y}} + \left( \frac{\sigma_{1}\
 - For x-standardized coefficients, first standardize each continuous IV
 - Then, refit the model with these new variables
 - Then, use **coefplot** per usual
+- In R, **scale( )** standardizes a variable (subtracts the mean and divides by the SD)
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . egen ageSD = std(age)
@@ -331,12 +484,40 @@ College De..  |      0.944      0.050   18.730   0.000        0.845       1.042
 
 ![](fig/dvs-11_1_e-reg_subjclass_SD_coefs.png){width=80% fig-alt="The single-model coefficient plot with the continuous IVs standardized: Age +SD about 0.02 and Income +SD about 0.52, while the other estimates are unchanged (woman 0.15, Black -0.11, other race -0.04, college degree 0.94, part time -0.04, unemployed -0.11)."}
 
+## R
+
+```{r}
+#| fig-alt: "The single-model coefficient plot with the continuous IVs standardized: ageSD about 0.02 and incomeSD about 0.52, while the other estimates are unchanged."
+# scale( ) standardizes; as.numeric( ) keeps the result a simple variable
+ah4 <- ah4 %>%
+  mutate(ageSD = as.numeric(scale(age)),
+         incomeSD = as.numeric(scale(income)))
+
+reg_scSD <- lm(subjclass ~ woman + race3 + ageSD + incomeSD + college + workstat,
+               data = ah4)
+
+# 11.1.e
+modelplot(reg_scSD, coef_omit = "Intercept") +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray20") +
+  scale_x_continuous(breaks = seq(-1, 1, .5)) +
+  scale_y_discrete(limits = rev) +
+  labs(title = "[11.1.e] Predictors of Subjective Class Standing - Linear Regression",
+       subtitle = "x-standardized coefficients for continuous IVs",
+       caption = "Effects above zero indicate higher subjective class standing")
+```
+
+:::
+
 ## Alternative method using the rescale( ) option
 
 - Can accomplish the same goal using the **rescale( )** option
   - First, calculate SD of each continuous IV
   - Then, rescale those coefficient by their SD
     - Note **rescale( )** multiplies the coefficient by the specified value
+- In R, use **scale( )** inside the model formula instead of creating new variables
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . sum age income
@@ -363,6 +544,26 @@ College De..  |      0.944      0.050   18.730   0.000        0.845       1.042
 
 ![](fig/dvs-11_1_f-reg_subjclass_SD_coefs.png){width=80% fig-alt="The same x-standardized estimates made with rescale( ) on the original model: age about 0.02 and personal income about 0.52 per standard deviation, other estimates unchanged."}
 
+## R
+
+```{r}
+#| fig-alt: "The same x-standardized estimates made with scale( ) inside the model formula: scale(age) about 0.02 and scale(income) about 0.52 per standard deviation, other estimates unchanged."
+# Standardize the continuous IVs inside the model formula
+reg_scale <- lm(subjclass ~ woman + race3 + scale(age) + scale(income) + college + workstat,
+                data = ah4)
+
+# 11.1.f
+modelplot(reg_scale, coef_omit = "Intercept") +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray20") +
+  scale_x_continuous(breaks = seq(-1, 1, .5)) +
+  scale_y_discrete(limits = rev) +
+  labs(title = "[11.1.f] Predictors of Subjective Class Standing - Linear Regression",
+       subtitle = "x-standardized coefficients for continuous IVs",
+       caption = "Effects above zero indicate higher subjective class standing")
+```
+
+:::
+
 ## y-standardized coefficients
 
 - To y-standardize the coefficients, use the **transform( )** option
@@ -371,6 +572,10 @@ College De..  |      0.944      0.050   18.730   0.000        0.845       1.042
   - Use **\*** to refer to all coefficients
   - Use **@** to refer to the values (coefficients) to be transformed
   - Place the mathematical expression in quotes
+- In R, standardize y with **scale( )** inside the model formula, too
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . sum subjclass
@@ -393,6 +598,26 @@ College De..  |      0.944      0.050   18.730   0.000        0.845       1.042
 
 ![](fig/dvs-11_1_g-reg_subjclass_y-SD_coefs.png){width=80% fig-alt="Coefficient plot with every estimate divided by the standard deviation of subjective class standing (1.69), so all are smaller: woman about 0.09, Black -0.06, other race -0.03, age 0.01, personal income 0.31, college degree 0.56, part time -0.02, and unemployed -0.06."}
 
+## R
+
+```{r}
+#| fig-alt: "Coefficient plot with subjective class standing also standardized, so every estimate is divided by its standard deviation (1.69): the college degree effect is about 0.56, scale(income) about 0.31, and woman about 0.09."
+# Standardize y (and the continuous IVs) inside the model formula
+reg_ystd <- lm(scale(subjclass) ~ woman + race3 + scale(age) + scale(income) +
+                 college + workstat, data = ah4)
+
+# 11.1.g
+modelplot(reg_ystd, coef_omit = "Intercept") +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray20") +
+  scale_x_continuous(breaks = seq(-1, 1, .5)) +
+  scale_y_discrete(limits = rev) +
+  labs(title = "[11.1.g] Predictors of Subjective Class Standing - Linear Regression",
+       subtitle = "y-standardized coefficients",
+       caption = "Effects above zero indicate higher subjective class standing")
+```
+
+:::
+
 ## Coefficient plots: not just for coefficients
 
 - Increasingly, most health and social science fields are moving towards reporting marginal effects for categorical models instead of coefficients (more on marginal effects in [Section 13](../13/index.qmd))
@@ -401,6 +626,10 @@ College De..  |      0.944      0.050   18.730   0.000        0.845       1.042
   - Make sure to **post** the results
   - Store the estimates
   - Use **coefplot** to plot the estimates
+- In R, **avg_slopes( )** from **marginaleffects** calculates the average marginal effects; plot them with **ggplot( )**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/pew16", clear
@@ -493,6 +722,44 @@ Note: dy/dx for factor levels is the discrete change from the base level.
 
 ![](fig/dvs-11_2_a-ames_CIs.png){width=80% fig-alt="Coefficient plot of average marginal effects on the probability of supporting Trump versus Clinton, with red hollow markers and gray 95% confidence interval lines on an x-axis from -0.4 to 0.4: woman -0.14; age and income about 0; less than HS -0.20 (wide interval), HS degree 0.14, and some college 0.06 relative to bachelor's; graduate degree -0.17; religious 0.19; Northeast -0.11, Midwest -0.01, and West -0.09 relative to the South."}
 
+## R
+
+```{r}
+#| fig-alt: "Coefficient plot of average marginal effects on the probability of supporting Trump versus Clinton, with black markers and gray 95% confidence interval lines: being religious (about 0.19) and having a high school degree (about 0.14) increase support, while being a woman, having less than high school or a graduate degree, and living in the Northeast or West decrease it."
+pew <- read_dta("https://tdmize.github.io/data/data/pew16.dta") %>%
+  zap_missing() %>%
+  mutate(woman = as_factor(woman), religB = as_factor(religB),
+         educ = relevel(as_factor(educ), ref = "Bachelors Degree"),   # like ib4.educ
+         region = relevel(as_factor(region), ref = "South")) %>%      # like ib3.region
+  droplevels()
+
+logit_trump <- glm(trump ~ woman + age + educ + religB + income + region,
+                   family = binomial, data = pew)
+
+# Average marginal effects (AMEs) for all predictors
+ames <- avg_slopes(logit_trump)
+ames
+
+# Nominal predictors in the model: name each estimate by its variable and contrast
+ames$term <- paste(ames$term, ames$contrast)
+
+# 11.2.a - Traditional CIs
+ggplot(ames, aes(x = estimate, y = term)) +
+  geom_linerange(aes(xmin = conf.low, xmax = conf.high), color = "gray70") +
+  geom_point(size = 2.5) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray20") +
+  scale_x_continuous(breaks = seq(-.4, .4, .1)) +
+  scale_y_discrete(limits = rev) +
+  labs(x = "Average marginal effect", y = "",
+       title = "[11.2.a] Binary Logit: Average Marginal Effects of Support for Trump vs Clinton",
+       caption = "Effects above zero indicate more support for Trump")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *11.2.b - Traditional CIs but with "caps" at each end
 . coefplot ames, xline(0) xlab(-.4(.1).4) ciopts(recast(rcap) col(gs12)) ///
@@ -504,6 +771,27 @@ Note: dy/dx for factor levels is the discrete change from the base level.
 ```
 
 ![](fig/dvs-11_2_b-ames_CIs_rcap.png){width=80% fig-alt="The same average marginal effects with capped gray confidence intervals."}
+
+## R
+
+```{r}
+#| fig-alt: "The same average marginal effects with capped gray confidence intervals."
+# 11.2.b - Traditional CIs but with "caps" at each end
+ggplot(ames, aes(x = estimate, y = term)) +
+  geom_errorbar(aes(xmin = conf.low, xmax = conf.high), width = .3, color = "gray70") +
+  geom_point(size = 2.5) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray20") +
+  scale_x_continuous(breaks = seq(-.4, .4, .1)) +
+  scale_y_discrete(limits = rev) +
+  labs(x = "Average marginal effect", y = "",
+       title = "[11.2.b] Binary Logit: Average Marginal Effects of Support for Trump vs Clinton",
+       caption = "Effects above zero indicate more support for Trump")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *11.2.c - Confidence intervals with multiple levels (99.9 99 95)
@@ -517,3 +805,27 @@ Note: dy/dx for factor levels is the discrete change from the base level.
 ```
 
 ![](fig/dvs-11_2_c-ames_CIs_levels.png){width=80% fig-alt="The same average marginal effects with three nested confidence intervals for each estimate: a thin, light gray 99.9% interval, a thicker 99% interval, and the thickest, darkest 95% interval."}
+
+## R
+
+```{r}
+#| fig-alt: "The same average marginal effects with three nested confidence intervals for each estimate: a thin, light gray 99.9% interval, a thicker 99% interval, and the thickest, darkest 95% interval."
+# 11.2.c - Confidence intervals with multiple levels (99.9 99 95)
+#   z values for each level: 99.9% = 3.29, 99% = 2.58, 95% = 1.96
+ggplot(ames, aes(x = estimate, y = term)) +
+  geom_linerange(aes(xmin = estimate - 3.29 * std.error, xmax = estimate + 3.29 * std.error),
+                 linewidth = .5, color = "gray85") +
+  geom_linerange(aes(xmin = estimate - 2.58 * std.error, xmax = estimate + 2.58 * std.error),
+                 linewidth = 1.5, color = "gray70") +
+  geom_linerange(aes(xmin = estimate - 1.96 * std.error, xmax = estimate + 1.96 * std.error),
+                 linewidth = 3, color = "gray55") +
+  geom_point(size = 2.5) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray20") +
+  scale_x_continuous(breaks = seq(-.4, .4, .1)) +
+  scale_y_discrete(limits = rev) +
+  labs(x = "Average marginal effect", y = "",
+       title = "[11.2.c] Binary Logit: Average Marginal Effects of Support for Trump vs Clinton",
+       caption = "Effects above zero indicate more support for Trump")
+```
+
+:::

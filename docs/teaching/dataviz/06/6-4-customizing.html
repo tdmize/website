@@ -2260,7 +2260,15 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <ul>
 <li><strong>balanceplot</strong> adds a heading for each nominal variable, using its variable label</li>
 </ul></li>
+<li>In R, <strong>love.plot( )</strong> makes a <strong>ggplot2</strong> graph, so add titles and other features with the usual <strong>ggplot2</strong> functions such as <strong>labs( )</strong>
+<ul>
+<li><strong>love.plot( )</strong> also has its own options; e.g., <strong>var.names =</strong> gives the variables new names on the graph</li>
+</ul></li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
 <div class="stata-run">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://tdmize.github.io/data/data/mls_gss"</span>, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(MLS - GSS Data | Matching Labeling Stigma | Multiple Imputation CE | mls-data07
@@ -2296,6 +2304,48 @@ coefplot  (matrix(bias_0_1[,4]), ci((bias_0_1[,6] bias_0_1[,7]))   label(`"NoLab
 &gt;  MntlIllness vs Lab MntlIllness"'))</code></pre>
 </div>
 <p><img src="fig/dvs-6_4_a-balanceplot_custom.png" class="img-fluid" style="width:80.0%" alt="Balance plot of standardized differences between respondents who did and did not label the behavior as a mental illness, for contact with mental illness, female, metro area, age, income, and categories of race, region, education, and survey year. Most differences fall within about plus or minus 0.1; contact with mental illness has the largest difference, about 0.22."></p>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(haven)              <span class="co"># load Stata datasets</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)            <span class="co"># main graphics package</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)              <span class="co"># data manipulation tools</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cobalt)             <span class="co"># balance tables and plots</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cleanplots)         <span class="co"># Mize's graphics scheme</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="do">## Use cleanplots colors, markers, lines, and theme for all graphs ##</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="fu">cleanplots_defaults</span>()</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_update</span>(<span class="at">plot.title.position =</span> <span class="st">"plot"</span>)   <span class="co"># titles start at left edge of graph</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co"># zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="co"># na.omit( ) keeps the observations with no missing values, including the outcome</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>mls <span class="ot">&lt;-</span> <span class="fu">read_dta</span>(<span class="st">"https://tdmize.github.io/data/data/mls_gss.dta"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">zap_missing</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(L_mentlillB, socdistSS, cntct_tot, female, metro, age, coninc,</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>         race, region, degree, year) <span class="sc">%&gt;%</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">na.omit</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(L_mentlillB, cntct_tot, female, metro, race, region, degree, year),</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>                as_factor)) <span class="sc">%&gt;%</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">droplevels</span>()</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a><span class="co"># 6.4.a - add features to the plot with ggplot2 functions</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="fu">love.plot</span>(L_mentlillB <span class="sc">~</span> cntct_tot <span class="sc">+</span> female <span class="sc">+</span> metro <span class="sc">+</span> age <span class="sc">+</span> coninc <span class="sc">+</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>            race <span class="sc">+</span> region <span class="sc">+</span> degree <span class="sc">+</span> year,</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>          <span class="at">data =</span> mls, <span class="at">binary =</span> <span class="st">"std"</span>, <span class="at">s.d.denom =</span> <span class="st">"pooled"</span>, <span class="at">abs =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Standardized Difference"</span>,</span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[6.4.a] Standardized differences in rates of labeling behavior as a mental illness"</span>,</span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>       <span class="at">subtitle =</span> <span class="st">"Positive differences indicate higher rates of labeling as a mental illness"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6-4-customizing_files/figure-html/unnamed-chunk-1-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Balance plot of standardized differences between respondents who did and did not label the behavior as a mental illness, for contact with mental illness, female, metro area, age, income, and categories of race, region, education, and survey year, with the x-axis titled Standardized Difference. Most differences fall within about plus or minus 0.1; contact with mental illness has the largest difference, about 0.22, and the 1996 survey year about -0.17."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <section id="published-example-renzulli-boylan-and-paino-2023" class="level3">
 <h3 class="anchored" data-anchor-id="published-example-renzulli-boylan-and-paino-2023">Published example (<a href="https://doi.org/10.1016/j.ssresearch.2022.102838">Renzulli, Boylan, and Paino 2023</a>)</h3>
 <p><img src="images/renzulli-2023-balance-plot.png" class="img-fluid" style="width:70.0%" alt="Published balance plot (Fig. 3, Imbalance of covariates between sectors by year): percent standardized differences in means for school covariates grouped under headings (School Focus, School Organization, Resources, Student Demographics, Teacher Demographics, Principal Demographics, Context), with hollow red markers for 1999 and solid blue markers for 2011, ranging from about -140 to 160."></p>

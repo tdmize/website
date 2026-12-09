@@ -27,6 +27,7 @@ spider varname, by(group)
 - I find the **radar** command easier to use, but more limited
   - **spider** is a little more complicated but produces a better default plot
   - Both have quirks
+- In R, **ggplot2** has no radar plot, but **coord_polar( )** with a small change (the **coord_radar( )** function in the R code below) draws one
 
 ## Aggregating data
 
@@ -35,6 +36,7 @@ spider varname, by(group)
   - E.g., If you have responses from individuals within different states or countries, might want to display the means/medians within each state or country
 - To create datasets of aggregated summary statistics use the [**collapse**](https://www.stata.com/manuals/dcollapse.pdf) command in Stata
   - Default statistic is the mean **by(*group*)** a *grouping* variable but other statistics are available (e.g., by specifying **(median)** as I do in the example)
+- In R, use **group_by( )** and **summarise( )** from **dplyr**
 - I use the [World Values Survey](https://www.worldvaluessurvey.org/wvs.jsp) 6^th^ wave which includes 60 countries and asks about a range of issues/opinions
   - I'm only including European countries in the examples so the plot is readable
 
@@ -43,6 +45,9 @@ spider varname, by(group)
 ## World Values Survey example
 
 - I include three items about perceived "justifiability" of different issues
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *Aggregated data example -- World Values Survey 6 of 60 countries
@@ -146,6 +151,31 @@ Group variable: country (Country Code)
 
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# Aggregated data example -- World Values Survey 6 of 60 countries
+wvs <- read_dta("https://tdmize.github.io/data/data/cda_wvs6.dta") %>%
+  filter(!is.na(premar_sexJ), !is.na(gaylesbianJ), !is.na(divorceJ)) %>%
+  mutate(country = as_factor(country))
+
+wvs %>%
+  filter(europe == 1) %>%
+  select(premar_sexJ, gaylesbianJ, divorceJ) %>%
+  summary()
+```
+
+:::
+
 ## Create summary statistics dataset with collapse
 
 - To create a dataset of the median answers to the justifiability questions in each country use **collapse** (see the code below)
@@ -157,6 +187,9 @@ Group variable: country (Country Code)
     - *premar_sexJ*
     - *gaylesbianJ*
     - *divorceJ*
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *Collapse command creates a dataset of summary statistics
@@ -192,7 +225,27 @@ Group variable: country (Country Code)
 
 ```
 
+## R
+
+```{r}
+# Dataset of the median of each item in each country (like Stata's collapse)
+wvs_med <- wvs %>%
+  group_by(country) %>%
+  summarise(across(c(premar_sexJ, gaylesbianJ, divorceJ, europe), median))
+
+# European countries only; droplevels( ) drops the other countries' names
+eu <- wvs_med %>%
+  filter(europe == 1) %>%
+  droplevels()
+eu
+```
+
+:::
+
 ## Radar plots with the radar command
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *Create a new country var that is string for labeling purposes
@@ -211,9 +264,36 @@ Group variable: country (Country Code)
 
 ![](fig/dvs-5_6_a-radar_1_var.png){width=80% fig-alt="Radar plot of the median rating of divorce as justifiable in 17 European countries, one spoke per country, drawn as a red line; Sweden, the Netherlands, and Slovenia reach far out, and Armenia and Turkey stay near the center."}
 
+## R
+
+```{r}
+#| fig-alt: "Radar plot of the median rating of divorce as justifiable in 17 European countries, one spoke per country, drawn as a red line on circles from 1 to 10; Sweden and the Netherlands reach far out, and Armenia and Turkey stay near the center."
+# ggplot2 has no radar plot. This short function changes coord_polar( ) so that
+# the points are joined by straight lines rather than curves
+coord_radar <- function() {
+  ggproto("CoordRadar", CoordPolar, theta = "x", r = "y", start = 0,
+          direction = 1, clip = "off", is_linear = function(coord) TRUE)
+}
+
+# 5.6.a - basic plot with one variable
+ggplot(eu, aes(x = country, y = divorceJ, group = 1)) +
+  geom_polygon(fill = NA, color = cleanplots_colors("red")) +
+  coord_radar() +
+  scale_y_continuous(limits = c(0, 10), breaks = 1:10) +
+  theme(axis.line = element_blank()) +
+  labs(x = "", y = "",
+       title = "[5.6.a] Views of divorce as justifiable across countries (Europe)",
+       subtitle = "1 = Never justifiable to 10 = Always justifiable")
+```
+
+:::
+
 ::: {.callout-note appearance="simple" icon="false"}
 With the **radar** command, need the **aspect(1)** option to ensure plot is circular
 :::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *5.6.b - 3 variables at a time; customized lines
@@ -228,6 +308,28 @@ With the **radar** command, need the **aspect(1)** option to ensure plot is circ
 
 ![](fig/dvs-5_6_b-radar_3_var.png){width=80% fig-alt="Radar plot of the three justifiability items across the European countries, with long-dashed, dashed, and short-dashed lines for premarital sex, LGB relationships, and divorce; the lines overlap in many places."}
 
+## R
+
+```{r}
+#| fig-alt: "Radar plot of the three justifiability items across the European countries: divorce as a solid red line, LGB relationships as a dotted light blue line, and premarital sex as a dashed black line; the lines overlap in many places."
+# 5.6.b - 3 variables at a time; a different line pattern for each
+ggplot(eu, aes(x = country, group = 1)) +
+  geom_polygon(aes(y = premar_sexJ, color = "Premarital sex",
+                   linetype = "Premarital sex"), fill = NA) +
+  geom_polygon(aes(y = gaylesbianJ, color = "LGB relationships",
+                   linetype = "LGB relationships"), fill = NA) +
+  geom_polygon(aes(y = divorceJ, color = "Divorce",
+                   linetype = "Divorce"), fill = NA) +
+  coord_radar() +
+  scale_y_continuous(limits = c(0, 10), breaks = 1:10) +
+  theme(axis.line = element_blank()) +
+  labs(x = "", y = "", color = "", linetype = "",
+       title = "[5.6.b] Views of various issues as justifiable across countries (Europe)",
+       subtitle = "1 = Never justifiable to 10 = Always justifiable")
+```
+
+:::
+
 ::: {.callout-note appearance="simple" icon="false"}
 It is hard to distinguish overlapping lines with the default solid lines. Use **lp( )** option to specify line patterns
 :::
@@ -240,11 +342,15 @@ It is hard to distinguish overlapping lines with the default solid lines. Use **
   - But, can compare across multiple quantitative variables if you [**reshape**](https://www.stata.com/manuals/dreshape.pdf) the data to long form with each group included in multiple rows, with an indicator variable for the quantitative variables
 - First, **collapse** the data to summary statistics as we did before
 - Second, [**rename**](https://www.stata.com/manuals13/drename.pdf) the quantitative variables so they have the same *stub* but with a unique ending (ideally that will be a good label for the subsequent graphs)
+- In R, **ggplot2** also works best with long data when plotting several variables; **pivot_longer( )** from the **tidyr** package does the reshape in one step
 - Third, use the **reshape long** command.
   - Specify the unique ID variable in the **i( )** option
     - Here, the country
   - Specify the quantitative variable *stub* in the **j( )** option
     - This will become a single variable in the new data with this name
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *For spider command, needs data in long form. First, rename items so they
@@ -301,11 +407,29 @@ item_Divorce item_LGB_Relations item_Premarital_Sex->item_
 
 ```
 
+## R
+
+```{r}
+# Long form: one row for each country and item
+wvs_long <- wvs_med %>%
+  tidyr::pivot_longer(c(divorceJ, gaylesbianJ, premar_sexJ),
+                      names_to = "item_name", values_to = "item_val") %>%
+  mutate(item_name = factor(item_name,
+                            levels = c("divorceJ", "gaylesbianJ", "premar_sexJ"),
+                            labels = c("Divorce", "LGB Relations", "Premarital Sex")))
+head(wvs_long, 20)
+```
+
+:::
+
 ::: {.callout-note appearance="simple" icon="false"}
 Note each country is now included in three rows (once for each item).
 :::
 
 - Finally, clean up the names and label the new variables so they are easier to understand
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . rename item item_name
@@ -317,6 +441,12 @@ Note each country is now included in three rows (once for each item).
 . lab var item_val "Median of item by country"
 
 ```
+
+## R
+
+**pivot_longer( )** already gave the new variables their names (**names_to =** and **values_to =** above).
+
+:::
 
 ## Using the spider command
 
@@ -335,6 +465,9 @@ spider item_val, ///
     by(country) over(item_name)
 ```
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *5.6.c - Radar plot of divorce opinions - European countries only.
 . *NOTE: Because data is long form need to select which item with an if statemen
@@ -348,11 +481,36 @@ spider item_val, ///
 
 ![](fig/dvs-5_6_c-spider_1_var.png){width=60% fig-alt="Spider plot of the median rating of divorce as justifiable in the European countries: a light blue filled shape on a circular grid, with axis labels that start at 1.2 and run past 10."}
 
+## R
+
+```{r}
+#| fig-alt: "Radar plot of the median rating of divorce in the European countries as a light blue filled shape, with axis labels from 2 to 10 and the center at the lowest value in the data rather than at 1."
+eu_long <- wvs_long %>%
+  filter(europe == 1) %>%
+  droplevels()
+
+# 5.6.c - Radar plot of divorce opinions - European countries only
+ggplot(filter(eu_long, item_name == "Divorce"),
+       aes(x = country, y = item_val, group = 1)) +
+  geom_polygon(fill = cleanplots_colors("ltblue"), alpha = .5,
+               color = cleanplots_colors("ltblue")) +
+  coord_radar() +
+  theme(axis.line = element_blank()) +
+  labs(x = "", y = "",
+       title = "[5.6.c] Views of divorce as justifiable (Europe)",
+       subtitle = "1 = Never justifiable to 10 = Always justifiable")
+```
+
+:::
+
 ::: {.callout-note appearance="simple" icon="false"}
 This is a pretty nice default plot. But, axis labeling isn't ideal (should start at 1; there are no values larger than 10 in the data).
 
 Use the **range(*min max*)** to specify the range of values in the data and the **cuts( )** option to specify how many ticks.
 :::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *5.6.d - Clean up axis label by specifying range, # of ticks, and format for #
@@ -364,6 +522,28 @@ Use the **range(*min max*)** to specify the range of values in the data and the 
 ```
 
 ![](fig/dvs-5_6_d-spider_1_var.png){width=60% fig-alt="The same spider plot of divorce ratings with the axis labeled 1 to 10 in whole numbers."}
+
+## R
+
+```{r}
+#| fig-alt: "The same radar plot of divorce ratings with the axis running from 1 at the center to 10, labeled in whole numbers."
+# 5.6.d - Clean up axis label by specifying the range and ticks
+ggplot(filter(eu_long, item_name == "Divorce"),
+       aes(x = country, y = item_val, group = 1)) +
+  geom_polygon(fill = cleanplots_colors("ltblue"), alpha = .5,
+               color = cleanplots_colors("ltblue")) +
+  coord_radar() +
+  scale_y_continuous(limits = c(1, 10), breaks = 1:10) +
+  theme(axis.line = element_blank()) +
+  labs(x = "", y = "",
+       title = "[5.6.d] Views of divorce as justifiable (Europe)",
+       subtitle = "1 = Never justifiable to 10 = Always justifiable")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *5.6.e - Add more quantitative variables as additional lines.
@@ -377,9 +557,30 @@ Use the **range(*min max*)** to specify the range of values in the data and the 
 
 ![](fig/dvs-5_6_e-spider_3_var.png){width=60% fig-alt="Spider plot of all three items across the European countries in the default tableau colors (blue for divorce, orange for LGB relations, green for premarital sex), with overlapping filled shapes."}
 
+## R
+
+```{r}
+#| fig-alt: "Radar plot of all three items across the European countries as overlapping, partly transparent filled shapes in red (divorce), light blue (LGB relations), and black (premarital sex)."
+# 5.6.e - Add more quantitative variables as additional shapes
+ggplot(eu_long, aes(x = country, y = item_val, group = item_name,
+                    color = item_name, fill = item_name)) +
+  geom_polygon(alpha = .2) +
+  coord_radar() +
+  scale_y_continuous(limits = c(1, 10), breaks = 1:10) +
+  theme(axis.line = element_blank()) +
+  labs(x = "", y = "", color = "", fill = "",
+       title = "[5.6.e] Views of different issues as justifiable (Europe)",
+       subtitle = "1 = Never justifiable to 10 = Always justifiable")
+```
+
+:::
+
 ::: {.callout-note appearance="simple" icon="false"}
 **spider** uses **colorpalette** to pick the colors (the default is *tableau*). See the [Colors section (9.5)](../09/9-5-color.qmd) of these notes for details and options
 :::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *5.6.f: Default palette "tableau" hard to distinguish lines. Switch to
@@ -394,9 +595,34 @@ Use the **range(*min max*)** to specify the range of values in the data and the 
 
 ![](fig/dvs-5_6_f-spider_3_var.png){width=60% fig-alt="The same three-item spider plot in the okabe palette (black, orange, light blue)."}
 
+## R
+
+```{r}
+#| fig-alt: "The same three-item radar plot in the Okabe-Ito colors (black for divorce, orange for LGB relations, sky blue for premarital sex)."
+# 5.6.f - color-blind friendly Okabe-Ito colors (built into R)
+okabe <- unname(palette.colors(3, "Okabe-Ito"))
+
+ggplot(eu_long, aes(x = country, y = item_val, group = item_name,
+                    color = item_name, fill = item_name)) +
+  geom_polygon(alpha = .2) +
+  coord_radar() +
+  scale_color_manual(values = okabe) +
+  scale_fill_manual(values = okabe) +
+  scale_y_continuous(limits = c(1, 10), breaks = 1:10) +
+  theme(axis.line = element_blank()) +
+  labs(x = "", y = "", color = "", fill = "",
+       title = "[5.6.f] Views of different issues as justifiable (Europe)",
+       subtitle = "1 = Never justifiable to 10 = Always justifiable")
+```
+
+:::
+
 ::: {.callout-note appearance="simple" icon="false"}
 I find the colors in the *okabe* palette easier to distinguish. But, the overlapping lines still make this hard to read in places
 :::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *5.6.g: Because of overlapping lines, hard to read. Smoothing the lines helps
@@ -411,6 +637,12 @@ I find the colors in the *okabe* palette easier to distinguish. But, the overlap
 
 ![](fig/dvs-5_6_g-spider_3_var_smooth.png){width=60% fig-alt="The three-item spider plot in the okabe palette with smoothed, curved lines, which overlap less."}
 
+## R
+
+**ggplot2** has no option to smooth the lines of a radar plot.
+
+:::
+
 ::: {.callout-note appearance="simple" icon="false"}
 Smoothing the lines with the **smooth( )** option helps prevent overlap
 :::
@@ -423,6 +655,9 @@ Smoothing the lines with the **smooth( )** option helps prevent overlap
 - Radar/spider plots can also be hard to read when you have many groups
   - E.g., See the plot below with all the countries in the World Values Survey included
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *5.6.h: Include all countries in the sample
 . spider item_val, ///
@@ -434,6 +669,26 @@ Smoothing the lines with the **smooth( )** option helps prevent overlap
 ```
 
 ![](fig/dvs-5_6_h-spider_3_var_all_countries.png){width=60% fig-alt="Spider plot of the three items for all 52 countries: the country labels crowd and overlap around the circle and the spiky shapes are hard to read."}
+
+## R
+
+```{r}
+#| fig-alt: "Radar plot of the three items for all 52 countries: the country names crowd and overlap around the circle and the spiky shapes are hard to read."
+# 5.6.h - Include all countries in the sample
+ggplot(wvs_long, aes(x = country, y = item_val, group = item_name,
+                     color = item_name, fill = item_name)) +
+  geom_polygon(alpha = .2) +
+  coord_radar() +
+  scale_color_manual(values = okabe) +
+  scale_fill_manual(values = okabe) +
+  scale_y_continuous(limits = c(1, 10), breaks = 1:10) +
+  theme(axis.line = element_blank()) +
+  labs(x = "", y = "", color = "", fill = "",
+       title = "[5.6.h] Views of different issues as justifiable",
+       subtitle = "1 = Never justifiable to 10 = Always justifiable")
+```
+
+:::
 
 - You could display the information in a radar/spider plot as a bar chart or dot plot instead
 - But:

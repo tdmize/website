@@ -2224,7 +2224,7 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#making-area-plots-in-stata" id="toc-making-area-plots-in-stata" class="nav-link active" data-scroll-target="#making-area-plots-in-stata">Making area plots in Stata</a></li>
+  <li><a href="#making-area-plots-in-stata-and-r" id="toc-making-area-plots-in-stata-and-r" class="nav-link active" data-scroll-target="#making-area-plots-in-stata-and-r">Making area plots in Stata and R</a></li>
   <li><a href="#omitting-a-color-with-binary-outcomes" id="toc-omitting-a-color-with-binary-outcomes" class="nav-link" data-scroll-target="#omitting-a-color-with-binary-outcomes">Omitting a color with binary outcomes</a></li>
   <li><a href="#using-graphics-schemes-to-select-colors" id="toc-using-graphics-schemes-to-select-colors" class="nav-link" data-scroll-target="#using-graphics-schemes-to-select-colors">Using graphics schemes to select colors</a>
   <ul class="collapse">
@@ -2275,8 +2275,8 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 </div>
 </div>
 <p><img src="images/owid-world-as-100-people.png" class="img-fluid" alt="Our World in Data poster The World as 100 People over the last two centuries: six stacked area charts from 1820 to 2015 showing the shares of the world living in extreme poverty (falling from 94 to 10), living in a democracy (rising to 56), with basic education (rising to 86), vaccinated (rising to 86), literate (rising to 85), and with children dying before age 5 (falling from 43 to 4)."></p>
-<section id="making-area-plots-in-stata" class="level2">
-<h2 class="anchored" data-anchor-id="making-area-plots-in-stata">Making area plots in Stata</h2>
+<section id="making-area-plots-in-stata-and-r" class="level2">
+<h2 class="anchored" data-anchor-id="making-area-plots-in-stata-and-r">Making area plots in Stata and R</h2>
 <ul>
 <li>You can use <a href="https://www.stata.com/manuals/g-2graphtwowayarea.pdf"><strong>graph twoway area</strong></a> to make an area plot in Stata
 <ul>
@@ -2295,7 +2295,12 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <ul>
 <li>Usually, you do not want this. Use the <strong>clear</strong> option to create a clean and fresh graph</li>
 </ul></li>
+<li>In R, calculate the proportion in each category at each time point and stack them with <strong>geom_area( )</strong></li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
 <div class="stata-run">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://tdmize.github.io/data/data/cda_gss"</span>, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(cda_gss.dta |  GSS 1972-2021 CDA - Categorical Data Analysis | date created 202
@@ -2316,6 +2321,50 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 &gt; lege degree 1973 - 2021 (GSS)", span)</code></pre>
 </div>
 <p><img src="fig/dvs-8_5_a-area_college_year.png" class="img-fluid" style="width:80.0%" alt="Stacked area plot of the proportion of GSS respondents with a college degree by survey year, 1972 to 2021: a light blue College Degree area rising from about .11 to .30 by 2018 and to about .45 in 2021, with the rest of the graph filled in red for No Degree."></p>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(haven)              <span class="co"># load Stata datasets</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)            <span class="co"># main graphics package</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)              <span class="co"># data manipulation tools</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cleanplots)         <span class="co"># Mize's graphics scheme</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="do">## Use cleanplots colors, markers, lines, and theme for all graphs ##</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="fu">cleanplots_defaults</span>()</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_update</span>(<span class="at">plot.title.position =</span> <span class="st">"plot"</span>)   <span class="co"># titles start at left edge of graph</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="co"># zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>gss <span class="ot">&lt;-</span> <span class="fu">read_dta</span>(<span class="st">"https://tdmize.github.io/data/data/cda_gss.dta"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">zap_missing</span>()</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Proportion with and without a college degree in each year</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>shares <span class="ot">&lt;-</span> gss <span class="sc">%&gt;%</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(college)) <span class="sc">%&gt;%</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">college =</span> <span class="fu">factor</span>(college, <span class="at">levels =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">1</span>,</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>                          <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"No Degree"</span>, <span class="st">"College Degree"</span>))) <span class="sc">%&gt;%</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(year, college) <span class="sc">%&gt;%</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(year) <span class="sc">%&gt;%</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">prop =</span> n <span class="sc">/</span> <span class="fu">sum</span>(n)) <span class="sc">%&gt;%</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>()</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a><span class="co"># 8.5.a - Show share of US population with a college degree over time</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(shares, <span class="fu">aes</span>(<span class="at">x =</span> year, <span class="at">y =</span> prop, <span class="at">fill =</span> college)) <span class="sc">+</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_area</span>(<span class="at">stat =</span> <span class="st">"identity"</span>) <span class="sc">+</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">1972</span>, <span class="dv">2022</span>, <span class="dv">5</span>)) <span class="sc">+</span></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">1</span>, .<span class="dv">1</span>)) <span class="sc">+</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Year of Survey"</span>, <span class="at">y =</span> <span class="st">"Proportion with college degree"</span>, <span class="at">fill =</span> <span class="st">""</span>,</span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[8.5.a] Change in proportion of U.S. population with college degree 1973 - 2021 (GSS)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="8-5-area-plots_files/figure-html/unnamed-chunk-1-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Stacked area plot of the proportion of GSS respondents with a college degree by survey year, 1972 to 2021: a light blue College Degree area at the bottom rising from about .11 to .30 by 2018 and to about .45 in 2021, with the rest of the graph filled in red for No Degree."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 </section>
 <section id="omitting-a-color-with-binary-outcomes" class="level2">
 <h2 class="anchored" data-anchor-id="omitting-a-color-with-binary-outcomes">Omitting a color with binary outcomes</h2>
@@ -2332,17 +2381,47 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <li>Because you now only have one color on the graph I don’t find a legend necessary; omit this with the <strong>legend(off)</strong> option</li>
 </ul></li>
 </ul></li>
+<li>In R, this is easy with code: plot only the category you want with <strong>geom_area( )</strong></li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>*8.5.b - Change one <span class="kw">of</span> the category to have no <span class="kw">color</span> (effective <span class="kw">for</span> a binary DV)</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>*   NOTE: <span class="fu">I</span> used the <span class="kw">graph</span> editor <span class="kw">for</span> <span class="kw">this</span>; there is no easy way to <span class="kw">do</span> <span class="kw">this</span> with code.</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>*   Use the <span class="st">"none"</span> option <span class="kw">for</span> <span class="kw">color</span> (rather than <span class="bn">white</span>)</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>plotshares college, <span class="bn">over</span>(<span class="fu">year</span>) <span class="kw">clear</span> <span class="bn">legend</span>(<span class="kw">off</span>) <span class="co">///</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    xlab(1972(5)2022) ylab(0(.1)1) <span class="co">///</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">ytitle</span>(<span class="st">"Proportion with college degree"</span>) <span class="bn">xtitle</span>(<span class="st">"Year of Survey"</span>) <span class="co">///</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.5.b] Change in proportion of U.S. population with college degree 1973 - 2021 (GSS)"</span>, span)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" role="tab" aria-controls="tabset-2-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-2-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-2-1-tab">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>*8.5.b - Change one <span class="kw">of</span> the category to have no <span class="kw">color</span> (effective <span class="kw">for</span> a binary DV)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>*   NOTE: <span class="fu">I</span> used the <span class="kw">graph</span> editor <span class="kw">for</span> <span class="kw">this</span>; there is no easy way to <span class="kw">do</span> <span class="kw">this</span> with code.</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>*   Use the <span class="st">"none"</span> option <span class="kw">for</span> <span class="kw">color</span> (rather than <span class="bn">white</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>plotshares college, <span class="bn">over</span>(<span class="fu">year</span>) <span class="kw">clear</span> <span class="bn">legend</span>(<span class="kw">off</span>) <span class="co">///</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    xlab(1972(5)2022) ylab(0(.1)1) <span class="co">///</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">ytitle</span>(<span class="st">"Proportion with college degree"</span>) <span class="bn">xtitle</span>(<span class="st">"Year of Survey"</span>) <span class="co">///</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.5.b] Change in proportion of U.S. population with college degree 1973 - 2021 (GSS)"</span>, span)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><img src="images/area-plot-college-graph-editor.png" class="img-fluid" style="width:80.0%" alt="The same area plot after setting the No Degree area's color to none in the graph editor: only the light blue area for the proportion with a college degree remains, rising from about .11 in 1972 to about .45 in 2022, with no legend."></p>
+</div>
+<div id="tabset-2-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-2-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 8.5.b - In R, plot the college degree area alone; no editing needed</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(<span class="fu">filter</span>(shares, college <span class="sc">==</span> <span class="st">"College Degree"</span>), <span class="fu">aes</span>(<span class="at">x =</span> year, <span class="at">y =</span> prop)) <span class="sc">+</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_area</span>(<span class="at">fill =</span> <span class="fu">cleanplots_colors</span>(<span class="st">"ltblue"</span>)) <span class="sc">+</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">1972</span>, <span class="dv">2022</span>, <span class="dv">5</span>)) <span class="sc">+</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">1</span>, .<span class="dv">1</span>), <span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>)) <span class="sc">+</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Year of Survey"</span>, <span class="at">y =</span> <span class="st">"Proportion with college degree"</span>,</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[8.5.b] Change in proportion of U.S. population with college degree 1973 - 2021 (GSS)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="8-5-area-plots_files/figure-html/unnamed-chunk-2-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Area plot of only the proportion with a college degree, filled in light blue and rising from about .11 in 1972 to about .45 in 2021, with no legend."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-3-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-1" role="tab" aria-controls="tabset-3-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-3-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-2" role="tab" aria-controls="tabset-3-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-3-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-3-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>fre samesexop</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>fre samesexop</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>samesexop -- Opinion of Same-Sex Relationships
 -----------------------------------------------------------------------------
                                 |      Freq.    Percent      Valid       Cum.
@@ -2360,12 +2439,12 @@ Missing .                       |         82       0.12
         Total                   |      28576      41.51                      
 Total                           |      68846     100.00                      
 -----------------------------------------------------------------------------</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>*8.5.c Default</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>plotshares samesexop, <span class="bn">over</span>(<span class="fu">year</span>) <span class="kw">clear</span> <span class="co">///</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(1 <span class="st">"Always Wrong"</span> 2 <span class="st">"Almost Always Wrong"</span> <span class="co">///</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    3 <span class="st">"Sometimes Wrong"</span> 4 <span class="st">"Not Wrong At All"</span>) pos(6) <span class="ot">row</span>(1)) <span class="co">///</span></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    xlab(1973(5)2018) <span class="bn">ytitle</span>(<span class="st">"Proportion in each category"</span>) <span class="bn">xtitle</span>(<span class="st">"Year of Survey"</span>) <span class="co">///</span></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.5.c] Change in opinions of same-sex relationships 1973 - 2021 (GSS)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>*8.5.c Default</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>plotshares samesexop, <span class="bn">over</span>(<span class="fu">year</span>) <span class="kw">clear</span> <span class="co">///</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(1 <span class="st">"Always Wrong"</span> 2 <span class="st">"Almost Always Wrong"</span> <span class="co">///</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    3 <span class="st">"Sometimes Wrong"</span> 4 <span class="st">"Not Wrong At All"</span>) pos(6) <span class="ot">row</span>(1)) <span class="co">///</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    xlab(1973(5)2018) <span class="bn">ytitle</span>(<span class="st">"Proportion in each category"</span>) <span class="bn">xtitle</span>(<span class="st">"Year of Survey"</span>) <span class="co">///</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.5.c] Change in opinions of same-sex relationships 1973 - 2021 (GSS)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>1 - tabulating values for a new graph
   - output type:            Stacked shares
   - graph type:             area
@@ -2375,6 +2454,46 @@ Total                           |      68846     100.00
 &gt; c] Change in opinions of same-sex relationships 1973 - 2021 (GSS)")</code></pre>
 </div>
 <p><img src="fig/dvs-8_5_c-area_samesexop_year.png" class="img-fluid" style="width:80.0%" alt="Stacked area plot of opinions of same-sex relationships by survey year, 1973 to 2021, in the default colors: gray for Not Wrong At All at the bottom, rising from about .11 to .62; black for Sometimes Wrong and light blue for Almost Always Wrong as thin bands; and red for Always Wrong at the top, shrinking from about .74 to .27."></p>
+</div>
+<div id="tabset-3-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-3-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(<span class="fu">as_factor</span>(gss<span class="sc">$</span>samesexop))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code>
+        always wrong  almost always wrong wrong only sometimes     not wrong at all 
+               24162                 1868                 2739                11501 
+               other 
+                   0 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Proportion in each opinion category in each year</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>opinions <span class="ot">&lt;-</span> gss <span class="sc">%&gt;%</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(samesexop), samesexop <span class="sc">!=</span> <span class="dv">5</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">samesexop =</span> <span class="fu">factor</span>(samesexop, <span class="at">levels =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>,</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>                            <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"Always Wrong"</span>, <span class="st">"Almost Always Wrong"</span>,</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>                                       <span class="st">"Sometimes Wrong"</span>, <span class="st">"Not Wrong At All"</span>))) <span class="sc">%&gt;%</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(year, samesexop) <span class="sc">%&gt;%</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(year) <span class="sc">%&gt;%</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">prop =</span> n <span class="sc">/</span> <span class="fu">sum</span>(n)) <span class="sc">%&gt;%</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>()</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a><span class="co"># 8.5.c Default</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(opinions, <span class="fu">aes</span>(<span class="at">x =</span> year, <span class="at">y =</span> prop, <span class="at">fill =</span> samesexop)) <span class="sc">+</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_area</span>(<span class="at">stat =</span> <span class="st">"identity"</span>) <span class="sc">+</span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">1973</span>, <span class="dv">2018</span>, <span class="dv">5</span>)) <span class="sc">+</span></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">+</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Year of Survey"</span>, <span class="at">y =</span> <span class="st">"Proportion in each category"</span>, <span class="at">fill =</span> <span class="st">""</span>,</span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[8.5.c] Change in opinions of same-sex relationships 1973 - 2021 (GSS)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="8-5-area-plots_files/figure-html/unnamed-chunk-3-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Stacked area plot of opinions of same-sex relationships by survey year, 1973 to 2021: gray for Not Wrong At All at the bottom, rising from about .11 to .62; dark gray for Sometimes Wrong and light blue for Almost Always Wrong as thin bands; and red for Always Wrong at the top, shrinking from about .74 to .27."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 </section>
 <section id="using-graphics-schemes-to-select-colors" class="level2">
 <h2 class="anchored" data-anchor-id="using-graphics-schemes-to-select-colors">Using graphics schemes to select colors</h2>
@@ -2387,19 +2506,24 @@ Total                           |      68846     100.00
 <li>For ordinal DVs, an ordinal color scheme is ideal</li>
 <li>I’ve applied an ordinal scheme with the <strong>scheme(white_viridis)</strong> in the following example</li>
 </ul></li>
+<li>In R, use an ordinal color scale such as <strong>scale_fill_viridis_d( )</strong></li>
 </ul>
 </div><div class="column" style="width:35%;">
 <p><img src="images/work-smarter-turtle.jpeg" class="img-fluid" alt="Photo of a small turtle riding a skateboard with the caption Work Smarter, Not Harder."></p>
 </div>
 </div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-4-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-1" role="tab" aria-controls="tabset-4-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-4-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-2" role="tab" aria-controls="tabset-4-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-4-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-4-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>*8.5.<span class="kw">d</span> Switch to an ordinal <span class="kw">color</span> <span class="dv">scheme</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>plotshares samesexop, <span class="bn">over</span>(<span class="fu">year</span>) <span class="kw">clear</span> <span class="co">///</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(1 <span class="st">"Always Wrong"</span> 2 <span class="st">"Almost Always Wrong"</span> <span class="co">///</span></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    3 <span class="st">"Sometimes Wrong"</span> 4 <span class="st">"Not Wrong At All"</span>) pos(6) <span class="ot">row</span>(1)) <span class="co">///</span></span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    xlab(1973(5)2018) <span class="bn">ytitle</span>(<span class="st">"Proportion in each category"</span>) <span class="bn">xtitle</span>(<span class="st">"Year of Survey"</span>) <span class="co">///</span></span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.5.d] Change in opinions of same-sex relationships 1973 - 2021 (GSS)"</span>, <span class="kw">size</span>(medium)) <span class="co">///</span></span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    <span class="dv">scheme</span>(white_viridis)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>*8.5.<span class="kw">d</span> Switch to an ordinal <span class="kw">color</span> <span class="dv">scheme</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>plotshares samesexop, <span class="bn">over</span>(<span class="fu">year</span>) <span class="kw">clear</span> <span class="co">///</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(1 <span class="st">"Always Wrong"</span> 2 <span class="st">"Almost Always Wrong"</span> <span class="co">///</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    3 <span class="st">"Sometimes Wrong"</span> 4 <span class="st">"Not Wrong At All"</span>) pos(6) <span class="ot">row</span>(1)) <span class="co">///</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    xlab(1973(5)2018) <span class="bn">ytitle</span>(<span class="st">"Proportion in each category"</span>) <span class="bn">xtitle</span>(<span class="st">"Year of Survey"</span>) <span class="co">///</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.5.d] Change in opinions of same-sex relationships 1973 - 2021 (GSS)"</span>, <span class="kw">size</span>(medium)) <span class="co">///</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="dv">scheme</span>(white_viridis)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>1 - tabulating values for a new graph
   - output type:            Stacked shares
   - graph type:             area
@@ -2410,6 +2534,28 @@ Total                           |      68846     100.00
 &gt; m)) scheme(white_viridis)</code></pre>
 </div>
 <p><img src="fig/dvs-8_5_d-area_samesexop_year-ordinal.png" class="img-fluid" style="width:80.0%" alt="The same area plot with the white_viridis ordinal scheme: Always Wrong in yellow at the top and the other categories in light green through green to Not Wrong At All in darker green at the bottom."></p>
+</div>
+<div id="tabset-4-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-4-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 8.5.d Switch to an ordinal color scale</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(opinions, <span class="fu">aes</span>(<span class="at">x =</span> year, <span class="at">y =</span> prop, <span class="at">fill =</span> samesexop)) <span class="sc">+</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_area</span>(<span class="at">stat =</span> <span class="st">"identity"</span>) <span class="sc">+</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_viridis_d</span>(<span class="at">direction =</span> <span class="sc">-</span><span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">1973</span>, <span class="dv">2018</span>, <span class="dv">5</span>)) <span class="sc">+</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">+</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Year of Survey"</span>, <span class="at">y =</span> <span class="st">"Proportion in each category"</span>, <span class="at">fill =</span> <span class="st">""</span>,</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[8.5.d] Change in opinions of same-sex relationships 1973 - 2021 (GSS)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="8-5-area-plots_files/figure-html/unnamed-chunk-4-1.png" class="img-fluid figure-img" style="width:80.0%" alt="The same area plot with the ordinal viridis colors: Not Wrong At All in dark purple at the bottom, then blue for Sometimes Wrong, green for Almost Always Wrong, and yellow for Always Wrong at the top."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <section id="published-example-au-and-johnston-2014" class="level3">
 <h3 class="anchored" data-anchor-id="published-example-au-and-johnston-2014">Published example (<a href="https://doi.org/10.1016/j.socscimed.2014.10.007">Au and Johnston 2014</a>)</h3>
 <p><img src="images/au-johnston-2014-area-plot.png" class="img-fluid" style="width:60.0%" alt="Published stacked area plot (Fig. 1. Stacked regression coefficient estimates from linear fixed-effect regression models by age group): the estimated effects of seven health domains on self-assessed health for age groups 18-29 to 70-80, with vitality on top as the largest band, followed by physical functioning, bodily pain, mental health, role physical, social functioning, and role emotional."></p>

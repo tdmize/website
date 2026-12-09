@@ -63,6 +63,10 @@ title: "Separate Models for Different Groups"
 - To select only the observations specific to a nominal group, use the **over( )** option
   - This specifies that predictions/MEs be calculated separately across the observations at each level of the **over( )** variable
   - E.g. **over(woman)** makes predictions for women = 1 using only the observations for women; women = 0 using only the observations for men
+- In R, **avg_slopes( )** with **by = "woman"** uses only each group's observations (like **over( )**); adding **newdata = datagrid(woman = unique, grid_type = "counterfactual")** uses all observations for each group (like **at( )**)
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . margins, dydx(role) at(woman=(0 1))
@@ -88,7 +92,21 @@ role         |
 ------------------------------------------------------------------------------
 ```
 
+## R
+
+```{r}
+#| eval: false
+# Like at( ): all observations, set first to men and then to women
+avg_slopes(model, variables = "role", by = "woman",
+           newdata = datagrid(woman = unique, grid_type = "counterfactual"))
+```
+
+:::
+
 This method uses all observations in the sample---both men and women---for each ME calculation
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . margins, dydx(role) over(woman)
@@ -110,5 +128,15 @@ role         |
       Woman  |     -0.028      0.006   -4.382   0.000       -0.041      -0.016
 ------------------------------------------------------------------------------
 ```
+
+## R
+
+```{r}
+#| eval: false
+# Like over( ): only the observations for each group
+avg_slopes(model, variables = "role", by = "woman")
+```
+
+:::
 
 This method uses only the group specific observations (men or women) for each ME calculation

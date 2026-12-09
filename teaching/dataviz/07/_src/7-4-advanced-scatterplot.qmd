@@ -7,7 +7,7 @@ title: "7.4 Combining Features: Advanced Scatterplot"
 ::: {.column width="60%"}
 - This [blog post](https://acasignups.net/22/04/10/weekly-update-covid-casedeath-rates-partisan-lean-vaccination-rate) about COVID outcomes based on vaccination rates and partisan lean of the U.S. county is a great example of layering several of the tools we have covered in this section
   - Although each piece is fairly simple---together they create a powerful and useful visualization
-- Below, I recreate the graphs in that post using Stata
+- Below, I recreate the graphs in that post using Stata and R
 :::
 ::: {.column width="40%"}
 ![](images/acasignups-covid-deaths.jpeg){fig-alt="Graph from the ACASignups.net blog: COVID deaths per 100,000 since May 1, 2021 by county against 2020 Trump vote percent, with bubbles sized by county population, a blue background for counties under 45 percent Trump vote, a purple band from 45 to 55, and a red background above 55; deaths rise with Trump vote share."}
@@ -18,6 +18,9 @@ title: "7.4 Combining Features: Advanced Scatterplot"
 
 - The data is county-level statistics from the US
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 use "https://tdmize.github.io/data/data/covid_US_counties", clear
@@ -26,7 +29,28 @@ codebook popu_2020 trump_2020 two_doses covid_deaths, c
 <</dd_do>>
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+covid <- read_dta("https://tdmize.github.io/data/data/covid_US_counties.dta")
+summary(select(covid, popu_2020, trump_2020, two_doses, covid_deaths))
+```
+
+:::
+
 - Quite strong correlations among all variables
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -34,17 +58,29 @@ pwcorr covid_deaths trump_2020 two_doses
 <</dd_do>>
 ```
 
+## R
+
+```{r}
+cor(select(covid, covid_deaths, trump_2020, two_doses), use = "complete.obs")
+```
+
+:::
+
 ## Layering information on a scatterplot
 
 - The following examples use the tools we already learned overlaying fitted lines to show the relationship
 - In addition, I size the markers based on an additional variable: county population size
   - Counties with more people have larger markers
   - Use **\[weight = *weightvar*\]** on the **scatter** command where in our example *weightvar* is the population size in 2020
+  - In R, put the variable in **size =** in **aes( )**
 - In the final example I overlay multiple scatterplots changing the color of the markers based on the value of the independent variable to emphasize a trend
   - I use an **if** statement to select certain counties
     - Heavily Republican counties in red
     - Toss-up counties in grey
     - Heavily Democratic counties in blue
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -63,6 +99,24 @@ graph export "fig/dvs-7_4_a-scatter-COVID.png", replace width(1400)
 
 ![](fig/dvs-7_4_a-scatter-COVID.png){width=80% fig-alt="Scatterplot of COVID deaths per 100,000 since May 2021 (0 to 420) against the percent of the county with two vaccine doses (about 27 to 84) for about 3,100 counties: a dense cloud of hollow red markers that drifts downward as vaccination rises."}
 
+## R
+
+```{r}
+#| fig-alt: "Scatterplot of COVID deaths per 100,000 since May 2021 (0 to 420) against the percent of the county with two vaccine doses (about 27 to 84) for about 3,100 counties: a dense cloud of hollow red circles that drifts downward as vaccination rises."
+# 7.4.a
+ggplot(covid, aes(x = two_doses, y = covid_deaths)) +
+  geom_point(shape = 1, color = cleanplots_colors("red")) +
+  scale_x_continuous(breaks = seq(30, 80, 10)) +
+  labs(x = "% of county with two vaccine doses by May 2021",
+       y = "COVID deaths per 100k since May 2021",
+       title = "[7.4.a] County-level relationship between % fully vaccinated and COVID deaths (r = -0.42)")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *7.4.b - Add line of best fit
@@ -80,6 +134,26 @@ graph export "fig/dvs-7_4_b-scatter_qfit-COVID.png", replace width(1400)
 ```
 
 ![](fig/dvs-7_4_b-scatter_qfit-COVID.png){width=80% fig-alt="The same scatterplot with a light blue quadratic fitted line falling from about 225 deaths at 27 percent vaccinated to about 45 at 84 percent."}
+
+## R
+
+```{r}
+#| fig-alt: "The same scatterplot with a thick light blue quadratic fitted line falling from about 225 deaths at 27 percent vaccinated to about 45 at 84 percent."
+# 7.4.b - Add line of best fit
+ggplot(covid, aes(x = two_doses, y = covid_deaths)) +
+  geom_point(shape = 1, color = cleanplots_colors("red")) +
+  geom_smooth(method = "lm", formula = y ~ poly(x, 2), se = FALSE,
+              color = cleanplots_colors("ltblue"), linewidth = 1.5) +
+  scale_x_continuous(breaks = seq(30, 80, 10)) +
+  labs(x = "% of county with two vaccine doses by May 2021",
+       y = "COVID deaths per 100k since May 2021",
+       title = "[7.4.b] County-level relationship between % fully vaccinated and COVID deaths (r = -0.42)")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -100,6 +174,28 @@ graph export "fig/dvs-7_4_c-scatter-COVID-sized_by_popu.png", replace width(1400
 
 ![](fig/dvs-7_4_c-scatter-COVID-sized_by_popu.png){width=80% fig-alt="The same scatterplot and fitted line with marker size proportional to county population: the large circles (populous counties) cluster at higher vaccination rates and lower death rates, while the many small counties spread across the upper left."}
 
+## R
+
+```{r}
+#| fig-alt: "The same scatterplot and fitted line with circle size proportional to county population: the large circles (populous counties) cluster at higher vaccination rates and lower death rates, while the many small counties spread across the upper left."
+# 7.4.c - Size markers by population of county
+ggplot(covid, aes(x = two_doses, y = covid_deaths)) +
+  geom_point(aes(size = popu_2020), shape = 1, color = cleanplots_colors("red")) +
+  geom_smooth(method = "lm", formula = y ~ poly(x, 2), se = FALSE,
+              color = cleanplots_colors("ltblue"), linewidth = 1.5) +
+  scale_size_area(max_size = 15, guide = "none") +
+  scale_x_continuous(breaks = seq(30, 80, 10)) +
+  labs(x = "% of county with two vaccine doses by May 2021",
+       y = "COVID deaths per 100k since May 2021",
+       title = "[7.4.c] County-level relationship between % fully vaccinated and COVID deaths (r = -0.42)",
+       subtitle = "Size of marker represents population size of county")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *7.4.d - change IV to be % Trump vote in 2020
@@ -118,6 +214,27 @@ graph export "fig/dvs-7_4_d-scatter_sized_by_popu.png", replace width(1400)
 ```
 
 ![](fig/dvs-7_4_d-scatter_sized_by_popu.png){width=80% fig-alt="Scatterplot of COVID deaths per 100,000 against 2020 Trump vote percent with markers sized by county population and a quadratic fitted line rising from about 35 deaths at 5 percent Trump vote to about 240 at 95 percent; the large populous counties sit mostly at lower Trump vote and lower death rates."}
+
+## R
+
+```{r}
+#| fig-alt: "Scatterplot of COVID deaths per 100,000 against 2020 Trump vote percent with circles sized by county population and a quadratic fitted line rising from about 35 deaths at 5 percent Trump vote to about 240 at 95 percent; the large populous counties sit mostly at lower Trump vote and lower death rates."
+# 7.4.d - change IV to be % Trump vote in 2020
+ggplot(covid, aes(x = trump_2020, y = covid_deaths)) +
+  geom_point(aes(size = popu_2020), shape = 1, color = cleanplots_colors("red")) +
+  geom_smooth(method = "lm", formula = y ~ poly(x, 2), se = FALSE,
+              color = cleanplots_colors("ltblue"), linewidth = 1.5) +
+  scale_size_area(max_size = 15, guide = "none") +
+  scale_x_continuous(breaks = seq(0, 100, 10)) +
+  labs(x = "2020 Trump vote %", y = "COVID deaths per 100k since May 2021",
+       title = "[7.4.d] County-level relationship between presidential vote and COVID deaths (r = 0.42)",
+       subtitle = "Size of marker represents population size of county")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -143,3 +260,29 @@ graph export "fig/dvs-7_4_e-scatter_sized_by_popu.png", replace width(1400)
 ```
 
 ![](fig/dvs-7_4_e-scatter_sized_by_popu.png){width=80% fig-alt="The same scatterplot with markers colored by Trump vote share: blue for counties at 45 percent or less, gray for 45 to 55 percent, and red for 55 percent or more, with a dashed black quadratic fitted line rising from left to right; the red counties are the most numerous and have the highest death rates."}
+
+## R
+
+```{r}
+#| fig-alt: "The same scatterplot with circles colored by Trump vote share: blue for counties at 45 percent or less, gray for 45 to 55 percent, and red for 55 percent or more, with a dashed black quadratic fitted line rising from left to right; the red counties are the most numerous and have the highest death rates."
+# Group counties by their Trump vote share
+covid <- covid %>%
+  mutate(lean = case_when(trump_2020 <= 45 ~ "Democratic",
+                          trump_2020 <  55 ~ "Toss-up",
+                          trump_2020 >= 55 ~ "Republican"))
+
+# 7.4.e - Change marker colors based on value of pres vote
+ggplot(covid, aes(x = trump_2020, y = covid_deaths)) +
+  geom_point(aes(size = popu_2020, color = lean), shape = 1) +
+  geom_smooth(method = "lm", formula = y ~ poly(x, 2), se = FALSE,
+              color = "black", linetype = "dashed") +
+  scale_color_manual(values = c(Democratic = "blue", `Toss-up` = "gray50",
+                                Republican = "red"), guide = "none") +
+  scale_size_area(max_size = 15, guide = "none") +
+  scale_x_continuous(breaks = seq(0, 100, 10)) +
+  labs(x = "2020 Trump vote %", y = "COVID deaths per 100k since May 2021",
+       title = "[7.4.e] County-level relationship between presidential vote and COVID deaths (r = 0.42)",
+       subtitle = "Size of marker represents population size of county")
+```
+
+:::

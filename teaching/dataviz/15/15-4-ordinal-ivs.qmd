@@ -22,7 +22,11 @@ title: "15.4 Ordinal Independent Variables"
 - The strategy for assessing the linearity of the effects of ordinal IVs is the same as the strategy for treating a continuous variable as nominal
 - Here, do not want to bin---want to keep all values and enter ordinal IV as **c.var** in one model and **i.var** in the next model
 - Then, make predictions with **margins** and plot as usual with **marginsplot**
+- In R, enter the ordinal IV as **factor(relimport)** in one model and as **relimport** in the next
 - First, examine the nominal specification:
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *2020 US Election Data
@@ -165,12 +169,69 @@ Variables that uniquely identify margins: relimport
 
 ![](fig/dvs-15_4_a-ordinal_IV-relimport.png){width=80% fig-alt="Predicted probability of voting for Trump by importance of religion, with religion entered as nominal: a red line with markers and capped confidence intervals falling from about 0.56 for extremely important to 0.46 for very important, 0.41 for moderately important, 0.37 for a little important, and 0.28 for not important."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted probability of voting for Trump by importance of religion, with religion entered as nominal: a black line with markers and capped confidence intervals falling from about 0.56 (extremely important) to 0.46, 0.41, 0.37, and 0.28 (not important)."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# 2020 US Election Data
+anes <- read_dta("https://tdmize.github.io/data/data/cda_anes.dta") %>%
+  zap_missing() %>%
+  filter(complete.cases(vote_trump, age, hhincome, woman, lgb, race4, educ,
+                        relimport, wrongtrack)) %>%
+  mutate(woman = as_factor(woman), lgb = as_factor(lgb), race4 = as_factor(race4),
+         wrongtrack = as_factor(wrongtrack),
+         educ = as.numeric(educ), relimport = as.numeric(relimport)) %>%
+  droplevels()
+
+count(anes, vote_trump)
+count(anes, educ)
+count(anes, relimport)
+
+# Compare continuous vs nominal specification of relimport: nominal first
+nom_rel <- glm(vote_trump ~ factor(educ) + factor(relimport) + age + hhincome + woman +
+                 lgb + race4 + wrongtrack, family = binomial, data = anes)
+summary(nom_rel)
+
+# 15.4.a - ordinal IV as nominal
+#   (as.numeric(as.character( )) turns relimport back into a number for the x-axis)
+pr_rel_nom <- avg_predictions(nom_rel, by = "relimport",
+                              newdata = datagrid(relimport = 1:5,
+                                                 grid_type = "counterfactual")) %>%
+  mutate(relimport = as.numeric(as.character(relimport)))
+
+ggplot(pr_rel_nom, aes(x = relimport, y = estimate)) +
+  geom_line() +
+  geom_point() +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .1) +
+  scale_x_continuous(breaks = 1:5,
+                     labels = c("Ext. Important", "Very Important", "Moderately Important",
+                                "A Little Important", "Not Important")) +
+  labs(x = "", y = "Pr(Vote Trump)",
+       title = "[15.4.a] Pr(support trump) by importance of religion -- Nominal specification of religiosity")
+```
+
+:::
+
 ## Statistics to aid decision
 
 - In addition to plots, which are a very helpful but informal diagnostic, can also consult fit statistics
 - Save the first estimates with **fitstat, save**
   - Then, compare model fit statistics using **fitstat, diff** after the second model
 - **lrtest** gives a likelihood ratio test of whether the nominal specification fits significantly better
+- In R, **anova(model1, model2, test = "Chisq")** gives the likelihood ratio test; **AIC( )** and **BIC( )** give the information criteria
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *ordinal IV as continuous
@@ -268,6 +329,22 @@ Difference of   17.211 in BIC provides very strong support for current model.
 
 ```
 
+## R
+
+```{r}
+# ordinal IV as continuous
+con_rel <- glm(vote_trump ~ relimport + factor(educ) + age + hhincome + woman +
+                 lgb + race4 + wrongtrack, family = binomial, data = anes)
+summary(con_rel)
+
+# Likelihood ratio test and information criteria
+anova(con_rel, nom_rel, test = "Chisq")
+AIC(nom_rel, con_rel)
+BIC(nom_rel, con_rel)
+```
+
+:::
+
 ### Testing for difference in model fit
 
 - For this type of question I find an information criterion statistic that considers both model fit and parsimony most useful
@@ -278,6 +355,10 @@ Difference of   17.211 in BIC provides very strong support for current model.
 ## Combining both specifications in a single graph
 
 - To combine the plot of predictions from the nominal and continuous IV specifications, save the predictions with the **saving( )** option on **margins** and then combine into one graph using **combomarginsplot**
+  - In R, stack the two sets of predictions with **bind_rows( )** and color them by specification
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *save predictions as continuous IV for comparison graph
@@ -320,7 +401,35 @@ Expression: Pr(vote_trump), predict()
 
 ![](fig/dvs-15_4_b-ordinal_IV-relimport.png){width=80% fig-alt="The predictions from the nominal (red) and continuous (light blue) specifications of religious importance overlaid: both fall from about 0.56 to 0.28 across the five categories, with the continuous specification a straight line that sits within or near the nominal specification's confidence intervals at every category."}
 
+## R
+
+```{r}
+#| fig-alt: "The predictions from the nominal (red) and continuous (light blue) specifications of religious importance overlaid: the two lines nearly coincide, both falling from about 0.56 to about 0.28."
+# Predictions from the continuous specification for comparison
+pr_rel_con <- avg_predictions(con_rel, by = "relimport",
+                              newdata = datagrid(relimport = 1:5,
+                                                 grid_type = "counterfactual"))
+
+# 15.4.b - combine two sets of predictions into one graph
+bind_rows("Nominal spec." = pr_rel_nom, "Continuous spec." = pr_rel_con, .id = "spec") %>%
+  mutate(spec = factor(spec, levels = c("Nominal spec.", "Continuous spec."))) %>%
+  ggplot(aes(x = relimport, y = estimate, color = spec)) +
+  geom_line() +
+  geom_point() +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .1) +
+  scale_x_continuous(breaks = 1:5,
+                     labels = c("E. Important", "V. Important", "Mod. Important",
+                                "Little Important", "Not Important")) +
+  labs(x = "", y = "Pr(support Trump)", color = "",
+       title = "[15.4.b] Pr(support Trump) by importance of religion - comparing IV specifications")
+```
+
+:::
+
 ## Example 2: Education
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . // Compare continuous vs nominal specification of educ //
@@ -413,6 +522,31 @@ Variables that uniquely identify margins: educ
 ```
 
 ![](fig/dvs-15_4_c-ordinal_IV-educ.png){width=80% fig-alt="Predicted probability of voting for Trump by education, with education entered as nominal: a red line with markers and capped confidence intervals rising from about 0.44 for less than high school (wide interval) to 0.48 for high school, then falling to 0.45 for some college, 0.40 for a college degree, and 0.33 for a graduate degree."}
+
+## R
+
+```{r}
+#| fig-alt: "Predicted probability of voting for Trump by education, with education entered as nominal: a black line with markers and capped confidence intervals, about 0.44 for less than high school, rising to 0.48 for high school, then falling to 0.45, 0.40, and 0.33 for graduate degrees."
+# Compare continuous vs nominal specification of educ: the nominal model is nom_rel above
+# 15.4.c - ordinal IV as nominal
+pr_ed_nom <- avg_predictions(nom_rel, by = "educ",
+                             newdata = datagrid(educ = 1:5, grid_type = "counterfactual")) %>%
+  mutate(educ = as.numeric(as.character(educ)))
+
+ggplot(pr_ed_nom, aes(x = educ, y = estimate)) +
+  geom_line() +
+  geom_point() +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .1) +
+  scale_x_continuous(breaks = 1:5, labels = c("< High School", "High School", "Some College",
+                                              "College Degree", "Grad+")) +
+  labs(x = "", y = "Pr(Vote Trump)",
+       title = "[15.4.c] Pr(support trump) by educational attainment -- Nominal specification of education")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *ordinal IV as continuous
@@ -510,11 +644,29 @@ Difference of    2.370 in BIC provides positive support for current model.
 
 ```
 
+## R
+
+```{r}
+# ordinal IV as continuous
+con_educ <- glm(vote_trump ~ educ + factor(relimport) + age + hhincome + woman +
+                  lgb + race4 + wrongtrack, family = binomial, data = anes)
+summary(con_educ)
+
+anova(con_educ, nom_rel, test = "Chisq")
+AIC(nom_rel, con_educ)
+BIC(nom_rel, con_educ)
+```
+
+:::
+
 ### Testing difference in model fit
 
 - Model fit statistics are equivocal
   - Likelihood ratio test shows nominal model fits significantly better
   - AIC supports nominal model; BIC only weakly favors the continuous model
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *save predictions as continuous IV for comparison graph
@@ -556,3 +708,25 @@ Expression: Pr(vote_trump), predict()
 ```
 
 ![](fig/dvs-15_4_d-ordinal_IV-educ.png){width=80% fig-alt="The predictions from the nominal (red) and continuous (light blue) specifications of education overlaid: the continuous specification is a straight line falling from about 0.53 for less than high school to 0.36 for a graduate degree, while the nominal specification rises from 0.44 to 0.48 before falling; the two differ most for less than high school, where the continuous prediction falls outside the nominal model's confidence interval."}
+
+## R
+
+```{r}
+#| fig-alt: "The predictions from the nominal (red) and continuous (light blue) specifications of education overlaid: the continuous specification falls steadily from about 0.53 to 0.36, while the nominal specification is lower for less than high school (0.44) and peaks at high school, so the two disagree most at the lowest education level."
+pr_ed_con <- avg_predictions(con_educ, by = "educ",
+                             newdata = datagrid(educ = 1:5, grid_type = "counterfactual"))
+
+# 15.4.d - combine two sets of predictions into one graph
+bind_rows("Nominal spec." = pr_ed_nom, "Continuous spec." = pr_ed_con, .id = "spec") %>%
+  mutate(spec = factor(spec, levels = c("Nominal spec.", "Continuous spec."))) %>%
+  ggplot(aes(x = educ, y = estimate, color = spec)) +
+  geom_line() +
+  geom_point() +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .1) +
+  scale_x_continuous(breaks = 1:5, labels = c("< High School", "High School", "Some College",
+                                              "College Degree", "Grad+")) +
+  labs(x = "", y = "Pr(support Trump)", color = "",
+       title = "[15.4.d] Pr(support Trump) by educational attainment - comparing IV specifications")
+```
+
+:::

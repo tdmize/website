@@ -35,6 +35,9 @@ title: "9.5 General Advice: Color"
 
 - With a nominal scheme, it is hard to distinguish more than ≈6 colors and *"...the task of matching colors to categories becomes too burdensome to be useful..." ([Wilke 2019](https://clauswilke.com/dataviz/index.html) p.234)*
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *Mize 2025 SPQ data on stereotypes
 . use "https://tdmize.github.io/data/data/cgr", clear
@@ -84,6 +87,34 @@ title: "9.5 General Advice: Color"
 
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# Mize 2025 SPQ data on stereotypes; means by experimental condition
+cgr <- read_dta("https://tdmize.github.io/data/data/cgr.dta")
+cgr_means <- cgr %>%
+  filter(ordcond == 2) %>%
+  mutate(cond = as_factor(cond)) %>%
+  droplevels() %>%
+  group_by(cond) %>%
+  summarise(compSS = mean(compSS, na.rm = TRUE), warmSS = mean(warmSS, na.rm = TRUE))
+cgr_means
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *9.5.a - discrete color for each marker
 . twoway scatter warmSS compSS, ///
@@ -97,9 +128,28 @@ title: "9.5 General Advice: Color"
 
 ![](fig/dvs-9_5_a-scatter_discrete_color.png){width=80% fig-alt="Scatterplot of mean warmth against mean competence stereotypes for 26 gender by racial-ethnic groups, each marker a different color with a long legend of all 26 group names; so many similar colors make it nearly impossible to match a marker to its group."}
 
+## R
+
+```{r}
+#| fig-alt: "Scatterplot of warmth against competence ratings for 28 gender by racial-ethnic groups, each marker a different color from ggplot2's rainbow of hues, with a long two-column legend that makes matching colors to groups hard."
+# 9.5.a - discrete color for each marker
+ggplot(cgr_means, aes(x = compSS, y = warmSS, color = cond)) +
+  geom_point(size = 3) +
+  scale_color_hue() +
+  scale_x_continuous(breaks = 3:7, limits = c(3, 7)) +
+  scale_y_continuous(breaks = 3:7, limits = c(3, 7)) +
+  labs(x = "Competence", y = "Warmth", color = "",
+       title = "[9.5.a] Warmth and competence stereotypes of gender X racial-ethnic groups")
+```
+
+:::
+
 Data from [Mize 2025](../../../research/mize_2025_spq.qmd)
 
 - With many categories, can be more effective to directly label the markers/lines
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *9.5.b - directly labelled markers
@@ -111,6 +161,22 @@ Data from [Mize 2025](../../../research/mize_2025_spq.qmd)
 ```
 
 ![](fig/dvs-9_5_b-scatter_direct_labels.png){width=80% fig-alt="The same scatterplot with each red marker labeled directly with its group name; most groups sit at competence 5 to 6.5 and warmth 4 to 6, with some overlapping labels, while Pakistani, Middle Eastern, Iranian, and Saudi Arabian women are rated low on competence (about 3.3 to 3.8)."}
+
+## R
+
+```{r}
+#| fig-alt: "The same scatterplot with red markers labelled directly with group names, such as White Men at high competence and Saudi Arabian Women at low competence; some labels overlap."
+# 9.5.b - directly labelled markers
+ggplot(cgr_means, aes(x = compSS, y = warmSS)) +
+  geom_point(color = cleanplots_colors("red")) +
+  geom_text(aes(label = cond), size = 3, hjust = -0.1) +
+  scale_x_continuous(breaks = 3:7, limits = c(3, 7)) +
+  scale_y_continuous(breaks = 3:7, limits = c(3, 7)) +
+  labs(x = "Competence", y = "Warmth",
+       title = "[9.5.b] Warmth and competence stereotypes of gender X racial-ethnic groups")
+```
+
+:::
 
 Data from [Mize 2025](../../../research/mize_2025_spq.qmd)
 
@@ -130,8 +196,12 @@ Data from [Mize 2025](../../../research/mize_2025_spq.qmd)
   - See example below
 - A quirk of **full_palette** is that for this purpose (showing all available colors) it should be run when no data is loaded in memory
   - I recommend using it immediately upon opening Stata
+- In R, **colors( )** lists R's 657 named colors, and **col2rgb("navy")** gives the RGB values of a color
 
 ### Stata graphics color options: via full_palette
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . clear
@@ -142,12 +212,21 @@ Data from [Mize 2025](../../../research/mize_2025_spq.qmd)
 
 ![](fig/dvs-9_5-full_palette.png){width=80% fig-alt="Grid from full_palette of about 65 named Stata colors, each shown as a swatch with its name and RGB code, such as blue 0 0 255, cranberry 193 5 52, navy 26 71 111, and the grays gs0 to gs16."}
 
+## R
+
+In R, **colors( )** lists R's 657 named colors (e.g., **head(colors( ), 20)**), and **col2rgb( )** gives the RGB values of any of them.
+
+:::
+
 - Note: RGB codes listed along with color name
 
 ## More color options via colorpalette
 
 - The [**colorpalette**](https://repec.sowi.unibe.ch/stata/palettes/colors.html#collections) command allows you to visualize and save numerous color schemes ([Jann 2023](https://doi.org/10.1177/1536867X231175264))
   - Here are Stata's built-in color schemes:
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *see all the options here:
@@ -159,6 +238,17 @@ Data from [Mize 2025](../../../research/mize_2025_spq.qmd)
 ```
 
 ![](fig/dvs-9_5_c-colorpalette_stata.png){width=80% fig-alt="Rows of color swatches for Stata's built-in color schemes st, s2, s1, s1r, economist, and mono."}
+
+## R
+
+```{r}
+#| fig-alt: "Chart of all the ColorBrewer palettes in R: sequential palettes such as Blues and Purples at the top, qualitative palettes such as Set1 and Dark2 in the middle, and diverging palettes such as RdBu and Spectral at the bottom."
+#| fig-height: 7
+# 9.5.c - show the ColorBrewer palettes available in R
+RColorBrewer::display.brewer.all()
+```
+
+:::
 
 ### Available options with colorpalette
 
@@ -201,6 +291,10 @@ Data from [Mize 2025](../../../research/mize_2025_spq.qmd)
 ### Example of custom colors
 
 - Simply list the RGB values in a **color( )** option rather than a color name
+- In R, **rgb(207, 185, 145, maxColorValue = 255)** turns RGB values into a color; a hex code such as **"#CFB991"** works too
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/gss", clear
@@ -218,6 +312,34 @@ Data from [Mize 2025](../../../research/mize_2025_spq.qmd)
 
 ![](fig/dvs-9_5_e-Purdue_colors.png){width=80% fig-alt="Bar chart of the percent of GSS respondents with each highest degree in Purdue colors: lt high school about 21 percent in Boilermaker Gold, high school about 51 in black, junior college about 5.5 in Field gold, bachelor about 14.5 in Steel gray, and graduate about 7 in Dust."}
 
+## R
+
+```{r}
+#| fig-alt: "Bar chart of the percent of respondents at five education levels, with bars in Purdue colors (gold, black, and gray); high school is the tallest bar at about 51 percent."
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing() %>%
+  filter(!is.na(degree)) %>%
+  mutate(degree = as_factor(degree)) %>%
+  droplevels()
+
+# Custom (Purdue) colors via RGB values
+purdue <- c(rgb(207, 185, 145, maxColorValue = 255),   # Boilermaker Gold
+            rgb(  0,   0,   0, maxColorValue = 255),   # Black
+            rgb(221, 185,  69, maxColorValue = 255),   # Field
+            rgb( 85,  89,  96, maxColorValue = 255),   # Steel
+            rgb(235, 217, 159, maxColorValue = 255))   # Dust
+
+# 9.5.e - specify custom (Purdue) colors via RGB values
+ggplot(gss, aes(x = degree, fill = degree)) +
+  geom_bar(aes(y = after_stat(count / sum(count) * 100))) +
+  scale_fill_manual(values = purdue) +
+  labs(x = "", y = "Percent", fill = "",
+       title = "[9.5.e] Using custom RGB values for colors (Purdue colors)")
+```
+
+:::
+
 ![](images/mcap-logo.png){width=40% fig-alt="The Methodology Center at Purdue University logo, drawn in Purdue gold, black, and gray."}
 
 \*[Read about The Methodology Center logo](https://www.purdue.edu/research/mcap/about/About%20Our%20Logo.php)
@@ -229,6 +351,11 @@ Data from [Mize 2025](../../../research/mize_2025_spq.qmd)
 - Personally, I use a nominal color scheme as my default ([**cleanplots**](../../../software/cleanplots/index.qmd))
   - But, for some graphs I want an ordinal or diverging color scheme
   - For these, I would use **colorpalette** to save the colors and use them for that specific graph without changing my graphics scheme
+- In R, the ColorBrewer palettes (e.g., Purples) are available with **RColorBrewer::brewer.pal( )**, which installs with **ggplot2**; save the colors in an object and use them in **scale_fill_manual( )** or **scale_color_manual( )**
+  - **ggplot2**'s **scale_fill_brewer( )** and **scale_fill_distiller( )** use them directly
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *9.5.d - show an ordinal color scheme
@@ -238,9 +365,22 @@ Data from [Mize 2025](../../../research/mize_2025_spq.qmd)
 
 ![](fig/dvs-9_5_d-colorpalette_Purples.png){width=80% fig-alt="The nine shades of the ColorBrewer Purples palette, numbered 1 (nearly white) to 9 (dark purple)."}
 
+## R
+
+```{r}
+#| fig-alt: "Grid of nine squares showing the ColorBrewer Purples palette from almost white to dark purple, each labelled with its hex color code."
+# 9.5.d - show an ordinal color scheme (scales::show_col( ) draws the colors)
+scales::show_col(RColorBrewer::brewer.pal(9, "Purples"))
+```
+
+:::
+
 ### Saving color names as globals
 
 - Use the **globals** option and the color names can then be used in a subsequent graph command by specifying the **\$*globalname***
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *9.5.f - use saved colors (save the colors as globals for use)
@@ -259,7 +399,20 @@ globals:
 
 ```
 
+## R
+
+```{r}
+# 9.5.f - save the colors in an object for use
+purples <- RColorBrewer::brewer.pal(9, "Purples")
+purples
+```
+
+:::
+
 - E.g., To call the 7^th^ purple specify **\$p7** in your graph code ([details on **globals** and **locals** in Stata](https://www.stata.com/manuals/pmacro.pdf))
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *use saved globals for colors
@@ -273,6 +426,20 @@ globals:
 
 ![](fig/dvs-9_5_f-colorpalette_Purples_global.png){width=80% fig-alt="The same bar chart of highest degree with the bars in Purples shades that get darker with each higher degree, from very light purple for lt high school to dark purple for graduate."}
 
+## R
+
+```{r}
+#| fig-alt: "The same bar chart of education with bars shading from light to dark purple as education increases; high school is the tallest bar at about 51 percent."
+# use the saved colors: the 2nd, 4th, 6th, 8th, and 9th purples
+ggplot(gss, aes(x = degree, fill = degree)) +
+  geom_bar(aes(y = after_stat(count / sum(count) * 100))) +
+  scale_fill_manual(values = purples[c(2, 4, 6, 8, 9)]) +
+  labs(x = "", y = "Percent", fill = "",
+       title = "[9.5.f] Using saved colors for an ordinal color scheme")
+```
+
+:::
+
 ## Stata 18's colorvar( ) option
 
 - Stata 18 introduced a new [**colorvar( )**](https://www.stata.com/manuals/g-3colorvar_options.pdf) option for the [**twoway**](https://www.stata.com/manuals/g-2graphtwoway.pdf) suite of commands (for bivariate plots)
@@ -285,7 +452,11 @@ globals:
     - By default, will cycle through colors of the rainbow
       - Create a linear spectrum instead with **colorrule(linear)**
   - Or, specify custom colors in a **colorlist( )**
+- In R, put the variable in **color =** or **fill =** in **aes( )**: a continuous variable gets a color gradient (e.g., **scale_fill_gradient( )**) and a factor gets a color for each category
 - Examples below from [Jan Kabátek's site](https://github.com/jankabatek/stata_gradients) (bar chart) and [The Stata News](https://www.stata.com/stata-news/news38-4/color-coded-twoway-graphs/) (scatterplot)
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *9.5.g - bar chart with patterned colors
@@ -303,6 +474,29 @@ globals:
 
 ![](fig/dvs-9_5_g-colorvar_bars.png){width=80% fig-alt="Horizontal bar chart of the change in student fees for 27 fields of study, sorted from Agriculture (about -59 percent) at the top to History, Philosophy, Legal Studies (about 117 percent) at the bottom, with the bars shading from red for the largest decreases through purple to blue for the largest increases."}
 
+## R
+
+```{r}
+#| fig-alt: "Horizontal bar chart of the change in student fees for 27 fields of study, sorted from Agriculture (about -59 percent) at the top to History, Philosophy, Legal Studies (about 117 percent) at the bottom, with bars shading from red for the largest decreases through purple to blue for the largest increases."
+# 9.5.g - bar chart with colors patterned on the fee change
+fees <- read_dta("https://tdmize.github.io/data/data/feechanges.dta") %>%
+  mutate(id = as_factor(id))
+
+# oob = scales::squish gives values beyond -75 or 75 the end colors
+ggplot(fees, aes(x = FEE_CHANGE, y = id, fill = FEE_CHANGE)) +
+  geom_col(width = .9) +
+  scale_fill_gradient(low = "red", high = "blue", limits = c(-75, 75),
+                      oob = scales::squish, guide = "none") +
+  scale_x_continuous(breaks = seq(-75, 125, 25)) +
+  theme(axis.text.y = element_text(size = 7)) +
+  labs(x = "[9.5.g] Change in student fees (%)", y = "")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *9.5.h - scatterplot with patterned colors
 . *NOTE: This ex from https://www.stata.com/stata-news/news38-4/color-coded-twow
@@ -318,6 +512,32 @@ globals:
 
 ![](fig/dvs-9_5_h-colorvar_scatter.png){width=80% fig-alt="Scatterplot of height against weight for adults with markers colored by BMI category: diagonal bands of dark blue (BMI under 18.4), light blue, green, light green, orange, and red (BMI over 39.9) from the upper left to the lower right, with a legend for body mass index."}
 
+## R
+
+```{r}
+#| fig-alt: "Scatterplot of height against weight with markers colored by BMI category from dark purple (under 18.5) through blue and green to yellow (40 and over), forming diagonal bands from the upper left to the lower right."
+# Stata's example dataset nhanes2 (what webuse loads)
+nhanes <- read_dta("https://www.stata-press.com/data/r18/nhanes2.dta")
+
+# 9.5.h - BMI categories made with cut( )
+nhanes <- nhanes %>%
+  mutate(bmi_cat = cut(bmi, breaks = c(-Inf, 18.4, 24.9, 29.9, 34.9, 39.9, Inf),
+                       labels = c("Under 18.5", "18.5 to 24.9", "25 to 29.9",
+                                  "30 to 34.9", "35 to 39.9", "40 and over")))
+
+ggplot(nhanes, aes(x = weight, y = height, color = bmi_cat)) +
+  geom_point(size = .8) +
+  scale_color_viridis_d() +
+  labs(x = "Weight (kg)", y = "Height (cm)", color = "BMI",
+       title = "[9.5.h] BMI categories shown by weight and height") +
+  theme(legend.title = element_text())
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *9.5.i - Use a 3rd variable for coloring (not very effective)
 . scatter height weight, ///
@@ -329,3 +549,24 @@ globals:
 ```
 
 ![](fig/dvs-9_5_i-colorvar_scatter.png){width=80% fig-alt="The same scatterplot of height against weight with markers colored by age group from yellow (youngest) through orange to dark red (oldest); the colors are mixed throughout the cloud, so no pattern by age is visible."}
+
+## R
+
+```{r}
+#| fig-alt: "The same scatterplot of height against weight with markers colored by age group from yellow (under 30) to dark red (60 and over); the colors are mixed throughout, so no pattern by age stands out."
+# 9.5.i - Use a 3rd variable for coloring (not very effective)
+nhanes <- nhanes %>%
+  mutate(age_cat = cut(age, breaks = c(-Inf, 30, 40, 50, 60, Inf), right = FALSE,
+                       labels = c("Under 30", "30 to 39", "40 to 49",
+                                  "50 to 59", "60 and over")))
+
+ggplot(nhanes, aes(x = weight, y = height, color = age_cat)) +
+  geom_point(size = .8) +
+  scale_color_manual(values = c("yellow", "orange", "orangered", "red", "darkred")) +
+  labs(x = "Weight (kg)", y = "Height (cm)", color = "Age",
+       title = "[9.5.i] BMI categories shown by weight and height",
+       subtitle = "Colors show different age groups") +
+  theme(legend.title = element_text())
+```
+
+:::

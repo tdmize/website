@@ -8,10 +8,14 @@ title: "12.5 Advanced Topics in Plots of Predictions"
   - I omit most of the details of the following models as not everyone in the course will be familiar with them
     - See [Long and Freese's (2014)](https://www.stata.com/bookstore/regression-models-categorical-dependent-variables/) excellent book and/or my [Categorical Data Analysis course](../../cda/index.qmd)
   - But the important point is Stata makes it easy to plot model predictions even when the model is categorical, multilevel, longitudinal, etc.
+  - The same is true in R: **marginaleffects** works with most types of models
 
 ## Predictions from ordinal and multinomial models
 
 - Consider a 5-category ordinal DV
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/addhealth4", clear
@@ -34,8 +38,37 @@ Valid   1 Poor      |         41       0.95       0.95       0.95
 
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+ah4 <- read_dta("https://tdmize.github.io/data/data/addhealth4.dta") %>%
+  zap_missing() %>%
+  mutate(health = as_factor(health), woman = as_factor(woman),
+         race = as_factor(race), educ = as_factor(educ)) %>%
+  droplevels()
+
+count(ah4, health)
+```
+
+:::
+
 - And an ordinal logit model predicting health self-assessment
 - Predictions and plots with **margins** and **marginsplot** are easy (exact same syntax as with linear regression and **regress**)
+- In R, fit the ordinal logit with **polr( )** from the **MASS** package; **avg_predictions( )** then gives the predictions for each outcome category (add **"group"** to **by**)
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . qui ologit health role i.woman age income i.race i.educ
@@ -58,6 +91,32 @@ Variables that uniquely identify margins: role
 
 ![](fig/dvs-12_5_a-ologit_health.png){width=80% fig-alt="Predicted probabilities of each of five self-rated health categories by number of social roles held, 0 to 10, lines with markers and gray dashed confidence intervals: very good (gray squares) rises from 0.35 to 0.42; good (black hollow squares) falls from 0.39 to 0.27; excellent (purple triangles) rises from 0.12 to 0.25; fair (light blue) falls from 0.12 to 0.06; poor (red) stays near 0.01."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted probabilities of each of five self-rated health categories by number of social roles held, 0 to 10, lines with markers and gray dashed confidence intervals: good falls from about 0.39 to 0.27, very good rises from about 0.35 to 0.42, excellent rises from about 0.12 to 0.25, fair falls from about 0.12 to 0.06, and poor stays near 0.01."
+# Ordinal logit with polr( ) from the MASS package
+health_model <- MASS::polr(health ~ role + woman + age + income + race + educ,
+                           data = ah4, Hess = TRUE)
+
+# Predictions for each health category ("group") at 0 to 10 roles
+health_preds <- avg_predictions(health_model, by = c("role", "group"),
+                                newdata = datagrid(role = 0:10, grid_type = "counterfactual"))
+
+# 12.5.a - Dashed line for CIs
+ggplot(health_preds, aes(x = role, y = estimate, color = group)) +
+  geom_line() +
+  geom_point() +
+  geom_line(aes(y = conf.low, group = group), color = "gray70", linetype = "dashed") +
+  geom_line(aes(y = conf.high, group = group), color = "gray70", linetype = "dashed") +
+  scale_x_continuous(breaks = 0:10) +
+  scale_y_continuous(breaks = seq(0, .5, .1), limits = c(0, .5)) +
+  labs(x = "Social Roles Count", y = "Pr(Self-Rated Health)", color = "",
+       title = "[12.5.a] Predicted Health Status Based on Number of Social Roles Held")
+```
+
+:::
+
 ## Comparing predictions across models
 
 - Often, you may want to compare the predictions of two different models
@@ -65,6 +124,9 @@ Variables that uniquely identify margins: role
 - E.g., Ordinal models make strict assumptions which are relaxed in the more flexible---but also less efficient---nominal model
   - Useful to check predictions in both; if the same---prefer the more parsimonious ordinal model
 - Consider a 5-category political party identification variable which could plausibly be treated as ordinal or nominal
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/gss", clear
@@ -93,9 +155,29 @@ Valid   1 Strong Dem   |       1586      17.43      17.43      17.43
 
 ```
 
+## R
+
+```{r}
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing() %>%
+  filter(year >= 2010, !is.na(partyid5)) %>%
+  mutate(partyid5 = as_factor(partyid5), woman = as_factor(woman),
+         parent = as_factor(parent), married = as_factor(married),
+         race = as_factor(race), employed = factor(employed),
+         region4 = as_factor(region4), year = factor(year)) %>%
+  droplevels()
+
+count(gss, partyid5)
+```
+
+:::
+
 This example from [Mize, Doan, and Long 2019](https://doi.org/10.1177/0081175019852763)
 
 - Fit both an ordinal and a nominal model and save the estimates
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . qui ologit partyid5 c.age##c.age i.woman c.edyrs i.parent i.married ///
@@ -111,8 +193,26 @@ This example from [Mize, Doan, and Long 2019](https://doi.org/10.1177/0081175019
 
 ```
 
+## R
+
+```{r}
+# Ordinal logit and multinomial logit (multinom( ) from the nnet package) with the same IVs
+party_ologit <- MASS::polr(partyid5 ~ poly(age, 2, raw = TRUE) + woman + edyrs + parent +
+                             married + race + faminc + employed + region4 + year,
+                           data = gss, Hess = TRUE)
+party_mlogit <- nnet::multinom(partyid5 ~ poly(age, 2, raw = TRUE) + woman + edyrs + parent +
+                                 married + race + faminc + employed + region4 + year,
+                               data = gss, trace = FALSE)
+```
+
+:::
+
 - Create plots of predictions using **margins** and **marginsplot** in each
   - Save the graphs in memory using the **name( )** option so you can then combine the plots into a single graph with two panels using **graph combine** for comparison
+- In R, fit the multinomial logit with **multinom( )** from the **nnet** package; stack the predictions from both models and make a panel for each model with **facet_wrap( )**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *12.5.b - Effect of Age - Ologit
@@ -164,6 +264,37 @@ Variables that uniquely identify margins: age
 ```
 
 ![](fig/dvs-12_5_b-ologit_mlogit_age.png){width=80% fig-alt="Two panels of predicted probabilities of five party affiliations by age, 18 to 82. Ordinal logit (left): the curves change little with age; Democrat stays near 0.3, Republican near 0.22 to 0.27, Strong Dem near 0.14 to 0.19, Independent near 0.18, and Strong Repub near 0.09 to 0.12. Multinomial logit (right): the curves change much more; Strong Dem rises from about 0.08 to 0.27, Independent falls from 0.23 to 0.08, Democrat falls from 0.36 to 0.26, and Strong Repub rises from 0.05 to 0.15."}
+
+## R
+
+```{r}
+#| fig-alt: "Two panels of predicted probabilities of five party affiliations by age, 18 to 82. Ordinal logit (left): the curves change little with age; Democrat stays near 0.3 and Strong Democrat rises only from about 0.14 to 0.19. Multinomial logit (right): the curves change much more; Strong Democrat rises from about 0.08 to 0.23, Independent falls from about 0.23 to 0.08, and Strong Republican rises from about 0.05 to 0.15."
+#| fig-width: 10
+# Predictions by age from each model, stacked into one dataset
+party_preds <- bind_rows(
+  "Ordinal Logit" = avg_predictions(party_ologit, by = c("age", "group"),
+                                    newdata = datagrid(age = seq(18, 82, 4),
+                                                       grid_type = "counterfactual")),
+  "Multinomial Logit" = avg_predictions(party_mlogit, by = c("age", "group"),
+                                        newdata = datagrid(age = seq(18, 82, 4),
+                                                           grid_type = "counterfactual")),
+  .id = "model") %>%
+  mutate(model = factor(model, levels = c("Ordinal Logit", "Multinomial Logit")))
+
+# 12.5.b - a panel for each model
+ggplot(party_preds, aes(x = age, y = estimate, color = group, linetype = group)) +
+  geom_line(linewidth = 1) +
+  facet_wrap(~ model) +
+  scale_color_manual(values = c("blue3", "skyblue", "gray60", "lightcoral", "red3")) +
+  scale_linetype_manual(values = c("solid", "dashed", "solid", "dashed", "solid")) +
+  scale_x_continuous(breaks = seq(20, 80, 10)) +
+  scale_y_continuous(breaks = seq(0, .4, .1), limits = c(0, .4)) +
+  theme(legend.position = "bottom") +
+  labs(x = "Age in Years", y = "Pr(Party Affiliation)", color = "", linetype = "",
+       title = "[12.5.b] Predicted Party Affiliation by Age: Ordinal vs Multinomial Logit")
+```
+
+:::
 
 
 The graph replicates Figure 6 from [Mize, Doan, and Long 2019](https://doi.org/10.1177/0081175019852763)

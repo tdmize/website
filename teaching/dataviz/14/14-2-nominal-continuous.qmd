@@ -11,6 +11,9 @@ title: "14.2 Nominal X Continuous Interactions: Summary Advice"
   - DV:
     - Do you think they should be allowed to **legally marry**? (yes or no)
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/doan_love_SF", clear
 (TESS03 - Analysis Dataset for TESS01 - Main Paper)
@@ -40,9 +43,53 @@ Variables that uniquely identify margins: love10 cond
 
 ![](fig/dvs-14_2_a-int-1_03-02-conXbin-love-02.png){width=80% fig-alt="Predicted probability of supporting legal marriage by perceptions of the couple's love, 0 to 10, for three couple types, lines with markers and dashed confidence intervals in lighter shades: heterosexual couple (red) flat near 0.97 to 0.99; lesbian couple (black hollow squares) rising from about 0.37 to 0.71; gay couple (light blue) rising steeply from about 0.10 to 0.79."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted probability of supporting legal marriage by perceptions of the couple's love, 0 to 10, for heterosexual (red), gay (light blue), and lesbian (black) couples, lines with markers and dashed confidence intervals in lighter shades: support for heterosexual couples is near 1 at all levels of love, support for gay couples rises from about 0.10 to 0.79, and support for lesbian couples rises from about 0.37 to 0.71."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+love <- read_dta("https://tdmize.github.io/data/data/doan_love_SF.dta") %>%
+  mutate(cond = as_factor(cond))
+
+# Binary DV: Support for Legal Marriage
+marry_mod <- glm(Bmarry ~ cond * love10 + rfem + age + rce_wht + ed_coll + ed_hs + inc_50k +
+                   married + childyn + children + ideo + evangel + mainline + blackprot +
+                   catholic + ofaithV2, family = binomial, data = love)
+
+marry_preds <- avg_predictions(marry_mod, by = c("love10", "cond"),
+                               newdata = datagrid(love10 = seq(0, 10, .5), cond = unique,
+                                                  grid_type = "counterfactual"))
+
+# 14.2.a - plot predictions
+ggplot(marry_preds, aes(x = love10, y = estimate, color = cond)) +
+  geom_line() +
+  geom_point() +
+  geom_line(aes(y = conf.low), alpha = .4, linetype = "dashed") +
+  geom_line(aes(y = conf.high), alpha = .4, linetype = "dashed") +
+  scale_x_continuous(breaks = seq(0, 10, 2)) +
+  scale_y_continuous(breaks = seq(0, 1, .2)) +
+  theme(legend.title = element_text()) +
+  labs(x = "Perceptions of Love", y = "Pr(Support Marriage)", color = "Couple Type",
+       title = "[14.2.a] Pred Prob of Supporting Legal Marriage by Perceptions of Love")
+```
+
+:::
+
 \*Replication of Figure 1.c from [Doan, Miller, and Loehr 2015](https://doi.org/10.1093/sf/sov047)
 
-## Calculating 2^nd^ differences with mtable and mlincom
+## Calculating 2^nd^ differences with mtable and mlincom (Stata) or avg_slopes (R)
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *1st differences
@@ -80,6 +127,18 @@ Specified values where .n indicates no values specified with at()
 
 ```
 
+## R
+
+```{r}
+# 1st differences: the AME of love for each couple type
+avg_slopes(marry_mod, variables = "love10", by = "cond")
+
+# 2nd differences: gay vs heterosexual and lesbian vs heterosexual couples
+avg_slopes(marry_mod, variables = "love10", by = "cond", hypothesis = ~ reference)
+```
+
+:::
+
 ::: {.callout-note appearance="simple" icon="false"}
 Perceptions that the couple is in love increase the probability of supporting marriage rights for gay and lesbian couples. However, love has no effect on support for marriage for heterosexual couples.
 :::
@@ -87,6 +146,9 @@ Perceptions that the couple is in love increase the probability of supporting ma
 ::: {.callout-note appearance="simple" icon="false"}
 The effect of love is stronger for gay compared to heterosexual couples (2^nd^ diff *p* \< .001).
 :::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *14.2.b - Show ME of gay vs hetero & of lesbian vs hetero
@@ -113,3 +175,29 @@ Variables that uniquely identify margins: love10 _deriv
 ```
 
 ![](fig/dvs-14_2_b-int-1_03-03-conXbin-love-03.png){width=80% fig-alt="Marginal effects of couple type relative to a heterosexual couple on the probability of supporting legal marriage, by perceptions of love from 0 to 10, with dashed confidence intervals and a line at zero: gay vs heterosexual (light blue) rises from about -0.86 to -0.20; lesbian vs heterosexual (gray) rises from about -0.60 to -0.28; both stay below zero."}
+
+## R
+
+```{r}
+#| fig-alt: "Marginal effects of couple type relative to a heterosexual couple on the probability of supporting legal marriage across perceptions of love, 0 to 10, with dashed confidence intervals and a line at zero: the gay vs hetero effect (light blue) rises from about -0.86 to -0.20 and the lesbian vs hetero effect (gray) rises from about -0.60 to -0.28; both stay below zero."
+# 14.2.b - Show ME of gay vs hetero & of lesbian vs hetero
+cond_mes <- avg_comparisons(marry_mod, variables = "cond", by = "love10",
+                            newdata = datagrid(love10 = seq(0, 10, .5),
+                                               grid_type = "counterfactual"))
+
+ggplot(cond_mes, aes(x = love10, y = estimate, color = contrast)) +
+  geom_line(linewidth = 1) +
+  geom_line(aes(y = conf.low), alpha = .4, linetype = "dashed") +
+  geom_line(aes(y = conf.high), alpha = .4, linetype = "dashed") +
+  geom_hline(yintercept = 0) +
+  scale_color_manual(values = c("skyblue", "gray50"),
+                     labels = c("Gay vs Hetero", "Lesbian vs Hetero")) +
+  scale_x_continuous(breaks = 0:10) +
+  scale_y_continuous(breaks = seq(-1, .2, .2)) +
+  theme(legend.position = "bottom") +
+  labs(x = "Perceptions of Love", y = "Pr(Support): Gay/Lesbian - Heterosexual", color = "",
+       title = "[14.2.b] Difference in Support for Marriage: Gay/Lesbian vs Heterosexual Couple",
+       subtitle = "Effects Below Zero Indicate Lower Support for Gay/Lesbian Couple's Marriage Rights")
+```
+
+:::

@@ -9,6 +9,10 @@ title: "8.2 Slope Graphs"
   - The **slope** of the arrow displays amount of change over time
     - Negative, flat, or positive slopes display the direction of the change
 - Slope graphs also use [**twoway pcarrow**](https://www.stata.com/manuals/g-2graphtwowaypcarrow.pdf) in Stata
+- In R, they also use **geom_segment( )**, with **geom_text( )** to label the values and groups
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/gss", clear
@@ -72,6 +76,40 @@ Total                         |      62466     100.00
 
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing()
+table(as_factor(gss$helpsick))
+
+# Percent saying government is responsible in 1984 and 2016, by political views
+# round( ) gives nice round numbers to make the plot easier to read
+slopes <- gss %>%
+  filter(!is.na(helpsick), !is.na(polviews)) %>%
+  mutate(polviews = as_factor(polviews)) %>%
+  droplevels() %>%
+  group_by(polviews) %>%
+  summarise(hs1984 = round(mean(helpsickB[year == 1984], na.rm = TRUE), 2) * 100,
+            hs2016 = round(mean(helpsickB[year == 2016], na.rm = TRUE), 2) * 100)
+slopes
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *8.2.a
 . *Gray arrows with labels to right of arrow
@@ -92,6 +130,30 @@ Total                         |      62466     100.00
 ```
 
 ![](fig/dvs-8_2_a-slopegraph_helpsick.png){width=80% fig-alt="Slope graph of the percent saying government is responsible for healthcare in 1984 (left) and 2016 (right) for the seven political views, drawn as gray arrows with the percents at each end and the political view labels on the right: liberal 54 to 76, extremely liberal 68 to 72, slightly liberal 53 to 65, moderate 45 to 49, slightly conservative 38 to 38, extremely conservative 44 to 31, and conservative 30 to 25."}
+
+## R
+
+```{r}
+#| fig-alt: "Slope graph of the percent saying government is responsible for healthcare in 1984 (left) and 2016 (right) for the seven political views, drawn as gray arrows with the percents at each end and the political view labels on the right: liberal 54 to 76, extremely liberal 68 to 72, slightly liberal 53 to 65, moderate 45 to 49, slightly conservative 38 to 38, extremely conservative 44 to 31, and conservative 30 to 25."
+# 8.2.a - Gray arrows with labels to right of arrow
+# The x-axis positions: 1 for 1984 and 2 for 2016
+ggplot(slopes) +
+  geom_segment(aes(x = 1, xend = 2, y = hs1984, yend = hs2016),
+               arrow = arrow(length = unit(.3, "cm")), color = "gray50") +
+  geom_text(aes(x = 1, y = hs1984, label = hs1984), hjust = 1.4) +
+  geom_text(aes(x = 2, y = hs2016, label = hs2016), hjust = -0.4) +
+  geom_text(aes(x = 2.15, y = hs2016, label = polviews), hjust = 0) +
+  scale_x_continuous(breaks = c(1, 2), labels = c("1984", "2016"), limits = c(.8, 2.7)) +
+  theme(axis.text.y = element_blank(), panel.grid = element_blank()) +
+  labs(x = "", y = "% (Govt' Responsible)",
+       title = "[8.2.a] Shift in Public Opinion of Government's Responsibility for Healthcare",
+       subtitle = "Percent Saying Government is Responsible")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *8.2.b
@@ -128,11 +190,38 @@ Total                         |      62466     100.00
 
 ![](fig/dvs-8_2_b-slopegraph_helpsick-color.png){width=80% fig-alt="The same slope graph with color-coded arrows and a legend on the right: shades of blue for the liberal groups (darkest for extremely liberal), gray for moderate, and shades of red for the conservative groups (darkest for extremely conservative); the liberal arrows rise and the conservative arrows are flat or fall."}
 
+## R
+
+```{r}
+#| fig-alt: "The same slope graph with color-coded arrows and a legend on the right: shades of blue for the liberal groups (navy for extremely liberal), gray for moderate, and shades of red for the conservative groups (dark red for extremely conservative); the liberal arrows rise and the conservative arrows are flat or fall."
+# Blues for liberals, gray for moderates, reds for conservatives
+view_colors <- c("navy", "royalblue", "lightskyblue", "gray60",
+                 "lightpink", "red", "darkred")
+
+# 8.2.b - Color-coded arrows with legend
+ggplot(slopes) +
+  geom_segment(aes(x = 1, xend = 2, y = hs1984, yend = hs2016, color = polviews),
+               arrow = arrow(length = unit(.3, "cm")), linewidth = 1) +
+  geom_text(aes(x = 1, y = hs1984, label = hs1984), hjust = 1.4) +
+  geom_text(aes(x = 2, y = hs2016, label = hs2016), hjust = -0.4) +
+  scale_color_manual(values = view_colors) +
+  scale_x_continuous(breaks = c(1, 2), labels = c("1984", "2016"), limits = c(.8, 2.2)) +
+  theme(axis.text.y = element_blank(), panel.grid = element_blank()) +
+  labs(x = "", y = "% (Govt' Responsible)", color = "",
+       title = "[8.2.b] Shift in Public Opinion of Government's Responsibility for Healthcare",
+       subtitle = "Percent Saying Government is Responsible")
+```
+
+:::
+
 ## Potential problems with slopegraphs
 
 - The "slope" part of a slopegraph helps illustrate the amount of change over time
   - The larger the \|slope\|, the more the change
   - However, the angle displayed on the graph is affected by the aspect ratio of the graph / how far apart the time points are
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *Illustrate effect of changing aspect ratio on slope
@@ -161,6 +250,27 @@ Total                         |      62466     100.00
 ```
 
 ![](fig/dvs-8_2_c-slopegraph_wide_aspect.png){width=80% fig-alt="The gray slope graph redrawn with the 2016 end placed twice as far to the right, so the same changes appear as much flatter slopes."}
+
+## R
+
+```{r}
+#| fig-alt: "The gray slope graph redrawn with the 2016 end placed twice as far to the right, so the same changes appear as much flatter slopes."
+# 8.2.c - Illustrate effect of changing aspect ratio on slope
+# The 2016 end is now at x = 3 rather than 2
+ggplot(slopes) +
+  geom_segment(aes(x = 1, xend = 3, y = hs1984, yend = hs2016),
+               arrow = arrow(length = unit(.3, "cm")), color = "gray50") +
+  geom_text(aes(x = 1, y = hs1984, label = hs1984), hjust = 1.4) +
+  geom_text(aes(x = 3, y = hs2016, label = hs2016), hjust = -0.4) +
+  geom_text(aes(x = 3.15, y = hs2016, label = polviews), hjust = 0) +
+  scale_x_continuous(breaks = c(1, 3), labels = c("1984", "2016"), limits = c(.8, 3.7)) +
+  theme(axis.text.y = element_blank(), panel.grid = element_blank()) +
+  labs(x = "", y = "% (Govt' Responsible)",
+       title = "[8.2.c] Shift in Public Opinion of Government's Responsibility for Healthcare",
+       subtitle = "Percent Saying Government is Responsible")
+```
+
+:::
 
 ## More potential problems with slopegraphs
 

@@ -34,6 +34,17 @@ title: "9.9 Graphics Schemes in Stata"
   - It is available for free on [my website](../../../software/cleanplots/index.qmd)
   - Almost all the graphics in these notes use **cleanplots**
 
+## Themes in R
+
+- **ggplot2** calls these **themes**: e.g., **theme_grey( )** (the default), **theme_bw( )**, **theme_minimal( )**, **theme_classic( )**
+  - Add a theme to a single graph with **+ theme_bw( )**, or set it for all graphs with **theme_set(theme_bw( ))**
+- A theme controls the non-data parts of the graph (background, grid lines, fonts, legend position); the colors of the data come from the **scale_color_** and **scale_fill_** functions
+- The **cleanplots** R package's **cleanplots_defaults( )** sets the **cleanplots** theme, colors, lines, and markers for all graphs (the line at the top of all the R code in these notes)
+- The R tabs below show some of **ggplot2**'s built-in themes
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/gss", clear
 (gss.dta | GSS 1972 - 2016 Data | DMV Workshop)
@@ -53,6 +64,43 @@ title: "9.9 Graphics Schemes in Stata"
 
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing() %>%
+  filter(year >= 2000, employed == 1) %>%
+  mutate(woman = as_factor(woman), college = as_factor(college), race = as_factor(race)) %>%
+  droplevels()
+
+# Interaction & Curvilinear effect of IV
+wage_model <- lm(wages ~ poly(age, 2, raw = TRUE) * woman + college + race, data = gss)
+
+# The graph of predictions that the theme examples below share
+wage_plot <- plot_predictions(wage_model, by = c("age", "woman"),
+                              newdata = datagrid(age = seq(18, 90, 2), woman = unique,
+                                                 grid_type = "counterfactual")) +
+  scale_x_continuous(breaks = seq(20, 90, 10)) +
+  scale_y_continuous(breaks = seq(0, 30, 5)) +
+  labs(x = "Age in Years", y = "Hourly Wages", color = "", fill = "")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *9.9.a (pre-Stata 18 default scheme)
 . marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
@@ -69,6 +117,23 @@ Variables that uniquely identify margins: age woman
 
 ![](fig/dvs-9_9_a-s2color.png){width=80% fig-alt="Predicted hourly wages by age for men (dark blue) and women (dark red) with dashed confidence intervals in the s2color scheme: a light blue-gray background around the plot, a horizontal grid, vertical y-axis labels, and a boxed legend below the graph."}
 
+## R
+
+```{r}
+#| fig-alt: "Graph of predicted hourly wages by age for men and women with confidence bands in ggplot2's default theme: a gray plot background with white grid lines, men in salmon red and women in teal."
+# 9.9.a - ggplot2's default theme and default colors
+wage_plot +
+  theme_grey() +
+  scale_color_hue() + scale_fill_hue() +
+  labs(title = "[9.9.a] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Theme: theme_grey (ggplot2 default) with ggplot2's default colors")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *9.9.b
 . marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
@@ -83,6 +148,22 @@ Variables that uniquely identify margins: age woman
 ```
 
 ![](fig/dvs-9_9_b-s1color.png){width=80% fig-alt="The same graph in the s1color scheme: a white background with a box around the plot region, men in dark green and women in orange, vertical y-axis labels, and a boxed legend below."}
+
+## R
+
+```{r}
+#| fig-alt: "The same graph in theme_bw: a white background with a box around the plot region and solid gray grid lines."
+# 9.9.b
+wage_plot +
+  theme_bw() +
+  labs(title = "[9.9.b] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Theme: theme_bw")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *9.9.c
@@ -100,6 +181,22 @@ Variables that uniquely identify margins: age woman
 
 ![](fig/dvs-9_9_c-plottig.png){width=80% fig-alt="The same graph in the plottig scheme: a gray plot background with white grid lines like ggplot2, men in black and women in light blue, and the legend to the right."}
 
+## R
+
+```{r}
+#| fig-alt: "The same graph in theme_classic: a white background with no grid lines and only the x and y axis lines."
+# 9.9.c
+wage_plot +
+  theme_classic() +
+  labs(title = "[9.9.c] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Theme: theme_classic")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *9.9.d
 . marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
@@ -114,6 +211,21 @@ Variables that uniquely identify margins: age woman
 ```
 
 ![](fig/dvs-9_9_d-cleanplots.png){width=80% fig-alt="The same graph in the cleanplots scheme: a white background with a light dotted grid, horizontal axis labels, men in red and women in light blue, and the legend to the right."}
+
+## R
+
+```{r}
+#| fig-alt: "The same graph in the cleanplots theme: a white background with a light dotted grid, men in red and women in light blue, and the legend to the right."
+# 9.9.d - cleanplots (set for all graphs by cleanplots_defaults( ) above)
+wage_plot +
+  labs(title = "[9.9.d] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Theme: cleanplots")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *9.9.a_a (new Stata 18 default scheme)
@@ -130,6 +242,19 @@ Variables that uniquely identify margins: age woman
 
 ![](fig/dvs-9_9_a_-stcolor.png){width=80% fig-alt="The same graph in Stata 18's stcolor scheme: a white background with light grid lines, horizontal axis labels, men in blue and women in magenta-red, and the legend to the right."}
 
+## R
+
+```{r}
+#| fig-alt: "The same graph in theme_minimal: a white background with light gray grid lines and no axis lines or box."
+# 9.9.a_a
+wage_plot +
+  theme_minimal() +
+  labs(title = "[9.9.a_a] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Theme: theme_minimal")
+```
+
+:::
+
 :::: {.columns}
 ::: {.column width="45%"}
 ![](images/stcolor-looks-familiar.png){fig-alt="Screenshots: an April 2023 post by Evan Roberts saying the horizontal y-axis labels alone make Stata 18 a compelling upgrade, above Stata's All-new graph style announcement (white background, horizontal y-axis labels, bright color palette, side legend), with the reply The new Stata scheme looks a lot like cleanplots, and a text message from Long Doan saying you should sue Stata, Trent, this is a straight cleanplots ripoff, answered So I've heard."}
@@ -139,6 +264,9 @@ Variables that uniquely identify margins: age woman
 - Note: I'm happy Stata's default graphics are now much better. No lawsuits forthcoming 😊
 :::
 ::::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *9.9.e
@@ -155,6 +283,22 @@ Variables that uniquely identify margins: age woman
 
 ![](fig/dvs-9_9_e-white_tableau.png){width=80% fig-alt="The same graph in the white_tableau scheme: a white background with dotted grid lines, men in blue and women in orange, small axis titles, and the legend to the right."}
 
+## R
+
+```{r}
+#| fig-alt: "The same graph in theme_light: a white background with a thin light gray box around the plot region and light grid lines."
+# 9.9.e
+wage_plot +
+  theme_light() +
+  labs(title = "[9.9.e] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Theme: theme_light")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *9.9.f - gg_tableau
 . marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
@@ -169,6 +313,22 @@ Variables that uniquely identify margins: age woman
 ```
 
 ![](fig/dvs-9_9_f-gg_tableau.png){width=80% fig-alt="The same graph in the gg_tableau scheme: a gray plot background with white grid lines, men in blue and women in orange, and the legend to the right."}
+
+## R
+
+```{r}
+#| fig-alt: "The same graph in theme_linedraw: a white background with a black box around the plot region and thin dark grid lines."
+# 9.9.f
+wage_plot +
+  theme_linedraw() +
+  labs(title = "[9.9.f] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Theme: theme_linedraw")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *9.9.g - neon
@@ -185,6 +345,22 @@ Variables that uniquely identify margins: age woman
 
 ![](fig/dvs-9_9_g-neon.png){width=80% fig-alt="The same graph in the neon scheme: a black background with gray grid lines and light text, men in pink-red and women in orange, with white dashed confidence intervals and the legend below."}
 
+## R
+
+```{r}
+#| fig-alt: "The same graph in theme_dark: a dark gray plot background with darker grid lines."
+# 9.9.g
+wage_plot +
+  theme_dark() +
+  labs(title = "[9.9.g] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Theme: theme_dark")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *9.9.h - black_tableau
 . marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
@@ -200,6 +376,15 @@ Variables that uniquely identify margins: age woman
 
 ![](fig/dvs-9_9_h-black_tableau.png){width=80% fig-alt="The same graph in the black_tableau scheme: a dark gray background with dotted grid lines and light text, men in blue and women in orange, and the legend to the right."}
 
+## R
+
+**ggplot2** has one built-in dark theme, **theme_dark( )** (see [9.9.g]).
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *9.9.i - economist
 . marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
@@ -214,6 +399,12 @@ Variables that uniquely identify margins: age woman
 ```
 
 ![](fig/dvs-9_9_i-economist.png){width=50% fig-alt="The same graph in the economist scheme: a light blue-gray background, horizontal white grid lines, the y-axis on the right, thick lines for men (dark blue) and women (gray-blue), and the legend at the top."}
+
+## R
+
+**ggplot2** has no built-in Economist theme; the **ggthemes** package has one (**theme_economist( )**) along with many other themes.
+
+:::
 
 ## Stata graphics and the cleanplots graphics scheme
 
@@ -235,6 +426,9 @@ For example:
 
 - Here are the color palettes of some of the most common Stata schemes and **cleanplots**---all nominal schemes
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *compare some common scheme color palettes
 . colorpalette, lcolor(black): s2 / st / cleanplots / plottig
@@ -242,6 +436,28 @@ For example:
 ```
 
 ![](fig/dvs-9_5_j-nominal_schemes.png){width=80% fig-alt="Rows of numbered color swatches for the s2, st, cleanplots, and plottig color palettes; cleanplots has ten colors: red, light blue, black, gray, purple, pink, navy, light gray, dark gray, and lavender."}
+
+## R
+
+```{r}
+#| fig-alt: "Two rows of ten numbered color squares: ggplot2's default colors (salmon, orange, olive, green, teal, cyan, blue, lavender, violet, pink) and the cleanplots colors (red, light blue, black, gray, purple, pink, navy, light gray, dark gray, lavender)."
+#| fig-height: 2.5
+# The first 10 colors of ggplot2's default palette and of cleanplots
+swatches <- data.frame(
+  palette = factor(rep(c("ggplot2 default", "cleanplots"), each = 10),
+                   levels = c("cleanplots", "ggplot2 default")),
+  number  = rep(1:10, 2),
+  color   = c(scales::hue_pal()(10), unname(cleanplots_colors())))
+
+ggplot(swatches, aes(x = number, y = palette, fill = color)) +
+  geom_tile(color = "black", width = .9, height = .8) +
+  scale_fill_identity() +
+  scale_x_continuous(breaks = 1:10) +
+  theme(panel.grid = element_blank()) +
+  labs(x = "", y = "")
+```
+
+:::
 
 Here is a **marginsplot** example for Stata's older graphics scheme (**s2color**):
 

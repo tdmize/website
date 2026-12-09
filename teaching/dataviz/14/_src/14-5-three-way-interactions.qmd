@@ -39,6 +39,9 @@ title: "14.5 Three-Way Interactions"
     - Conservative political views (=1)
   - Plus controls
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 use "https://tdmize.github.io/data/data/nli_gss", clear
@@ -58,7 +61,38 @@ est store samemod
 <</dd_do>>
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# Drop any missing data on model vars
+nli <- read_dta("https://tdmize.github.io/data/data/nli_gss.dta") %>%
+  zap_missing() %>%
+  filter(complete.cases(sameokB, year1976, conviewSS, age, white, male, income,
+                        married, college, conserv)) %>%
+  mutate(white = as_factor(white), woman = as_factor(woman),
+         conserv = factor(conserv, levels = 0:1, labels = c("Not Conserv", "Conservative")))
+
+count(nli, conserv)
+
+# Continuous X Binary X Binary Ex
+same_model <- glm(sameokB ~ (year1976 + I(year1976^2)) * white * conserv + age + male +
+                    income + married + college, family = binomial, data = nli)
+```
+
+:::
+
 - Stata's factor syntax makes specifying a three-way interaction easy: Simply add **\##** between each variable that is a part of the interaction. Stata will add coefficients for the main effects, two-way interaction terms, and three-way interaction terms
+  - In R, put **\*** between each variable: **(year1976 + I(year1976^2)) \* white \* conserv**
   - Here, the polynomial term for year is also easily incorporated
 
 ## Graphing three-way interactions
@@ -68,6 +102,10 @@ est store samemod
     - Treat this like you would a continuous X binary interaction but specify the four combinations of the binary X binary part, e.g., as separate lines on a plot
       - Specify the combinations with **margins *var*\#*var***
         - Specify the continuous variable in an **at( )** statement
+      - In R, add all three variables to **by =** and **datagrid( )**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -86,6 +124,32 @@ graph export "fig/dvs-14_5_a-3_way_interaction.png", replace width(1400)
 
 ![](fig/dvs-14_5_a-3_way_interaction.png){width=80% fig-alt="Predicted probability of thinking same-sex relationships are acceptable by year, 1976 to 2016, for four groups, lines with markers and dashed confidence intervals in lighter shades: White not conservative (black) rises from about 0.21 to 0.75; Black not conservative (red) and White conservative (gray) both rise from about 0.13 to 0.41; Black conservative (light blue) rises from about 0.04 to 0.29. The lines and intervals overlap."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted probability of thinking same-sex relationships are acceptable by year, 1976 to 2016, for four groups, lines with markers and dashed confidence intervals in lighter shades: White not conservative (gray) rises from about 0.21 to 0.75; Black not conservative (light blue) and White conservative (black) both rise from about 0.13 to 0.41; Black conservative (red) rises from about 0.04 to 0.29. The lines and intervals overlap."
+# Predictions for the four race X conservative groups across survey year
+group_preds <- avg_predictions(same_model, by = c("year1976", "white", "conserv"),
+                               newdata = datagrid(year1976 = seq(0, 40, 2), white = unique,
+                                                  conserv = unique,
+                                                  grid_type = "counterfactual")) %>%
+  mutate(group = paste(white, conserv))
+
+# 14.5.a - Plots of ideal types
+ggplot(group_preds, aes(x = year1976, y = estimate, color = group)) +
+  geom_line() +
+  geom_point() +
+  geom_line(aes(y = conf.low), alpha = .4, linetype = "dashed") +
+  geom_line(aes(y = conf.high), alpha = .4, linetype = "dashed") +
+  scale_x_continuous(breaks = seq(0, 40, 4)) +
+  scale_y_continuous(breaks = seq(0, 1, .2), limits = c(0, 1)) +
+  theme(legend.position = "bottom") +
+  labs(x = "Year (1976 = 0)", y = "Pr(Same-Sex Relationships OK)", color = "",
+       title = "[14.5.a] Probability of thinking same-sex relationships are acceptable")
+```
+
+:::
+
 ## Using small multiples
 
 - The prior graph is hard to read because the lines and CIs overlap
@@ -95,6 +159,10 @@ graph export "fig/dvs-14_5_a-3_way_interaction.png", replace width(1400)
   - Save the graph in memory using the **name( )** option
 - Repeat the above for each group
   - Combine graphs into one using **graph combine**
+- In R, **facet_wrap( )** makes the small multiples in one step
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -141,9 +209,32 @@ graph export "fig/dvs-14_5_b-3_way_interaction-multiple.png", replace width(1400
 
 ![](fig/dvs-14_5_b-3_way_interaction-multiple.png){width=80% fig-alt="Four panels, one per group, each with a prediction line by year and dashed confidence intervals: non-white non-conservatives (red) rise from about 0.13 to 0.41; white non-conservatives (light blue) from about 0.21 to 0.75; non-white conservatives (gray) from about 0.04 to 0.29 with wide intervals; white conservatives (black) from about 0.13 to 0.41."}
 
+## R
+
+```{r}
+#| fig-alt: "Four panels, one per group, each with a prediction line by year and dashed confidence intervals: Black conservative (red) rises from about 0.04 to 0.29 with wide intervals; Black not conservative (gray) from about 0.13 to 0.41; White conservative (black) from about 0.13 to 0.41; White not conservative (light blue) from about 0.21 to 0.75."
+#| fig-height: 7
+# 14.5.b - small multiples graph: a panel for each group
+ggplot(group_preds, aes(x = year1976, y = estimate, color = group)) +
+  geom_line(linewidth = 1) +
+  geom_line(aes(y = conf.low), linetype = "dashed") +
+  geom_line(aes(y = conf.high), linetype = "dashed") +
+  facet_wrap(~ group) +
+  scale_color_manual(values = c("red3", "gray50", "black", "skyblue"), guide = "none") +
+  scale_x_continuous(breaks = seq(0, 40, 4)) +
+  scale_y_continuous(breaks = seq(0, 1, .2), limits = c(0, 1)) +
+  labs(x = "Year (1976 = 0)", y = "Pr(Same-Sex Relationships OK)",
+       title = "[14.5.b] Views of same-sex relationships as acceptable: year * race * conservative")
+```
+
+:::
+
 ## Binary X binary X binary example
 
 - Consider a case of three binary variables in a three-way interaction:
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -156,12 +247,31 @@ mtable, at(white=(0 1) woman=(0 1) conserv=(0 1))
 <</dd_do>>
 ```
 
+## R
+
+```{r}
+same_model2 <- glm(sameokB ~ white * woman * conserv + year1976 + I(year1976^2) +
+                     age + income + married + college, family = binomial, data = nli)
+
+# See all 8 combinations pred prob
+pred_8 <- avg_predictions(same_model2, by = c("white", "woman", "conserv"),
+                          newdata = datagrid(white = unique, woman = unique, conserv = unique,
+                                             grid_type = "counterfactual"))
+pred_8
+```
+
+:::
+
 ## Using coefplot for three-way interactions of nominal vars
 
 - In much the same way as with a two-way interaction we can use **coefplot** to make a nice bar or dot plot of predictions with CIs
   - Make predictions using **margins** for combinations of two of the variables (combinations of *gender* \* *race* here), letting third variable vary \[all specified in an **at( )** statement\]
   - Make plot with **coefplot**, with separate panels using **\|\|**
     - Choose one variable to be represented as a grouping variable sorted into two sides of the graph (*race* in this example)
+  - In R, make one set of predictions for all 8 combinations and use **facet_wrap( )** for the panels
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -195,3 +305,21 @@ graph export "fig/dvs-14_5_c-3_way_interaction-coefplot_bar.png", replace width(
 ```
 
 ![](fig/dvs-14_5_c-3_way_interaction-coefplot_bar.png){width=80% fig-alt="Two-panel bar chart (Black and White) of the predicted probability of thinking same-sex relationships are acceptable for men (red) and women (light blue) who are not conservative or conservative, with capped confidence intervals. Black: not conservative 0.19 and 0.22, conservative 0.11 and 0.15. White: not conservative 0.33 and 0.43, conservative 0.17 and 0.22."}
+
+## R
+
+```{r}
+#| fig-alt: "Two-panel bar chart (Black and White) of the predicted probability of thinking same-sex relationships are acceptable for men (red) and women (light blue) who are not conservative or conservative, with capped confidence intervals. Black: not conservative 0.19 and 0.22, conservative 0.11 and 0.15. White: not conservative 0.33 and 0.43, conservative 0.17 and 0.22."
+# 14.5.c - separate panels for each racial group
+ggplot(pred_8, aes(x = conserv, y = estimate, fill = woman)) +
+  geom_col(width = .5, position = position_dodge(width = .5)) +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .15, color = "gray40",
+                position = position_dodge(width = .5)) +
+  facet_wrap(~ white) +
+  scale_y_continuous(breaks = seq(0, .5, .1)) +
+  theme(legend.position = "bottom") +
+  labs(x = "", y = "Pr(Same-sex relationships OK)", fill = "",
+       title = "[14.5.c] Probability of thinking same-sex relationships are acceptable")
+```
+
+:::

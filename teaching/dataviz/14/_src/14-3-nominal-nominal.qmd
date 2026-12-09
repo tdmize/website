@@ -10,6 +10,9 @@ title: "14.3 Nominal X Nominal Interactions"
 - Following examples from Add Health Wave 4:
   - Pr(Alcohol Use) based on gender, parental status, education, + controls
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 use "https://tdmize.github.io/data/data/addhealth4", clear
@@ -18,7 +21,36 @@ fre alcB
 <</dd_do>>
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(patchwork)          # combine graphs
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+ah4 <- read_dta("https://tdmize.github.io/data/data/addhealth4.dta") %>%
+  zap_missing() %>%
+  mutate(woman = as_factor(woman), parrole = as_factor(parrole), race = as_factor(race),
+         educ = as_factor(educ), health = as.numeric(health)) %>%
+  droplevels()
+
+count(ah4, alcB)
+```
+
+:::
+
 ## Ex: alcohol use based on gender and parental status
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -30,11 +62,27 @@ mtable, at(woman=(0 1) parrole=(0 1)) post
 <</dd_do>>
 ```
 
+## R
+
+```{r}
+alc_model <- glm(alcB ~ woman * parrole + age + race + educ + wages,
+                 family = binomial, data = ah4)
+
+# Predictions
+alc_preds <- avg_predictions(alc_model, by = c("parrole", "woman"),
+                             newdata = datagrid(woman = unique, parrole = unique,
+                                                grid_type = "counterfactual"))
+alc_preds
+```
+
+:::
+
 ## Bar charts of predictions
 
 - Bar charts (with CIs or SE bars) are a common method of visualizing interaction effects between nominal IVs
 - E.g., Experiments often have nominal X nominal interactions by design and the results are often presented using bar charts
 - **marginsplot** is limited for bar charts; the user-written command **coefplot** is a more flexible choice
+- In R, build bar charts of the predictions with **geom_col( )** and **geom_errorbar( )**, dodging the groups side by side with **position_dodge( )**
 
 ### Bar charts of predictions with coefplot
 
@@ -43,6 +91,9 @@ mtable, at(woman=(0 1) parrole=(0 1)) post
   - These make a bar chart with **recast(bar)** instead of the default dot plot
   - It adjusts the **barwidth( )** down
   - It adds cap-style confidence intervals
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -68,6 +119,22 @@ graph export "fig/dvs-14_3_a-nom_nom-bar_chart.png", replace width(1400)
 
 ![](fig/dvs-14_3_a-nom_nom-bar_chart.png){width=80% fig-alt="Bar chart of the predicted probability of alcohol use for men (red) and women (light blue) without children and as parents, with gray capped confidence intervals: no children, men 0.72 and women 0.65; parents, men 0.63 and women 0.48."}
 
+## R
+
+```{r}
+#| fig-alt: "Bar chart of the predicted probability of alcohol use for men (red) and women (light blue) without children and parents, with gray capped confidence intervals: no children, men 0.72 and women 0.65; parents, men 0.63 and women 0.48."
+# 14.3.a
+ggplot(alc_preds, aes(x = parrole, y = estimate, fill = woman)) +
+  geom_col(width = .6, position = position_dodge(width = .6)) +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .15, color = "gray50",
+                position = position_dodge(width = .6)) +
+  scale_y_continuous(breaks = seq(0, 1, .1), limits = c(0, 1)) +
+  labs(x = "", y = "Pr(Alcohol Use)", fill = "",
+       title = "[14.3.a] Prob. of Alcohol Use Based on Gender & Parental Status")
+```
+
+:::
+
 ### Published example
 
 ![](images/manago-mize-2022-leaving-partner.png){width=70% fig-alt="Bar chart of the predicted probability of leaving a partner (desiring social distance) by experimental condition, with error bars: behavior only and both label plus behavior for social awareness disorder (light blue, about 0.65 and 0.46) and for erratic affect disorder (red, about 0.50 and 0.71)."}
@@ -77,11 +144,15 @@ Figure from [Manago and Mize 2022 *SSR*](https://doi.org/10.1016/j.ssresearch.20
 ## Add information on 1^st^ and 2^nd^ differences to visuals
 
 - A low-tech way to add information on significance to plots of predictions is to add a text note about the results of the significance test of 1^st^ differences
+  - In R, use **annotate("text", x = , y = , label = )**
   - Use the [**text( )** option](https://www.stata.com/manuals/g-3added_text_options.pdf) and specify the y-x coordinates for where to place the text along with "your text in quotes". E.g.,
 
 ```stata
 … text(.85 1 "1st diff p < .01") …
 ```
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -105,9 +176,33 @@ graph export "fig/dvs-14_3_b-nom_nom-bar_chart-sig.png", replace width(1400)
 
 ![](fig/dvs-14_3_b-nom_nom-bar_chart-sig.png){width=80% fig-alt="The same bar chart of predicted alcohol use with the note 1st diff p < .01 above both the no children and the parents bars."}
 
+## R
+
+```{r}
+#| fig-alt: "The same bar chart of predicted alcohol use with the note 1st diff p < .01 above both the no children and parents bars."
+# Get sig of 1st diffs (effect of gender for those without and with children)
+avg_comparisons(alc_model, variables = "woman", by = "parrole")
+
+# 14.3.b - Add notes on significance to plot with annotate( ); saved for 14.3.f
+pr_bar_sig <- ggplot(alc_preds, aes(x = parrole, y = estimate, fill = woman)) +
+  geom_col(width = .6, position = position_dodge(width = .6)) +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .15, color = "gray50",
+                position = position_dodge(width = .6)) +
+  annotate("text", x = 1:2, y = .85, label = "1st diff p < .01", size = 3.5) +
+  scale_y_continuous(breaks = seq(0, 1, .1), limits = c(0, 1)) +
+  labs(x = "", y = "Pr(Alcohol Use)", fill = "",
+       title = "[14.3.b] Prob. of Alcohol Use Based on Gender & Parental Status")
+pr_bar_sig
+```
+
+:::
+
 - Can also directly visualize the 1^st^ differences
   - Dot plots and bar charts work well here
   - Note however, these are confusing if you don't also have the plot of predictions first
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -130,9 +225,38 @@ graph export "fig/dvs-14_3_d-me-relattendXwoman-bar_sig.png", replace width(1400
 
 ![](fig/dvs-14_3_d-me-relattendXwoman-bar_sig.png){width=80% fig-alt="Bar chart of the effect of gender (women minus men) on the probability of alcohol use with capped confidence intervals and a line at zero: about -0.07 for people without children and -0.15 for parents, with the note 2nd diff p < .01."}
 
+## R
+
+```{r}
+#| fig-alt: "Bar chart of the effect of gender (women minus men) on the probability of alcohol use with capped confidence intervals: about -0.07 for those without children and about -0.15 for parents, with the note 2nd diff p < .01."
+# 1st diffs: effect of gender for each parental status
+gender_diffs <- avg_comparisons(alc_model, variables = "woman", by = "parrole")
+
+# 2nd diff test: does the effect of gender differ for parents vs non-parents?
+avg_comparisons(alc_model, variables = "woman", by = "parrole", hypothesis = ~ reference)
+
+# 14.3.d - Visualize the 1st differences; add a note on significance of the 2nd diff
+me_bar_sig <- ggplot(gender_diffs, aes(x = parrole, y = estimate)) +
+  geom_col(width = .3, fill = "black") +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .1, color = "gray50") +
+  geom_hline(yintercept = 0) +
+  annotate("text", x = 1.5, y = .07, label = "2nd diff p < .01", size = 3.5) +
+  scale_y_continuous(breaks = round(seq(-.3, .3, .1), 1), limits = c(-.3, .3)) +
+  labs(x = "", y = "ME(gender) = pr(women) - pr(men)",
+       title = "[14.3.d] Effect of gender by parental status (1st diffs)",
+       subtitle = "Negative effects indicate women drink less")
+me_bar_sig
+```
+
+:::
+
 ## Multi-panel graphs
 
 - Can combine graphs of predictions and MEs (1^st^ differences) into multiple panels to help reader follow what the second graph shows
+  - In R, combine saved graphs with **patchwork** (e.g., **plot1 + plot2**)
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -147,9 +271,23 @@ graph export "fig/dvs-14_3_f-combined_pr_me-sig.png", replace width(1400)
 
 ![](fig/dvs-14_3_f-combined_pr_me-sig.png){width=90% fig-alt="Two panels side by side: the bar chart of predicted alcohol use by gender and parental status with 1st difference notes, and the bar chart of the gender effects by parental status with the 2nd difference note."}
 
+## R
+
+```{r}
+#| fig-alt: "Two panels side by side: the bar chart of predicted alcohol use by gender and parental status with 1st difference notes, and the bar chart of the gender effects with the 2nd difference note."
+#| fig-width: 12
+# 14.3.f - combined plot with sig notes
+pr_bar_sig + me_bar_sig
+```
+
+:::
+
 ## Nominal X nominal interactions (multi-category IVs)
 
 - Visualizing interactions is no more difficult when your nominal IV has more than two categories. However, the number of contrasts to present increases rapidly
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -162,9 +300,23 @@ est store alcmod
 <</dd_do>>
 ```
 
+## R
+
+```{r}
+count(ah4, educ)
+
+alc_model2 <- glm(alcB ~ woman * educ + age + race + parrole + wages + health,
+                  family = binomial, data = ah4)
+```
+
+:::
+
 - It is always a good idea to make a plot even if you do not present it in the paper
   - You can use bar charts here too---though they can become busy with lots of categories
   - Another solution is to plot points with CIs via the **recast(scatter)** option with **marginsplot**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -182,6 +334,28 @@ graph export "fig/dvs-14_3_g-nom_nom-scatter.png", replace width(1400)
 
 ![](fig/dvs-14_3_g-nom_nom-scatter.png){width=80% fig-alt="Dot plot of the predicted probability of alcohol use for men (red hollow circles) and women (light blue dots) at five education levels, with gray capped confidence intervals: no high school degree 0.58 and 0.34; high school degree 0.63 and 0.55; some college 0.68 and 0.57; college degree 0.69 and 0.64; graduate degree 0.73 and 0.59."}
 
+## R
+
+```{r}
+#| fig-alt: "Dot plot of the predicted probability of alcohol use for men (red) and women (light blue) at five education levels, with gray confidence intervals: men rise from about 0.58 (no high school degree) to 0.73 (graduate degree), women are lower at every level, with the biggest gap without a high school degree (0.34)."
+educ_preds <- avg_predictions(alc_model2, by = c("educ", "woman"),
+                              newdata = datagrid(woman = unique, educ = unique,
+                                                 grid_type = "counterfactual"))
+
+# 14.3.g - Dot plot with CIs
+ggplot(educ_preds, aes(x = educ, y = estimate, color = woman)) +
+  geom_linerange(aes(ymin = conf.low, ymax = conf.high, group = woman), color = "gray70",
+                 position = position_dodge(width = .3)) +
+  geom_point(size = 2.5, position = position_dodge(width = .3)) +
+  scale_y_continuous(breaks = seq(0, 1, .2), limits = c(0, 1)) +
+  scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+  labs(x = "", y = "Pr(Alcohol Use)", color = "",
+       title = "[14.3.g] Probability of Alcohol Use",
+       subtitle = "Interaction Effect: Gender X Educational Degree")
+```
+
+:::
+
 ## Dot plot of predictions with coefplot
 
 - With a little bit of cleverness we can get a nicer version of the last graph using **coefplot**
@@ -189,6 +363,9 @@ graph export "fig/dvs-14_3_g-nom_nom-scatter.png", replace width(1400)
   - **post** the results
   - **store** the predictions
 - Use **coefplot** to make the plot
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -215,6 +392,28 @@ graph export "fig/dvs-14_3_h-nom_nom-coefplot.png", replace width(1400)
 
 ![](fig/dvs-14_3_h-nom_nom-coefplot.png){width=80% fig-alt="Horizontal dot plot of the same predicted probabilities, men (red) and women (light blue) offset within each education level, with confidence interval lines in matching colors on an x-axis from 0 to 1."}
 
+## R
+
+```{r}
+#| fig-alt: "Horizontal dot plot of the same predicted probabilities, men (red) and women (light blue) offset within each education level, with confidence interval lines on an x-axis from 0 to 1."
+# 14.3.h - horizontal dot plot (coefplot style)
+ggplot(educ_preds, aes(x = estimate, y = educ, color = woman)) +
+  geom_linerange(aes(xmin = conf.low, xmax = conf.high),
+                 position = position_dodge(width = .4)) +
+  geom_point(size = 2.5, position = position_dodge(width = .4)) +
+  scale_x_continuous(breaks = seq(0, 1, .2), limits = c(0, 1)) +
+  scale_y_discrete(limits = rev) +
+  guides(color = guide_legend(reverse = TRUE)) +
+  labs(x = "Pr(Alcohol Use)", y = "", color = "",
+       title = "[14.3.h] Probability of Alcohol Use",
+       subtitle = "Interaction Effect: Gender X Educational Degree")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *14.3.i - Bar chart (note the xlab(, alt) option to offset the labels)
@@ -233,13 +432,36 @@ graph export "fig/dvs-14_3_i-nom_nom-coefplot.png", replace width(1400)
 
 ![](fig/dvs-14_3_i-nom_nom-coefplot.png){width=80% fig-alt="Bar chart of the predicted probability of alcohol use for men (red) and women (light blue) at five education levels with gray capped confidence intervals; the education labels alternate between two rows so they do not overlap."}
 
-\*Note the **xlab(, alt)** option which offsets every other value label so long value labels don't overlap
+## R
+
+```{r}
+#| fig-alt: "Bar chart of the predicted probability of alcohol use for men (red) and women (light blue) at five education levels, with gray capped confidence intervals and the education labels offset on two rows."
+# 14.3.i - Bar chart; guide_axis(n.dodge = 2) offsets every other x-axis label
+pr_bar_educ <- ggplot(educ_preds, aes(x = educ, y = estimate, fill = woman)) +
+  geom_col(width = .6, position = position_dodge(width = .6)) +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .15, color = "gray50",
+                position = position_dodge(width = .6)) +
+  scale_y_continuous(breaks = seq(0, 1, .1), limits = c(0, 1)) +
+  scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+  labs(x = "", y = "Pr(Alcohol Use)", fill = "",
+       title = "[14.3.i] Probability of Alcohol Use Based on Gender and Educational Attainment",
+       subtitle = "Interaction Effect: Gender X Educational Degree")
+pr_bar_educ
+```
+
+:::
+
+\*Note the **xlab(, alt)** option which offsets every other value label so long value labels don't overlap (in R: **scale_x_discrete(guide = guide_axis(n.dodge = 2))**)
 
 ## Tests of 2^nd^ difference with nominal IVs
 
 - Are the gender gaps/effects shown in the prior graph significant?
   - Need to test this for each educational category
   - Same basic process as before with **margins**: add the grouping variable before the comma and ask for MEs of the focal IV in the **dydx( )** option
+  - In R: **avg_comparisons(model, variables = "woman", by = "educ")**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -265,6 +487,27 @@ graph export "fig/dvs-14_3_j-nom_nom-coefplot-sig.png", replace width(1400)
 
 ![](fig/dvs-14_3_j-nom_nom-coefplot-sig.png){width=80% fig-alt="The same bar chart with a 1st difference note above each education level: p < .01 for no high school degree, p < .05 for high school degree, p < .01 for some college, n.s. for college degree, and p < .01 for graduate degree."}
 
+## R
+
+```{r}
+#| fig-alt: "The same bar chart with a 1st difference note above each education level: p < .01 for no high school degree, some college, and graduate degree; p < .05 for high school degree; and n.s. for college degree."
+# Calculate 1st diffs (effects of gender) for each education level
+educ_diffs <- avg_comparisons(alc_model2, variables = "woman", by = "educ")
+educ_diffs
+
+# 14.3.j - add sig info on 1st diffs to prediction plot
+pr_bar_educ +
+  annotate("text", x = 1:5, y = .85, size = 3,
+           label = c("1st diff p < .01", "1st diff p < .05", "1st diff p < .01",
+                     "1st diff p = n.s.", "1st diff p < .01")) +
+  labs(title = "[14.3.j] Probability of Alcohol Use Based on Gender and Educational Attainment")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *14.3.k - visualize the 1st differences directly
@@ -285,6 +528,28 @@ graph export "fig/dvs-14_3_k--int_me-womanXeduc.png", replace width(1400)
 
 ![](fig/dvs-14_3_k--int_me-womanXeduc.png){width=80% fig-alt="Bar chart of the effect of gender (women minus men) on the probability of alcohol use at five education levels, dark bars below zero with capped confidence intervals: no high school degree -0.24, high school degree -0.08, some college -0.11, college degree -0.05 (interval crossing zero), and graduate degree -0.14."}
 
+## R
+
+```{r}
+#| fig-alt: "Bar chart of the effect of gender (women minus men) on the probability of alcohol use at five education levels, black bars with capped confidence intervals: about -0.24 without a high school degree, -0.09 high school, -0.11 some college, -0.05 college (interval crossing zero), and -0.13 graduate degree."
+# 14.3.k - visualize the 1st differences directly
+me_bar_educ <- ggplot(educ_diffs, aes(x = educ, y = estimate)) +
+  geom_col(width = .3, fill = "black") +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .1, color = "gray50") +
+  geom_hline(yintercept = 0) +
+  scale_y_continuous(breaks = round(seq(-.5, .2, .1), 1)) +
+  scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+  labs(x = "", y = "ME(gender) = pr(women) - pr(men)",
+       title = "[14.3.k] Effect of gender by educational attainment (1st diffs)",
+       subtitle = "Negative effects indicate women drink less")
+me_bar_educ
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *14.3.l - combine plots of predictions and 1st diffs (MEs)
@@ -297,3 +562,14 @@ graph export "fig/dvs-14_3_l-relattendXrace-combo.png", replace width(1400)
 ```
 
 ![](fig/dvs-14_3_l-relattendXrace-combo.png){width=90% fig-alt="Two panels side by side: the bar chart of predicted alcohol use by gender and education, and the bar chart of the gender effects by education."}
+
+## R
+
+```{r}
+#| fig-alt: "Two panels side by side: the bar chart of predicted alcohol use by gender and education, and the bar chart of the gender effects at each education level."
+#| fig-width: 12
+# 14.3.l - combine plots of predictions and 1st diffs (MEs)
+pr_bar_educ + me_bar_educ
+```
+
+:::

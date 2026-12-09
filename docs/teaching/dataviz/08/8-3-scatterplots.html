@@ -2279,7 +2279,12 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <li>For this reason, I have ordered the five scatterplots first, followed by the five fitted lines <em>in the same order</em></li>
 </ul></li>
 </ul></li>
+<li>In R, reshape the data to long form (one row per year and group) and put the group in <strong>color =</strong>; <strong>geom_point( )</strong> and <strong>geom_smooth( )</strong> then use matching colors automatically</li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
 <div class="stata-run">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://tdmize.github.io/data/data/gss"</span>, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(gss.dta | GSS 1972 - 2016 Data | DMV Workshop)</code></pre>
@@ -2358,26 +2363,104 @@ Total                |      56375     100.00
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>*Collapse the <span class="kw">data</span> to summary <span class="kw">statistics</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">collapse</span> (<span class="kw">mean</span>) *spk*, <span class="kw">by</span>(<span class="fu">year</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(haven)              <span class="co"># load Stata datasets</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)            <span class="co"># main graphics package</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)              <span class="co"># data manipulation tools</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(patchwork)          <span class="co"># combine separate graphs into one</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cleanplots)         <span class="co"># Mize's graphics scheme</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="do">## Use cleanplots colors, markers, lines, and theme for all graphs ##</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="fu">cleanplots_defaults</span>()</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_update</span>(<span class="at">plot.title.position =</span> <span class="st">"plot"</span>)   <span class="co"># titles start at left edge of graph</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="co"># zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>gss <span class="ot">&lt;-</span> <span class="fu">read_dta</span>(<span class="st">"https://tdmize.github.io/data/data/gss.dta"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">zap_missing</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(year <span class="sc">&gt;=</span> <span class="dv">1976</span>)</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">select</span>(gss, <span class="fu">starts_with</span>(<span class="st">"spk"</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code>    spkhomo           spkcom           spkrac           spkath           spkmil      
+ Min.   :0.0000   Min.   :0.0000   Min.   :0.0000   Min.   :0.0000   Min.   :0.0000  
+ 1st Qu.:1.0000   1st Qu.:0.0000   1st Qu.:0.0000   1st Qu.:0.0000   1st Qu.:0.0000  
+ Median :1.0000   Median :1.0000   Median :1.0000   Median :1.0000   Median :1.0000  
+ Mean   :0.7829   Mean   :0.6479   Mean   :0.6129   Mean   :0.7255   Mean   :0.6295  
+ 3rd Qu.:1.0000   3rd Qu.:1.0000   3rd Qu.:1.0000   3rd Qu.:1.0000   3rd Qu.:1.0000  
+ Max.   :1.0000   Max.   :1.0000   Max.   :1.0000   Max.   :1.0000   Max.   :1.0000  
+ NAs    :22167    NAs    :22176    NAs    :21941    NAs    :21607    NAs    :21974   </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Proportion supporting free speech for each group in each year, in long form</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>speech <span class="ot">&lt;-</span> gss <span class="sc">%&gt;%</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(year) <span class="sc">%&gt;%</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="fu">across</span>(<span class="fu">c</span>(spkcom, spkmil, spkhomo, spkrac, spkath), <span class="sc">~</span> <span class="fu">mean</span>(.x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>))) <span class="sc">%&gt;%</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  tidyr<span class="sc">::</span><span class="fu">pivot_longer</span>(<span class="sc">-</span>year, <span class="at">names_to =</span> <span class="st">"group"</span>, <span class="at">values_to =</span> <span class="st">"support"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">group =</span> <span class="fu">factor</span>(group, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"spkcom"</span>, <span class="st">"spkmil"</span>, <span class="st">"spkhomo"</span>, <span class="st">"spkrac"</span>, <span class="st">"spkath"</span>),</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>                        <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"Communist"</span>, <span class="st">"Militarist"</span>, <span class="st">"Gay Man"</span>, <span class="st">"Racist"</span>, <span class="st">"Antitheist"</span>)))</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(speech)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code># A tibble: 6 × 3
+   year group      support
+  &lt;dbl&gt; &lt;fct&gt;        &lt;dbl&gt;
+1  1976 Communist    0.558
+2  1976 Militarist   0.553
+3  1976 Gay Man      0.640
+4  1976 Racist       0.620
+5  1976 Antitheist   0.647
+6  1977 Communist    0.566</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" role="tab" aria-controls="tabset-2-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-2-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-2-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>*8.3.a</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>*Different markers so is easily distinguished <span class="kw">in</span> <span class="kw">color</span> <span class="kw">or</span> b&amp;<span class="fu">w</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> <span class="kw">scatter</span> spkcom <span class="fu">year</span> || <span class="co">///</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkmil <span class="fu">year</span> || <span class="co">///</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkhomo <span class="fu">year</span> || <span class="co">///</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkrac <span class="fu">year</span> || <span class="co">///</span></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkath <span class="fu">year</span> || <span class="co">///</span></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    lpoly spkcom <span class="fu">year</span> || <span class="co">///</span></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    lpoly spkmil <span class="fu">year</span> || <span class="co">///</span></span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    lpoly spkhomo <span class="fu">year</span> || <span class="co">///</span></span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    lpoly spkrac <span class="fu">year</span> || <span class="co">///</span></span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    lpoly spkath <span class="fu">year</span> || <span class="co">///</span></span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    , xlab(1976(5)2016) ylab(.5(.1)1) pcycle(5) <span class="co">///</span></span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(6 <span class="st">"Communist"</span> 7 <span class="st">"Militarist"</span> 8 <span class="st">"Gay Man"</span> <span class="co">///</span></span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    9 <span class="st">"Racist"</span> 10 <span class="st">"Antitheist"</span>) pos(6) <span class="ot">row</span>(2) <span class="kw">size</span>(medsmall)) <span class="co">///</span></span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    <span class="bn">ytitle</span>(<span class="st">"% Support Free Speech"</span>) <span class="co">///</span></span>
-<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.3.a] Trends in Support for Free Speech for Each Group: 1976-2016"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>*8.3.a</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>*Different markers so is easily distinguished <span class="kw">in</span> <span class="kw">color</span> <span class="kw">or</span> b&amp;<span class="fu">w</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> <span class="kw">scatter</span> spkcom <span class="fu">year</span> || <span class="co">///</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkmil <span class="fu">year</span> || <span class="co">///</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkhomo <span class="fu">year</span> || <span class="co">///</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkrac <span class="fu">year</span> || <span class="co">///</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkath <span class="fu">year</span> || <span class="co">///</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    lpoly spkcom <span class="fu">year</span> || <span class="co">///</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    lpoly spkmil <span class="fu">year</span> || <span class="co">///</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    lpoly spkhomo <span class="fu">year</span> || <span class="co">///</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>    lpoly spkrac <span class="fu">year</span> || <span class="co">///</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    lpoly spkath <span class="fu">year</span> || <span class="co">///</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>    , xlab(1976(5)2016) ylab(.5(.1)1) pcycle(5) <span class="co">///</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(6 <span class="st">"Communist"</span> 7 <span class="st">"Militarist"</span> 8 <span class="st">"Gay Man"</span> <span class="co">///</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>    9 <span class="st">"Racist"</span> 10 <span class="st">"Antitheist"</span>) pos(6) <span class="ot">row</span>(2) <span class="kw">size</span>(medsmall)) <span class="co">///</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>    <span class="bn">ytitle</span>(<span class="st">"% Support Free Speech"</span>) <span class="co">///</span></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.3.a] Trends in Support for Free Speech for Each Group: 1976-2016"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><img src="fig/dvs-8_3_a-trend_time-5_trends.png" class="img-fluid" style="width:80.0%" alt="Scatterplot of the proportion supporting free speech in each survey year from 1976 to 2016 for five groups, with a different marker and a smoothed line for each: support for a gay man rises from about .65 to .89 and for an antitheist from about .64 to .80, support for a communist and a militarist rise from about .56 to .70, and support for a racist stays near .60 to .63."></p>
+</div>
+<div id="tabset-2-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-2-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 8.3.a - Different markers so is easily distinguished in color or b&amp;w</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(speech, <span class="fu">aes</span>(<span class="at">x =</span> year, <span class="at">y =</span> support, <span class="at">color =</span> group, <span class="at">shape =</span> group)) <span class="sc">+</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"loess"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">1976</span>, <span class="dv">2016</span>, <span class="dv">5</span>)) <span class="sc">+</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(.<span class="dv">5</span>, <span class="dv">1</span>, .<span class="dv">1</span>), <span class="at">limits =</span> <span class="fu">c</span>(.<span class="dv">5</span>, <span class="dv">1</span>)) <span class="sc">+</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">+</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">""</span>, <span class="at">y =</span> <span class="st">"% Support Free Speech"</span>, <span class="at">color =</span> <span class="st">""</span>, <span class="at">shape =</span> <span class="st">""</span>,</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[8.3.a] Trends in Support for Free Speech for Each Group: 1976-2016"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="8-3-scatterplots_files/figure-html/unnamed-chunk-2-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Scatterplot of the proportion supporting free speech in each survey year from 1976 to 2016 for five groups, with a different color and marker and a smoothed line for each: support for a gay man rises from about .64 to .90 and for an antitheist from about .63 to .80, support for a communist and a militarist rise from about .55 to .70, and support for a racist stays near .60 to .63."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 </section>
 <section id="fading-out-aspects-of-a-graph" class="level2">
 <h2 class="anchored" data-anchor-id="fading-out-aspects-of-a-graph">Fading out aspects of a graph</h2>
@@ -2393,50 +2476,108 @@ Total                |      56375     100.00
 <li>E.g., <strong>col(*.3)</strong> would make a color only 30% of its original intensity</li>
 </ul></li>
 </ul></li>
+<li>In R, fade out points or lines with <strong>alpha =</strong> (0 = invisible to 1 = solid)</li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-3-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-1" role="tab" aria-controls="tabset-3-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-3-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-2" role="tab" aria-controls="tabset-3-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-3-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-3-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>*8.3.b</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>*Fade out points to emphasize lines</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> <span class="kw">scatter</span> spkcom <span class="fu">year</span>, msym(o) col(*.3) || <span class="co">///</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkmil <span class="fu">year</span>, msym(o) col(*.3) || <span class="co">///</span></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkhomo <span class="fu">year</span>, msym(o) col(*.3) || <span class="co">///</span></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkrac <span class="fu">year</span>, msym(o) col(*.3) || <span class="co">///</span></span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkath <span class="fu">year</span>, msym(o) col(*.3) || <span class="co">///</span></span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    lpoly spkcom <span class="fu">year</span>, lwidth(*1.5) || <span class="co">///</span></span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    lpoly spkmil <span class="fu">year</span>, lwidth(*1.5) || <span class="co">///</span></span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    lpoly spkhomo <span class="fu">year</span>, lwidth(*1.5) || <span class="co">///</span></span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    lpoly spkrac <span class="fu">year</span>, lwidth(*1.5) || <span class="co">///</span></span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    lpoly spkath <span class="fu">year</span>, lwidth(*1.5) || <span class="co">///</span></span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    , pcycle(5) xlab(1976(5)2016) ylab(.5(.1).9) <span class="co">///</span></span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">""</span>) <span class="bn">ytitle</span>(<span class="st">"% Support Free Speech"</span>) <span class="co">///</span></span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.3.b] Trends in Support for Free Speech for Each Group: 1976-2016"</span>) <span class="co">///</span></span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(6 <span class="st">"Communist"</span> 7 <span class="st">"Militarist"</span> 8 <span class="st">"Gay Man"</span> <span class="co">///</span></span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>    9 <span class="st">"Racist"</span> 10 <span class="st">"Antitheist"</span>) pos(6) <span class="ot">row</span>(2) <span class="kw">size</span>(medsmall))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>*8.3.b</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>*Fade out points to emphasize lines</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> <span class="kw">scatter</span> spkcom <span class="fu">year</span>, msym(o) col(*.3) || <span class="co">///</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkmil <span class="fu">year</span>, msym(o) col(*.3) || <span class="co">///</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkhomo <span class="fu">year</span>, msym(o) col(*.3) || <span class="co">///</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkrac <span class="fu">year</span>, msym(o) col(*.3) || <span class="co">///</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkath <span class="fu">year</span>, msym(o) col(*.3) || <span class="co">///</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    lpoly spkcom <span class="fu">year</span>, lwidth(*1.5) || <span class="co">///</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    lpoly spkmil <span class="fu">year</span>, lwidth(*1.5) || <span class="co">///</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    lpoly spkhomo <span class="fu">year</span>, lwidth(*1.5) || <span class="co">///</span></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    lpoly spkrac <span class="fu">year</span>, lwidth(*1.5) || <span class="co">///</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>    lpoly spkath <span class="fu">year</span>, lwidth(*1.5) || <span class="co">///</span></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>    , pcycle(5) xlab(1976(5)2016) ylab(.5(.1).9) <span class="co">///</span></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">""</span>) <span class="bn">ytitle</span>(<span class="st">"% Support Free Speech"</span>) <span class="co">///</span></span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.3.b] Trends in Support for Free Speech for Each Group: 1976-2016"</span>) <span class="co">///</span></span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(6 <span class="st">"Communist"</span> 7 <span class="st">"Militarist"</span> 8 <span class="st">"Gay Man"</span> <span class="co">///</span></span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>    9 <span class="st">"Racist"</span> 10 <span class="st">"Antitheist"</span>) pos(6) <span class="ot">row</span>(2) <span class="kw">size</span>(medsmall))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><img src="fig/dvs-8_3_b-trend_time-5_trends-faded.png" class="img-fluid" style="width:80.0%" alt="The same trends with the yearly points faded to pale dots and the five smoothed lines drawn thicker, so the trends stand out."></p>
+</div>
+<div id="tabset-3-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-3-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 8.3.b - Fade out points to emphasize lines</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(speech, <span class="fu">aes</span>(<span class="at">x =</span> year, <span class="at">y =</span> support, <span class="at">color =</span> group)) <span class="sc">+</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> .<span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"loess"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>, <span class="at">linewidth =</span> <span class="fl">1.5</span>) <span class="sc">+</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">1976</span>, <span class="dv">2016</span>, <span class="dv">5</span>)) <span class="sc">+</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(.<span class="dv">5</span>, .<span class="dv">9</span>, .<span class="dv">1</span>)) <span class="sc">+</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">+</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">""</span>, <span class="at">y =</span> <span class="st">"% Support Free Speech"</span>, <span class="at">color =</span> <span class="st">""</span>,</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[8.3.b] Trends in Support for Free Speech for Each Group: 1976-2016"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="8-3-scatterplots_files/figure-html/unnamed-chunk-3-1.png" class="img-fluid figure-img" style="width:80.0%" alt="The same trends with the yearly points faded to pale dots and the five smoothed lines drawn thicker, so the trends stand out."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <ul>
 <li>The example below fades out all aspects except for a single line to emphasize one effect (or lack thereof)</li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-4-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-1" role="tab" aria-controls="tabset-4-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-4-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-2" role="tab" aria-controls="tabset-4-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-4-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-4-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>*8.3.c</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>*Fade out <span class="ot">all</span> but <span class="kw">line</span> <span class="kw">of</span> primary interest</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> <span class="kw">scatter</span> spkcom <span class="fu">year</span>, msym(o) col(*.1) || <span class="co">///</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkmil <span class="fu">year</span>, msym(o) col(*.1) || <span class="co">///</span></span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkhomo <span class="fu">year</span>, msym(o) col(*.1) || <span class="co">///</span></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkrac <span class="fu">year</span>, msym(o) col(*.6) || <span class="co">///</span></span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkath <span class="fu">year</span>, msym(o) col(*.1) || <span class="co">///</span></span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    lpoly spkcom <span class="fu">year</span>, lwid(*1.5) col(*.2) || <span class="co">///</span></span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    lpoly spkmil <span class="fu">year</span>, lwid(*1.5) col(*.2) || <span class="co">///</span></span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    lpoly spkhomo <span class="fu">year</span>, lwid(*1.5) col(*.2) || <span class="co">///</span></span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    lpoly spkrac <span class="fu">year</span>, lwid(*1.5) col(*1) || <span class="co">///</span></span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    lpoly spkath <span class="fu">year</span>, lwid(*1.5) col(*.2) || <span class="co">///</span></span>
-<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    , pcycle(5) xlab(1976(5)2016) ylab(.5(.1).9) <span class="co">///</span></span>
-<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">""</span>) <span class="bn">ytitle</span>(<span class="st">"% Support Free Speech"</span>) <span class="co">///</span></span>
-<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.3.c] Trends in Support for Free Speech for Each Group: 1976-2016"</span>) <span class="co">///</span></span>
-<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(6 <span class="st">"Communist"</span> 7 <span class="st">"Militarist"</span> 8 <span class="st">"Gay Man"</span> <span class="co">///</span></span>
-<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>    9 <span class="st">"Racist"</span> 10 <span class="st">"Antitheist"</span>) pos(6) <span class="ot">row</span>(2) <span class="kw">size</span>(medsmall))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>*8.3.c</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>*Fade out <span class="ot">all</span> but <span class="kw">line</span> <span class="kw">of</span> primary interest</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> <span class="kw">scatter</span> spkcom <span class="fu">year</span>, msym(o) col(*.1) || <span class="co">///</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkmil <span class="fu">year</span>, msym(o) col(*.1) || <span class="co">///</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkhomo <span class="fu">year</span>, msym(o) col(*.1) || <span class="co">///</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkrac <span class="fu">year</span>, msym(o) col(*.6) || <span class="co">///</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">scatter</span> spkath <span class="fu">year</span>, msym(o) col(*.1) || <span class="co">///</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    lpoly spkcom <span class="fu">year</span>, lwid(*1.5) col(*.2) || <span class="co">///</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>    lpoly spkmil <span class="fu">year</span>, lwid(*1.5) col(*.2) || <span class="co">///</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>    lpoly spkhomo <span class="fu">year</span>, lwid(*1.5) col(*.2) || <span class="co">///</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    lpoly spkrac <span class="fu">year</span>, lwid(*1.5) col(*1) || <span class="co">///</span></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    lpoly spkath <span class="fu">year</span>, lwid(*1.5) col(*.2) || <span class="co">///</span></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>    , pcycle(5) xlab(1976(5)2016) ylab(.5(.1).9) <span class="co">///</span></span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">""</span>) <span class="bn">ytitle</span>(<span class="st">"% Support Free Speech"</span>) <span class="co">///</span></span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.3.c] Trends in Support for Free Speech for Each Group: 1976-2016"</span>) <span class="co">///</span></span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(6 <span class="st">"Communist"</span> 7 <span class="st">"Militarist"</span> 8 <span class="st">"Gay Man"</span> <span class="co">///</span></span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>    9 <span class="st">"Racist"</span> 10 <span class="st">"Antitheist"</span>) pos(6) <span class="ot">row</span>(2) <span class="kw">size</span>(medsmall))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><img src="fig/dvs-8_3_c-trend_time-5_trends-highlight.png" class="img-fluid" style="width:80.0%" alt="The same graph with every group faded to very pale colors except support for a racist, drawn as a darker gray dashed line with gray points that stays nearly flat around .60 to .63 from 1976 to 2016."></p>
+</div>
+<div id="tabset-4-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-4-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 8.3.c - Fade out all but line of primary interest</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(speech, <span class="fu">aes</span>(<span class="at">x =</span> year, <span class="at">y =</span> support, <span class="at">color =</span> group)) <span class="sc">+</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> .<span class="dv">5</span>) <span class="sc">+</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"loess"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>, <span class="at">linewidth =</span> <span class="fl">1.5</span>) <span class="sc">+</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="at">Communist =</span> <span class="st">"gray90"</span>, <span class="at">Militarist =</span> <span class="st">"gray90"</span>,</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>                                <span class="st">`</span><span class="at">Gay Man</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"gray90"</span>, <span class="at">Racist =</span> <span class="st">"gray30"</span>,</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>                                <span class="at">Antitheist =</span> <span class="st">"gray90"</span>)) <span class="sc">+</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">1976</span>, <span class="dv">2016</span>, <span class="dv">5</span>)) <span class="sc">+</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(.<span class="dv">5</span>, .<span class="dv">9</span>, .<span class="dv">1</span>)) <span class="sc">+</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">+</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">""</span>, <span class="at">y =</span> <span class="st">"% Support Free Speech"</span>, <span class="at">color =</span> <span class="st">""</span>,</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[8.3.c] Trends in Support for Free Speech for Each Group: 1976-2016"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="8-3-scatterplots_files/figure-html/unnamed-chunk-4-1.png" class="img-fluid figure-img" style="width:80.0%" alt="The same graph with every group drawn in very pale gray except support for a racist, drawn as a dark gray line with gray points that stays nearly flat around .60 to .63 from 1976 to 2016."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 </section>
 <section id="combining-multiple-graphs-in-stata" class="level2">
 <h2 class="anchored" data-anchor-id="combining-multiple-graphs-in-stata">Combining multiple graphs in Stata</h2>
@@ -2455,58 +2596,144 @@ Total                |      56375     100.00
 </ul></li>
 </ul></li>
 </ul></li>
+<li>In R, the <strong>patchwork</strong> package combines separately made <strong>ggplot2</strong> graphs: e.g., <strong>p1 + p2 + p3</strong>
+<ul>
+<li><strong>plot_layout(guides = “collect”)</strong> gives the combined graph a single legend</li>
+<li>When each panel is the same graph for a different group, <strong>facet_wrap( )</strong> is simpler</li>
+</ul></li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-5-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-1" role="tab" aria-controls="tabset-5-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-5-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-2" role="tab" aria-controls="tabset-5-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-5-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-5-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://tdmize.github.io/data/data/gss"</span>, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://tdmize.github.io/data/data/gss"</span>, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(gss.dta | GSS 1972 - 2016 Data | DMV Workshop)</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">drop</span> <span class="kw">if</span> <span class="fu">year</span> &lt; 1976</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">drop</span> <span class="kw">if</span> <span class="fu">year</span> &lt; 1976</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(6,091 observations deleted)</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>*Create 3 graphs separately <span class="kw">by</span> political view</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> lpoly spkcom <span class="fu">year</span> <span class="kw">if</span> polviews3 == 1, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    lpoly spkmil <span class="fu">year</span> <span class="kw">if</span> polviews3 == 1, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    lpoly spkhomo <span class="fu">year</span> <span class="kw">if</span> polviews3 == 1, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    lpoly spkrac <span class="fu">year</span> <span class="kw">if</span> polviews3 == 1, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    lpoly spkath <span class="fu">year</span> <span class="kw">if</span> polviews3 == 1, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    , xlab(1976(10)2016) ylab(.5(.1)1) <span class="bn">title</span>(<span class="st">"Liberals"</span>) <span class="co">///</span></span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">""</span>) <span class="bn">ytitle</span>(<span class="st">""</span>) <span class="co">///</span></span>
-<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(1 <span class="st">"Communist"</span> 2 <span class="st">"Militarist"</span> 3 <span class="st">"Gay Man"</span> <span class="co">///</span></span>
-<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>    4 <span class="st">"Racist"</span> 5 <span class="st">"Antitheist"</span>) <span class="ot">row</span>(2) pos(6)) <span class="bn">name</span>(lib, <span class="kw">replace</span>)</span>
-<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> lpoly spkcom <span class="fu">year</span> <span class="kw">if</span> polviews3 == 2, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
-<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>    lpoly spkmil <span class="fu">year</span> <span class="kw">if</span> polviews3 == 2, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
-<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>    lpoly spkhomo <span class="fu">year</span> <span class="kw">if</span> polviews3 == 2, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
-<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>    lpoly spkrac <span class="fu">year</span> <span class="kw">if</span> polviews3 == 2, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
-<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>    lpoly spkath <span class="fu">year</span> <span class="kw">if</span> polviews3 == 2, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
-<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>    , xlab(1976(10)2016) ylab(.5(.1)1) <span class="bn">title</span>(<span class="st">"Moderates"</span>) <span class="co">///</span></span>
-<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">""</span>) <span class="bn">ytitle</span>(<span class="st">""</span>) <span class="co">///</span></span>
-<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(1 <span class="st">"Communist"</span> 2 <span class="st">"Militarist"</span> 3 <span class="st">"Gay Man"</span> <span class="co">///</span></span>
-<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a>    4 <span class="st">"Racist"</span> 5 <span class="st">"Antitheist"</span>) <span class="ot">row</span>(2) pos(6)) <span class="bn">name</span>(<span class="fu">mod</span>, <span class="kw">replace</span>)</span>
-<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> lpoly spkcom <span class="fu">year</span> <span class="kw">if</span> polviews3 == 3, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
-<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a>    lpoly spkmil <span class="fu">year</span> <span class="kw">if</span> polviews3 == 3, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
-<span id="cb15-22"><a href="#cb15-22" aria-hidden="true" tabindex="-1"></a>    lpoly spkhomo <span class="fu">year</span> <span class="kw">if</span> polviews3 == 3, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
-<span id="cb15-23"><a href="#cb15-23" aria-hidden="true" tabindex="-1"></a>    lpoly spkrac <span class="fu">year</span> <span class="kw">if</span> polviews3 == 3, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
-<span id="cb15-24"><a href="#cb15-24" aria-hidden="true" tabindex="-1"></a>    lpoly spkath <span class="fu">year</span> <span class="kw">if</span> polviews3 == 3, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
-<span id="cb15-25"><a href="#cb15-25" aria-hidden="true" tabindex="-1"></a>    , xlab(1976(10)2016) ylab(.5(.1)1) <span class="bn">title</span>(<span class="st">"Conservatives"</span>) <span class="co">///</span></span>
-<span id="cb15-26"><a href="#cb15-26" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">""</span>) <span class="bn">ytitle</span>(<span class="st">""</span>) <span class="co">///</span></span>
-<span id="cb15-27"><a href="#cb15-27" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(1 <span class="st">"Communist"</span> 2 <span class="st">"Militarist"</span> 3 <span class="st">"Gay Man"</span> <span class="co">///</span></span>
-<span id="cb15-28"><a href="#cb15-28" aria-hidden="true" tabindex="-1"></a>    4 <span class="st">"Racist"</span> 5 <span class="st">"Antitheist"</span>) <span class="ot">row</span>(2) pos(6)) <span class="bn">name</span>(con, <span class="kw">replace</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>*Create 3 graphs separately <span class="kw">by</span> political view</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> lpoly spkcom <span class="fu">year</span> <span class="kw">if</span> polviews3 == 1, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>    lpoly spkmil <span class="fu">year</span> <span class="kw">if</span> polviews3 == 1, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>    lpoly spkhomo <span class="fu">year</span> <span class="kw">if</span> polviews3 == 1, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>    lpoly spkrac <span class="fu">year</span> <span class="kw">if</span> polviews3 == 1, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>    lpoly spkath <span class="fu">year</span> <span class="kw">if</span> polviews3 == 1, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>    , xlab(1976(10)2016) ylab(.5(.1)1) <span class="bn">title</span>(<span class="st">"Liberals"</span>) <span class="co">///</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">""</span>) <span class="bn">ytitle</span>(<span class="st">""</span>) <span class="co">///</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(1 <span class="st">"Communist"</span> 2 <span class="st">"Militarist"</span> 3 <span class="st">"Gay Man"</span> <span class="co">///</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>    4 <span class="st">"Racist"</span> 5 <span class="st">"Antitheist"</span>) <span class="ot">row</span>(2) pos(6)) <span class="bn">name</span>(lib, <span class="kw">replace</span>)</span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> lpoly spkcom <span class="fu">year</span> <span class="kw">if</span> polviews3 == 2, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>    lpoly spkmil <span class="fu">year</span> <span class="kw">if</span> polviews3 == 2, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>    lpoly spkhomo <span class="fu">year</span> <span class="kw">if</span> polviews3 == 2, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>    lpoly spkrac <span class="fu">year</span> <span class="kw">if</span> polviews3 == 2, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>    lpoly spkath <span class="fu">year</span> <span class="kw">if</span> polviews3 == 2, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>    , xlab(1976(10)2016) ylab(.5(.1)1) <span class="bn">title</span>(<span class="st">"Moderates"</span>) <span class="co">///</span></span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">""</span>) <span class="bn">ytitle</span>(<span class="st">""</span>) <span class="co">///</span></span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(1 <span class="st">"Communist"</span> 2 <span class="st">"Militarist"</span> 3 <span class="st">"Gay Man"</span> <span class="co">///</span></span>
+<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a>    4 <span class="st">"Racist"</span> 5 <span class="st">"Antitheist"</span>) <span class="ot">row</span>(2) pos(6)) <span class="bn">name</span>(<span class="fu">mod</span>, <span class="kw">replace</span>)</span>
+<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> lpoly spkcom <span class="fu">year</span> <span class="kw">if</span> polviews3 == 3, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
+<span id="cb22-21"><a href="#cb22-21" aria-hidden="true" tabindex="-1"></a>    lpoly spkmil <span class="fu">year</span> <span class="kw">if</span> polviews3 == 3, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
+<span id="cb22-22"><a href="#cb22-22" aria-hidden="true" tabindex="-1"></a>    lpoly spkhomo <span class="fu">year</span> <span class="kw">if</span> polviews3 == 3, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
+<span id="cb22-23"><a href="#cb22-23" aria-hidden="true" tabindex="-1"></a>    lpoly spkrac <span class="fu">year</span> <span class="kw">if</span> polviews3 == 3, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
+<span id="cb22-24"><a href="#cb22-24" aria-hidden="true" tabindex="-1"></a>    lpoly spkath <span class="fu">year</span> <span class="kw">if</span> polviews3 == 3, lwid(*1.5) lpat(solid) || <span class="co">///</span></span>
+<span id="cb22-25"><a href="#cb22-25" aria-hidden="true" tabindex="-1"></a>    , xlab(1976(10)2016) ylab(.5(.1)1) <span class="bn">title</span>(<span class="st">"Conservatives"</span>) <span class="co">///</span></span>
+<span id="cb22-26"><a href="#cb22-26" aria-hidden="true" tabindex="-1"></a>    <span class="bn">xtitle</span>(<span class="st">""</span>) <span class="bn">ytitle</span>(<span class="st">""</span>) <span class="co">///</span></span>
+<span id="cb22-27"><a href="#cb22-27" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(1 <span class="st">"Communist"</span> 2 <span class="st">"Militarist"</span> 3 <span class="st">"Gay Man"</span> <span class="co">///</span></span>
+<span id="cb22-28"><a href="#cb22-28" aria-hidden="true" tabindex="-1"></a>    4 <span class="st">"Racist"</span> 5 <span class="st">"Antitheist"</span>) <span class="ot">row</span>(2) pos(6)) <span class="bn">name</span>(con, <span class="kw">replace</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+</div>
+<div id="tabset-5-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-5-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># The same trend data separately for each political view</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>speech_views <span class="ot">&lt;-</span> gss <span class="sc">%&gt;%</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(polviews3)) <span class="sc">%&gt;%</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">polviews3 =</span> <span class="fu">as_factor</span>(polviews3)) <span class="sc">%&gt;%</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">droplevels</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(polviews3, year) <span class="sc">%&gt;%</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="fu">across</span>(<span class="fu">c</span>(spkcom, spkmil, spkhomo, spkrac, spkath), <span class="sc">~</span> <span class="fu">mean</span>(.x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)),</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>            <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>  tidyr<span class="sc">::</span><span class="fu">pivot_longer</span>(<span class="fu">c</span>(spkcom, spkmil, spkhomo, spkrac, spkath),</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>                      <span class="at">names_to =</span> <span class="st">"group"</span>, <span class="at">values_to =</span> <span class="st">"support"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">group =</span> <span class="fu">factor</span>(group, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"spkcom"</span>, <span class="st">"spkmil"</span>, <span class="st">"spkhomo"</span>, <span class="st">"spkrac"</span>, <span class="st">"spkath"</span>),</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>                        <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"Communist"</span>, <span class="st">"Militarist"</span>, <span class="st">"Gay Man"</span>, <span class="st">"Racist"</span>, <span class="st">"Antitheist"</span>)))</span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a><span class="co"># A function that makes the trend graph for one political view</span></span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a>trend_graph <span class="ot">&lt;-</span> <span class="cf">function</span>(view) {</span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">filter</span>(speech_views, polviews3 <span class="sc">==</span> view),</span>
+<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a>         <span class="fu">aes</span>(<span class="at">x =</span> year, <span class="at">y =</span> support, <span class="at">color =</span> group)) <span class="sc">+</span></span>
+<span id="cb23-18"><a href="#cb23-18" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"loess"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>, <span class="at">linewidth =</span> <span class="fl">1.5</span>) <span class="sc">+</span></span>
+<span id="cb23-19"><a href="#cb23-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">1976</span>, <span class="dv">2016</span>, <span class="dv">10</span>)) <span class="sc">+</span></span>
+<span id="cb23-20"><a href="#cb23-20" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(.<span class="dv">5</span>, <span class="dv">1</span>, .<span class="dv">1</span>), <span class="at">limits =</span> <span class="fu">c</span>(.<span class="dv">5</span>, <span class="dv">1</span>)) <span class="sc">+</span></span>
+<span id="cb23-21"><a href="#cb23-21" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">+</span></span>
+<span id="cb23-22"><a href="#cb23-22" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">""</span>, <span class="at">y =</span> <span class="st">""</span>, <span class="at">color =</span> <span class="st">""</span>, <span class="at">title =</span> view)</span>
+<span id="cb23-23"><a href="#cb23-23" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb23-24"><a href="#cb23-24" aria-hidden="true" tabindex="-1"></a>lib <span class="ot">&lt;-</span> <span class="fu">trend_graph</span>(<span class="st">"Liberal"</span>)</span>
+<span id="cb23-25"><a href="#cb23-25" aria-hidden="true" tabindex="-1"></a>mod <span class="ot">&lt;-</span> <span class="fu">trend_graph</span>(<span class="st">"Moderate"</span>)</span>
+<span id="cb23-26"><a href="#cb23-26" aria-hidden="true" tabindex="-1"></a>con <span class="ot">&lt;-</span> <span class="fu">trend_graph</span>(<span class="st">"Conservative"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-6-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-6-1" role="tab" aria-controls="tabset-6-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-6-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-6-2" role="tab" aria-controls="tabset-6-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-6-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-6-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>*8.3.<span class="kw">d</span> - Combine into one <span class="kw">graph</span> with <span class="kw">separate</span> panels <span class="kw">for</span> political view</span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="kw">graph</span> <span class="bn">combine</span> lib <span class="fu">mod</span> con, <span class="ot">row</span>(1) <span class="co">///</span></span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.3.d] Proportion Who Support Free Speech for Each Group"</span>) <span class="co">///</span></span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    l1title(<span class="st">"% Support Free Speech"</span>, <span class="kw">size</span>(small))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>*8.3.<span class="kw">d</span> - Combine into one <span class="kw">graph</span> with <span class="kw">separate</span> panels <span class="kw">for</span> political view</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="kw">graph</span> <span class="bn">combine</span> lib <span class="fu">mod</span> con, <span class="ot">row</span>(1) <span class="co">///</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.3.d] Proportion Who Support Free Speech for Each Group"</span>) <span class="co">///</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    l1title(<span class="st">"% Support Free Speech"</span>, <span class="kw">size</span>(small))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><img src="fig/dvs-8_3_d-trend_time-3_panels.png" class="img-fluid" style="width:80.0%" alt="Three panels side by side (Liberals, Moderates, Conservatives), each with five smoothed trend lines of support for free speech from 1976 to 2016 and its own small legend underneath; in every panel support for a gay man rises the most and support for a racist is lowest by 2016."></p>
+</div>
+<div id="tabset-6-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-6-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 8.3.d - Combine into one graph with separate panels for political view</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>lib <span class="sc">+</span> mod <span class="sc">+</span> con <span class="sc">+</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot_annotation</span>(<span class="at">title =</span> <span class="st">"[8.3.d] Proportion Who Support Free Speech for Each Group"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="8-3-scatterplots_files/figure-html/unnamed-chunk-6-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Three panels side by side (Liberal, Moderate, Conservative), each with five smoothed trend lines of support for free speech from 1976 to 2016 and its own legend underneath, so the three legends crowd into each other; in every panel support for a gay man rises the most and support for a racist is lowest by 2016."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <ul>
 <li>Repeated legend is unnecessary and hard to read</li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-7-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-7-1" role="tab" aria-controls="tabset-7-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-7-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-7-2" role="tab" aria-controls="tabset-7-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-7-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-7-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>*8.3.<span class="fu">e</span> - The grc1leg command lets you have a single <span class="bn">legend</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>grc1leg lib <span class="fu">mod</span> con, <span class="ot">row</span>(1) <span class="bn">ysize</span>(3) <span class="bn">xsize</span>(9) <span class="bn">legend</span>(<span class="fu">mod</span>) <span class="co">///</span></span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.3.e] Proportion Who Support Free Speech for Each Group"</span>) <span class="co">///</span></span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    l1title(<span class="st">"% Support Free Speech"</span>, <span class="kw">size</span>(small))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>*8.3.<span class="fu">e</span> - The grc1leg command lets you have a single <span class="bn">legend</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>grc1leg lib <span class="fu">mod</span> con, <span class="ot">row</span>(1) <span class="bn">ysize</span>(3) <span class="bn">xsize</span>(9) <span class="bn">legend</span>(<span class="fu">mod</span>) <span class="co">///</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[8.3.e] Proportion Who Support Free Speech for Each Group"</span>) <span class="co">///</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    l1title(<span class="st">"% Support Free Speech"</span>, <span class="kw">size</span>(small))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><img src="fig/dvs-8_3_e-trend_time-3_panels.png" class="img-fluid" style="width:80.0%" alt="The same three panels in a wider graph with a single shared legend at the bottom (Communist red, Militarist light blue, Gay Man black, Racist gray, Antitheist purple)."></p>
+</div>
+<div id="tabset-7-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-7-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 8.3.e - guides = "collect" gives a single legend</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>lib <span class="sc">+</span> mod <span class="sc">+</span> con <span class="sc">+</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot_layout</span>(<span class="at">guides =</span> <span class="st">"collect"</span>) <span class="sc">+</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot_annotation</span>(<span class="at">title =</span> <span class="st">"[8.3.e] Proportion Who Support Free Speech for Each Group"</span>) <span class="sc">&amp;</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="8-3-scatterplots_files/figure-html/unnamed-chunk-7-1.png" class="img-fluid figure-img" style="width:80.0%" alt="The same three panels with a single shared legend at the bottom (Communist red, Militarist light blue, Gay Man black, Racist gray, Antitheist purple)."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <section id="published-example" class="level3">
 <h3 class="anchored" data-anchor-id="published-example">Published example</h3>
 <p><img src="images/mize-manago-2022-trends.png" class="img-fluid" style="width:70.0%" alt="Published scatterplot with smoothed trend lines of the proportion of published articles using experiments, 1990 to 2020, in top sociology (red), economics (light blue), and political science (gray) journals: political science rises from about .03 to .24, economics from .05 to .11, and sociology stays between about .03 and .07."></p>

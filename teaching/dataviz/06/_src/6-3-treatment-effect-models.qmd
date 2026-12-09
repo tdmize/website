@@ -7,6 +7,11 @@ title: "6.3 Balance Plots for Treatment Effect Models"
   - Especially common with propensity score / matching methods such as those implemented in Stata by the [**teffects**](https://www.stata.com/manuals/teteffectsintro.pdf) package
 - With **teffects**, a table of balance statistics can be calculated using [**tebalance summarize**](https://www.stata.com/manuals/tetebalancesummarize.pdf)
   - The **tebalance** option of **balanceplot** plots the raw and weighted (or matched) standardized differences from that table
+- In R, give **love.plot( )** the weights with **weights =** and it plots the raw (unadjusted) and weighted (adjusted) standardized differences
+  - Here, the inverse probability weights come from a logit model of the treatment
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -21,6 +26,50 @@ tebalance summarize
 <</dd_do>>
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cobalt)             # balance tables and plots
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+# na.omit( ) keeps the observations with no missing values on the model variables
+plp <- read_dta("https://tdmize.github.io/data/data/plp-1_2-merged.dta") %>%
+  zap_missing() %>%
+  select(workmomM, mid_covid, woman, age, race, employed, married, parent,
+         college, income, hetero, relattend, polviews) %>%
+  na.omit() %>%
+  mutate(across(c(woman, race, employed, married, parent, college, income,
+                  hetero, relattend, polviews), as_factor)) %>%
+  droplevels()
+
+# Treatment model: probability of being in the mid-COVID sample
+ps_model <- glm(mid_covid ~ woman + age + race + employed + married + parent +
+                  college + income + hetero + relattend + polviews,
+                family = binomial, data = plp)
+
+# Inverse probability weights
+plp <- plp %>%
+  mutate(ps = fitted(ps_model),
+         ipw = ifelse(mid_covid == 1, 1 / ps, 1 / (1 - ps)))
+
+bal.tab(mid_covid ~ woman + age + race + employed + married + parent +
+          college + income + hetero + relattend + polviews,
+        data = plp, weights = "ipw", binary = "std", s.d.denom = "pooled", un = TRUE)
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *6.3.a
@@ -34,5 +83,21 @@ graph export "fig/dvs-6_3_a-balanceplot_matching.png", replace width(1400)
 ```
 
 ![](fig/dvs-6_3_a-balanceplot_matching.png){width=80% fig-alt="Sorted plot of standardized differences between the pre- and mid-COVID samples for each covariate, with hollow red markers for the raw (unweighted) data and solid blue markers for the AIP weighted data. Raw differences reach about 0.46 for college and 0.37 for employed, while every weighted difference sits at about zero."}
+
+## R
+
+```{r}
+#| fig-alt: "Plot of standardized differences between the pre- and mid-COVID samples for every covariate category, sorted by the raw differences, with red dots for the unadjusted data and teal dots for the inverse probability weighted data. Raw differences reach about 0.46 for college and 0.37 for employed, while every weighted difference sits at about zero."
+#| fig-height: 7
+# 6.3.a - var.order = "unadjusted" sorts by the raw differences
+love.plot(mid_covid ~ woman + age + race + employed + married + parent +
+            college + income + hetero + relattend + polviews,
+          data = plp, weights = "ipw", binary = "std", s.d.denom = "pooled",
+          abs = FALSE, var.order = "unadjusted") +
+  labs(title = "[6.3.a] Covariate standardized differences in pre- vs mid-COVID samples",
+       subtitle = "Raw (unweighted) vs inverse probability weighted data")
+```
+
+:::
 
 \*Example from [Mize, Kaufman, and Petts 2021](https://doi.org/10.1177/23780231211013128)

@@ -50,6 +50,9 @@ title: "9.2 Should Your Y-Axis Always Start at Zero?"
 - But consider the following examples predicting hourly wages based on educational attainment
   - Which axis range do you think is most **"truthful"** to represent the story in the data?
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 use "https://tdmize.github.io/data/data/addhealth4", clear
@@ -59,6 +62,42 @@ sum wages, d
 reg wages ibn.educ if employed, nocon
 <</dd_do>>
 ```
+
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+ah4 <- read_dta("https://tdmize.github.io/data/data/addhealth4.dta") %>%
+  zap_missing() %>%
+  filter(employed == 1) %>%
+  mutate(educ = as_factor(educ))
+
+summary(ah4$wages)
+quantile(ah4$wages, c(.05, .10, .25, .50, .75, .90, .95), na.rm = TRUE)
+
+# Regression without a constant: one coefficient (mean) per education level
+wage_model <- lm(wages ~ 0 + educ, data = ah4)
+summary(wage_model)
+
+# Predicted wages for each education level, with 95% CIs
+wage_preds <- avg_predictions(wage_model, by = "educ")
+wage_preds
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -77,6 +116,24 @@ graph export "fig/dvs-9_2_a-yaxis_range.png", replace width(1400)
 
 ![](fig/dvs-9_2_a-yaxis_range.png){width=80% fig-alt="Dot plot of predicted hourly wages by education level on a y-axis from 0 to 500, the full range of observed wages: the five dots (about 11 to 27 dollars) all sit in a flat row just above zero."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted hourly wages for five education levels shown as dots on a y-axis from 0 to 500; the dots rise from about 11 dollars (no high school degree) to about 27 dollars (graduate degree) but sit near the bottom, so the differences look tiny."
+# 9.2.a - y-axis covers the range of observed wages
+ggplot(wage_preds, aes(x = educ, y = estimate)) +
+  geom_point(size = 3) +
+  scale_y_continuous(breaks = seq(0, 500, 50), limits = c(0, 500)) +
+  labs(x = "", y = "Hourly Wages in $",
+       title = "[9.2.a] Predicted Hourly Wages Based on Educational Attainment",
+       subtitle = "y-axis range = range of observed values in data")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *9.2.b
@@ -93,6 +150,25 @@ graph export "fig/dvs-9_2_b-yaxis_10-90th.png", replace width(1400)
 ```
 
 ![](fig/dvs-9_2_b-yaxis_10-90th.png){width=80% fig-alt="The same predicted wages with confidence intervals on a y-axis from 5 to 30: wages rise clearly with education, from about 11 dollars with no high school degree to 16 with high school, 17 with some college, 24 with a college degree, and 27 with a graduate degree."}
+
+## R
+
+```{r}
+#| fig-alt: "The same predicted wages with 95% confidence intervals on a y-axis from 5 to 30: about 11 dollars with no high school degree, 16 with a high school degree, 17 with some college, 24 with a college degree, and 27 with a graduate degree."
+# 9.2.b - y-axis covers the 10th to 90th percentile
+ggplot(wage_preds, aes(x = educ, y = estimate)) +
+  geom_pointrange(aes(ymin = conf.low, ymax = conf.high)) +
+  scale_y_continuous(breaks = seq(5, 30, 5)) +
+  coord_cartesian(ylim = c(5, 30)) +
+  labs(x = "", y = "Hourly Wages in $",
+       title = "[9.2.b] Predicted Hourly Wages Based on Educational Attainment",
+       subtitle = "y-axis range = 10th to 90th percentile of observed values in data")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -111,6 +187,22 @@ graph export "fig/dvs-9_2_c-yaxis_5-95th.png", replace width(1400)
 
 ![](fig/dvs-9_2_c-yaxis_5-95th.png){width=80% fig-alt="The same predicted wages with confidence intervals on a y-axis from 0 to 40; the increase with education is still clear but the dots sit in the lower half of the graph."}
 
+## R
+
+```{r}
+#| fig-alt: "The same predicted wages and confidence intervals on a y-axis from 0 to 40, which shows the differences between education levels clearly while including zero."
+# 9.2.c - y-axis covers the 5th to 95th percentile
+ggplot(wage_preds, aes(x = educ, y = estimate)) +
+  geom_pointrange(aes(ymin = conf.low, ymax = conf.high)) +
+  scale_y_continuous(breaks = seq(0, 40, 5)) +
+  coord_cartesian(ylim = c(0, 40)) +
+  labs(x = "", y = "Hourly Wages in $",
+       title = "[9.2.c] Predicted Hourly Wages Based on Educational Attainment",
+       subtitle = "y-axis range = 5th to 95th percentile of observed values in data")
+```
+
+:::
+
 - Another problem with the "cover the range of the data" rule for the axis is it leads to different presentations of the same data depending on the analysis / source of data
 - Consider the research question: *"Are citizens in more democratic countries more trusting of others?"*
 - We can use data on generalized trust in others
@@ -118,6 +210,9 @@ graph export "fig/dvs-9_2_c-yaxis_5-95th.png", replace width(1400)
 ![](images/wvs-trust-questions.png){width=80% fig-alt="World Values Survey questions Q58 to Q63 asking how much the respondent trusts people from various groups (your family, your neighborhood, people you know personally, people you meet for the first time, people of another religion, people of another nationality), each answered 1 trust completely, 2 trust somewhat, 3 do not trust very much, or 4 do not trust at all."}
 
 - Combine into a scale ranging from 0 \[no trust in anyone else\] to 24 \[fully trusting in all others\]
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -135,6 +230,25 @@ replace trustSS = (trustSS * -1) + `r(max)'
 <</dd_do>>
 ```
 
+## R
+
+```{r}
+# World Values Survey 7 Data
+wvs <- read_dta("https://tdmize.github.io/data/data/cda_wvs7.dta") %>%
+  mutate(country = as_factor(country))
+
+# Trust scale: the sum of the six items, reversed so higher #s = more trust
+wvs <- wvs %>%
+  mutate(trustSS = rowSums(across(c(trustfam, trustfrnd, trustneigh, truststrang,
+                                    trustorel, trustonat)), na.rm = TRUE),
+         trustSS = max(trustSS) - trustSS)
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *9.2.d - distribution of trust scale
@@ -148,9 +262,27 @@ graph export "fig/dvs-9_2_d-hist_trustSS.png", replace width(1400)
 
 ![](fig/dvs-9_2_d-hist_trustSS.png){width=80% fig-alt="Histogram of the trust in others scale from 0 to 24: a roughly bell-shaped distribution peaking around 10 to 13, with few people below 4 or above 18."}
 
+## R
+
+```{r}
+#| fig-alt: "Histogram of the trust in others scale from 0 to 24, roughly bell-shaped and centered near 11, with few people below 3 or above 19."
+# 9.2.d - distribution of trust scale
+ggplot(wvs, aes(x = trustSS)) +
+  geom_histogram(aes(y = after_stat(count / sum(count) * 100)), binwidth = 1,
+                 fill = NA, color = "gray20") +
+  scale_x_continuous(breaks = seq(0, 24, 4)) +
+  labs(x = "Trust in others scale", y = "Percent",
+       title = "[9.2.d] Distribution of trust in others scale")
+```
+
+:::
+
 - At the individual level, the scale covers all or nearly all of its possible range (0 to 24) in most countries
   - At the country mean level, the range is much smaller (≈7--15)
     - Country level aggregates are common (e.g., GDP, % with college, etc.)
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -159,7 +291,22 @@ tabstat trustSS, by(country) stat(min mean max)
 <</dd_do>>
 ```
 
+## R
+
+```{r}
+# all min, max, and means, by country
+wvs %>%
+  group_by(country) %>%
+  summarise(min = min(trustSS), mean = mean(trustSS), max = max(trustSS)) %>%
+  print(n = Inf)
+```
+
+:::
+
 Trust data from the [World Values Survey 7](https://www.worldvaluessurvey.org/WVSDocumentationWV7.jsp) (2017--2022), with the extra countries from the European Values Study 5; 91 countries. Democracy scores from [The Economist](https://www.eiu.com/n/campaigns/democracy-index-2023/)
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -177,6 +324,33 @@ graph export "fig/dvs-9_2_e-country_avg_trustSS.png", replace width(1400)
 
 ![](fig/dvs-9_2_e-country_avg_trustSS.png){width=80% fig-alt="Dot plot of mean trust in others for each of 87 countries, sorted from lowest (Peru, about 7) at the top to highest (the Netherlands, about 14.6) at the bottom, on an x-axis from 0 to 24; all the country means fall between about 7 and 15."}
 
+## R
+
+```{r}
+#| fig-alt: "Average trust in others with confidence intervals for 87 countries sorted from Peru (about 7) at the top to the Netherlands (about 15) at the bottom, on an x-axis from 0 to 24 that leaves the country means squeezed into a narrow band."
+#| fig-height: 9
+# Country means of trust with 95% CIs, for countries with a democracy score
+country_trust <- wvs %>%
+  filter(!is.na(demoscore)) %>%
+  group_by(country) %>%
+  summarise(mean = mean(trustSS), se = sd(trustSS) / sqrt(n()),
+            demoscore = first(demoscore)) %>%
+  mutate(lower = mean - 1.96 * se, upper = mean + 1.96 * se)
+
+# 9.2.e - country averages; reorder( ) sorts the countries by their mean
+ggplot(country_trust, aes(x = mean, y = reorder(country, -mean))) +
+  geom_pointrange(aes(xmin = lower, xmax = upper), size = .2) +
+  scale_x_continuous(breaks = seq(0, 24, 4), limits = c(0, 24)) +
+  theme(axis.text.y = element_text(size = 5)) +
+  labs(x = "Trust in others (country mean)", y = "",
+       title = "[9.2.e] Average trust in others across 87 countries")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 qui reg demoscore i.country
@@ -192,6 +366,25 @@ graph export "fig/dvs-9_2_f-country_demoscore.png", replace width(1400)
 
 ![](fig/dvs-9_2_f-country_demoscore.png){width=80% fig-alt="Dot plot of the democracy score (0 to 10) of each of the 87 countries in purple, sorted from the least democratic at the top to the most democratic at the bottom, spread across nearly the full range from about 1 to 10."}
 
+## R
+
+```{r}
+#| fig-alt: "Purple dots showing the democracy score of 87 countries sorted from Myanmar (about 1) at the top to Norway (about 10) at the bottom."
+#| fig-height: 9
+# 9.2.f - democracy score of each country
+ggplot(country_trust, aes(x = demoscore, y = reorder(country, -demoscore))) +
+  geom_point(color = "purple") +
+  scale_x_continuous(breaks = 0:10, limits = c(0, 10)) +
+  theme(axis.text.y = element_text(size = 5)) +
+  labs(x = "Democracy score", y = "",
+       title = "[9.2.f] Democracy score of 87 countries")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *Predict trust with democracy score for country
@@ -199,6 +392,23 @@ reg trustSS c.demoscore##c.demoscore##c.demoscore##c.demoscore, cluster(country)
 margins, at(demoscore=(1(1)10))
 <</dd_do>>
 ```
+
+## R
+
+```{r}
+# Predict trust with democracy score of country (4th-order polynomial)
+trust_model <- lm(trustSS ~ poly(demoscore, 4, raw = TRUE), data = wvs)
+
+# Predictions at democracy scores 1 to 10, with standard errors clustered by country
+trust_preds <- predictions(trust_model, newdata = datagrid(demoscore = 1:10),
+                           vcov = ~country)
+trust_preds
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -216,6 +426,27 @@ graph export "fig/dvs-9_2_g-yaxis_MLM_indiv.png", replace width(1400)
 
 ![](fig/dvs-9_2_g-yaxis_MLM_indiv.png){width=80% fig-alt="Predicted trust in others by the country's democracy score (1 to 10) with dashed confidence interval lines, on a y-axis from 0 to 24: the line is nearly flat around 10 for scores 1 to 6 and rises to about 14.6 at a score of 10, which looks like a modest increase."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted trust in others across democracy scores 1 to 10 with a gray confidence band on a y-axis from 0 to 24; the line is nearly flat near 10 until a score of 6 and then rises to about 15, but looks almost flat at this range."
+# 9.2.g - y-axis is full range in individual data
+ggplot(trust_preds, aes(x = demoscore, y = estimate)) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high), alpha = .2) +
+  geom_line() +
+  scale_x_continuous(breaks = 1:10) +
+  scale_y_continuous(breaks = seq(0, 24, 4)) +
+  coord_cartesian(ylim = c(0, 24)) +
+  labs(x = "Democracy score of country", y = "Trust in others",
+       title = "[9.2.g] Trust in others based on democraticness of country",
+       subtitle = "y-axis covers full range in individual data")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *9.2.h - y-axis is range of country means
@@ -232,6 +463,27 @@ graph export "fig/dvs-9_2_h-yaxis_MLM_groups.png", replace width(1400)
 
 ![](fig/dvs-9_2_h-yaxis_MLM_groups.png){width=80% fig-alt="The same predictions on a y-axis from 7 to 15: the rise in trust from about 10 at a democracy score of 6 to about 14.6 at 10 now looks steep."}
 
+## R
+
+```{r}
+#| fig-alt: "The same predicted trust line on a y-axis from 7 to 15: flat near 10 through a democracy score of 6, then rising steeply to about 15 at a score of 10."
+# 9.2.h - y-axis is range of country means
+ggplot(trust_preds, aes(x = demoscore, y = estimate)) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high), alpha = .2) +
+  geom_line() +
+  scale_x_continuous(breaks = 1:10) +
+  scale_y_continuous(breaks = 7:15) +
+  coord_cartesian(ylim = c(7, 15))     # zooms in without dropping data +
+  labs(x = "Democracy score of country", y = "Trust in others",
+       title = "[9.2.h] Trust in others based on democraticness of country",
+       subtitle = "y-axis covers range of country means")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *9.2.i - y-axis is 5th to 95th percentile in individual level data
@@ -247,6 +499,24 @@ graph export "fig/dvs-9_2_i-yaxis_MLM_5-95th.png", replace width(1400)
 ```
 
 ![](fig/dvs-9_2_i-yaxis_MLM_5-95th.png){width=80% fig-alt="The same predictions on a y-axis from 5 to 16, between the other two versions: the increase in trust at the highest democracy scores is clear."}
+
+## R
+
+```{r}
+#| fig-alt: "The same predicted trust line on a y-axis from 5 to 16, showing the rise from about 10 to about 15 at the highest democracy scores while keeping more context."
+# 9.2.i - y-axis is 5th to 95th percentile in individual level data
+ggplot(trust_preds, aes(x = demoscore, y = estimate)) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high), alpha = .2) +
+  geom_line() +
+  scale_x_continuous(breaks = 1:10) +
+  scale_y_continuous(breaks = 5:16) +
+  coord_cartesian(ylim = c(5, 16)) +
+  labs(x = "Democracy score of country", y = "Trust in others",
+       title = "[9.2.i] Trust in others based on democraticness of country",
+       subtitle = "y-axis covers 5th to 95th percentile of individual data")
+```
+
+:::
 
 - Using "the graph axis must cover all observed data" rule leads to quite different choices and visual conclusions for the effect
   - Aggregated data will generally have a much smaller range than the data on individuals

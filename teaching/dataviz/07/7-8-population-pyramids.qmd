@@ -21,6 +21,10 @@ pyramid_chart var, over(overvar) by(byvar)
 - *byvar* shows multiple populations (e.g., genders)
 - The data needs to be aggregated to the level of the *overvar* (e.g., counts for each age group)
   - If starting from individual level data, can use the [**collapse**](https://www.stata.com/manuals/dcollapse.pdf) command to get aggregate level data
+- In R, a population pyramid is a horizontal bar chart with one group's values made negative so its bars point left
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . sysuse pop2000, clear
@@ -72,6 +76,38 @@ xij variables:
 
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# Stata's example dataset pop2000 (what sysuse loads)
+pop <- read_dta("https://www.stata-press.com/data/r18/pop2000.dta") %>%
+  mutate(agegrp = as_factor(agegrp))
+
+# Long data with counts by age group and sex; % of each sex in each age group
+pop_long <- pop %>%
+  select(agegrp, Male = maletotal, Female = femtotal) %>%
+  tidyr::pivot_longer(c(Male, Female), names_to = "sex", values_to = "population") %>%
+  mutate(sex = factor(sex, levels = c("Male", "Female"))) %>%
+  group_by(sex) %>%
+  mutate(pct = population / sum(population) * 100) %>%
+  ungroup()
+head(pop_long, 10)
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *7.8.a - basic population pyramid
 . pyramid_chart population, over(agegrp) by(sex) dec(1) ///
@@ -84,3 +120,19 @@ X-Categorical Variable: sex
 ```
 
 ![](fig/dvs-7_8_a-population_pyramid.png){width=80% fig-alt="Population pyramid for the U.S. population in 2000 with red bars for males on the left and light blue bars for females on the right, labeled with percents, for 17 age groups from Under 5 to 80 to 84; the bars are about 7 to 8 percent for ages under 50, largest at 35 to 44 (about 8.1 to 8.3), and shrink above 50 to 1.3 percent of males and 2.2 percent of females at 80 to 84."}
+
+## R
+
+```{r}
+#| fig-alt: "Population pyramid for the U.S. population in 2000 with red bars for males pointing left and light blue bars for females pointing right, each labeled with its percent, for the age groups from Under 5 at the bottom to 80 to 84 at the top; the bars are about 7 to 8 percent for ages under 50, largest at 35 to 44, and shrink above 50 to about 1 percent of males and 2 percent of females at 80 to 84."
+# 7.8.a - basic population pyramid: male percents made negative so they point left
+ggplot(pop_long, aes(x = ifelse(sex == "Male", -pct, pct), y = agegrp, fill = sex)) +
+  geom_col(width = .8) +
+  geom_text(aes(label = sprintf("%.1f", pct),
+                hjust = ifelse(sex == "Male", 1.2, -0.2)), size = 3) +
+  scale_x_continuous(labels = abs, limits = c(-10, 10)) +
+  labs(x = "% of Population", y = "Age groups", fill = "",
+       title = "[7.8.a] Population Pyramid for U.S. Population in 2000")
+```
+
+:::

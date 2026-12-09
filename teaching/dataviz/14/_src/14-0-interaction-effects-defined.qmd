@@ -16,6 +16,9 @@ $$\widehat{{wages}_{i}} = 4.25 + 0.25{age}_{i} - 0.19{woman}_{i} - 0.11{ageXwoma
 - What does the coefficient on the interaction (product) term represent?
   - Do men and women receive the same returns for aging?
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 use "https://tdmize.github.io/data/data/cda_gss", clear
@@ -47,6 +50,68 @@ graph export "fig/dvs-14_0_a-int-1_01-01-pr_wages-ageXwoman.png", replace width(
 
 ![](fig/dvs-14_0_a-int-1_01-01-pr_wages-ageXwoman.png){width=80% fig-alt="Two panels of predicted hourly wages by age, 18 to 83, for men (red) and women (light blue). Left, intercept shift with no interaction term: two parallel lines, men from about 15.5 to 28 and women about 4.5 lower. Right, with an age by gender interaction term: the lines diverge with age, men from about 14 to 30 and women from about 12 to 21.5."}
 
+## R
+
+```{r}
+#| fig-alt: "Two panels of predicted hourly wages by age, 18 to 83, for men (red) and women (light blue). Left, intercept shift with no interaction term: two parallel lines, men about 5 dollars higher at every age. Right, with an age X gender interaction: the lines start about 2 dollars apart at age 18 and spread to about 9 dollars apart by age 83."
+#| fig-width: 10
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(patchwork)          # combine graphs
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+wage_data <- read_dta("https://tdmize.github.io/data/data/cda_gss.dta") %>%
+  zap_missing() %>%
+  filter(year >= 2000, employed == 1,
+         complete.cases(wages, woman, age, college, race4, married, parent)) %>%
+  mutate(woman = as_factor(woman), college = as_factor(college), race4 = as_factor(race4),
+         married = as_factor(married), parent = as_factor(parent)) %>%
+  droplevels()
+
+# 14.0.a - Linear regression ex - Continuous x Binary interaction
+noint_model <- lm(wages ~ woman + age + college + race4 + married + parent, data = wage_data)
+
+noint_plot <- avg_predictions(noint_model, by = c("age", "woman"),
+                              newdata = datagrid(age = seq(18, 83, 5), woman = unique,
+                                                 grid_type = "counterfactual")) %>%
+  ggplot(aes(x = age, y = estimate, color = woman)) +
+  geom_line() +
+  geom_point() +
+  scale_x_continuous(breaks = seq(20, 80, 10)) +
+  scale_y_continuous(breaks = seq(0, 35, 5), limits = c(0, 35)) +
+  labs(x = "Age in Years", y = "Predicted Hourly Wages", color = "",
+       title = "Intercept Shift - No Interaction Term")
+
+# add an interaction
+int_model <- lm(wages ~ woman * age + college + race4 + married + parent, data = wage_data)
+
+int_plot <- avg_predictions(int_model, by = c("age", "woman"),
+                            newdata = datagrid(age = seq(18, 83, 5), woman = unique,
+                                               grid_type = "counterfactual")) %>%
+  ggplot(aes(x = age, y = estimate, color = woman)) +
+  geom_line() +
+  geom_point() +
+  scale_x_continuous(breaks = seq(20, 80, 10)) +
+  scale_y_continuous(breaks = seq(0, 35, 5), limits = c(0, 35)) +
+  labs(x = "Age in Years", y = "Predicted Hourly Wages", color = "",
+       title = "Interaction Term: Age X Gender")
+
+# Side by side with one shared legend (patchwork)
+noint_plot + int_plot +
+  plot_layout(guides = "collect") +
+  plot_annotation(title = "[14.0.a] Comparison of Predictions with and without Interaction Term") &
+  theme(legend.position = "bottom")
+```
+
+:::
+
 ## Ex interaction effect with nominal IVs
 
 - What about when we have only nominal IVs in the interaction?
@@ -60,6 +125,9 @@ $$\widehat{{wages}_{i}} = 6.06 - 3.86{woman}_{i} + 12.15{college}_{i} - 2.38{wom
 
 - What does the coefficient on the interaction (product) term represent?
   - Is college the great equalizer? Does it reduce the gender gap?
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -105,6 +173,47 @@ graph export "fig/dvs-14_0_b-int-1_01-02-pr_wages-collegeXwoman.png", replace wi
 
 ![](fig/dvs-14_0_b-int-1_01-02-pr_wages-collegeXwoman.png){width=80% fig-alt="Two panels of bar charts of predicted hourly wages for men (red) and women (light blue) without and with a college degree. Without an interaction term: no degree about 16.5 and 12, college degree about 27.5 and 23, so the gender gap is the same. With a gender by college interaction: no degree about 16 and 12.3, college degree about 28.3 and 22, so the gender gap is larger among college graduates."}
 
+## R
+
+```{r}
+#| fig-alt: "Two panels of bar charts of predicted hourly wages for men (red) and women (light blue) without and with a college degree, with capped confidence intervals. Without an interaction term the gender gap is about 5 dollars at both education levels; with the gender X college interaction the gap is about 4 dollars without a degree and about 6 dollars with one."
+#| fig-width: 10
+# 14.0.b - Linear regression ex - Binary x Binary interaction
+noint_model2 <- lm(wages ~ woman + college + age + race4 + married + parent, data = wage_data)
+
+bin_no <- avg_predictions(noint_model2, by = c("college", "woman"),
+                          newdata = datagrid(college = unique, woman = unique,
+                                             grid_type = "counterfactual")) %>%
+  ggplot(aes(x = college, y = estimate, fill = woman)) +
+  geom_col(width = .6, position = position_dodge(width = .6)) +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .15,
+                position = position_dodge(width = .6)) +
+  scale_y_continuous(breaks = seq(0, 35, 5), limits = c(0, 35)) +
+  labs(x = "Educational attainment", y = "Hourly wages", fill = "",
+       title = "No interaction term")
+
+# add an interaction
+int_model2 <- lm(wages ~ woman * college + age + race4 + married + parent, data = wage_data)
+
+bin_int <- avg_predictions(int_model2, by = c("college", "woman"),
+                           newdata = datagrid(college = unique, woman = unique,
+                                              grid_type = "counterfactual")) %>%
+  ggplot(aes(x = college, y = estimate, fill = woman)) +
+  geom_col(width = .6, position = position_dodge(width = .6)) +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .15,
+                position = position_dodge(width = .6)) +
+  scale_y_continuous(breaks = seq(0, 35, 5), limits = c(0, 35)) +
+  labs(x = "Educational attainment", y = "Hourly wages", fill = "",
+       title = "Including gender X college interaction")
+
+bin_no + bin_int +
+  plot_layout(guides = "collect") +
+  plot_annotation(title = "[14.0.b] Comparison of predictions with and without interaction term") &
+  theme(legend.position = "bottom")
+```
+
+:::
+
 \*For details on gender inequality for highly-educated workers see [Quadlin et al. 2023](https://doi.org/10.1016/j.ssresearch.2023.102873)
 
 ## Using visualizations for interaction effects
@@ -122,6 +231,9 @@ graph export "fig/dvs-14_0_b-int-1_01-02-pr_wages-collegeXwoman.png", replace wi
 
 ## Specifying interaction effects with factor syntax
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 use "https://tdmize.github.io/data/data/cda_gss", clear
@@ -131,13 +243,33 @@ est store opintmod
 <</dd_do>>
 ```
 
+## R
+
+```{r}
+gss <- read_dta("https://tdmize.github.io/data/data/cda_gss.dta") %>%
+  zap_missing() %>%
+  mutate(woman = as_factor(woman), college = as_factor(college)) %>%
+  droplevels()
+
+# age * woman includes age, woman, and their product term
+occ_int <- lm(occprest ~ age * woman + college, data = gss)
+summary(occ_int)
+```
+
+:::
+
 - Stata makes it easy to include product terms for interaction effects. Make sure you have specified **c.** or **i.** on the variables of interest and then add **\##** between them. Stata will include each constituent variable's main effect and the product term
+  - In R, put **\*** between the variables in the model formula (e.g., **age \* woman**); R includes both main effects and the product term
 
 ## Plotting interaction effects
 
 - We can easily plot the effects from an interactive model with **margins** and **marginsplot**
   - No special code is needed; the code is the same with or without interaction effects
     - However, you must have used the **i.** and **c.** prefixes on the regress command
+- In R, **avg_predictions( )** and **plot_predictions( )** work the same way with or without interaction terms
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -157,10 +289,36 @@ graph export "fig/dvs-14_0_c-interaction.png", replace width(1400)
 
 ![](fig/dvs-14_0_c-interaction.png){width=80% fig-alt="Predicted occupational prestige by age, 20 to 80, for men (red) and women (light blue), lines with markers and light gray dashed confidence intervals: men rise steeply from about 40.4 to 44.7, women rise only slightly from about 41.6 to 42.6, and the lines cross near age 43."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted occupational prestige by age, 20 to 80, for men (red) and women (light blue), lines with markers and light gray dashed confidence intervals: men rise steeply from about 40.4 to 44.7, women rise slowly from about 41.6 to 42.6, and the lines cross near age 43."
+occ_preds <- avg_predictions(occ_int, by = c("age", "woman"),
+                             newdata = datagrid(age = seq(20, 80, 5), woman = unique,
+                                                grid_type = "counterfactual"))
+
+# 14.0.c
+ggplot(occ_preds, aes(x = age, y = estimate, color = woman)) +
+  geom_line() +
+  geom_point() +
+  geom_line(aes(y = conf.low, group = woman), color = "gray80", linetype = "dashed") +
+  geom_line(aes(y = conf.high, group = woman), color = "gray80", linetype = "dashed") +
+  scale_y_continuous(breaks = seq(38, 46, 2), limits = c(38, 46)) +
+  labs(x = "Age", y = "Occupational Prestige", color = "",
+       title = "[14.0.c] Predicted Occupational Prestige Based on Person's Age and Gender",
+       subtitle = "Interaction Term: Gender X Age")
+```
+
+:::
+
 ## Interpreting interaction effects using marginal effects
 
 - One thing the coefficients cannot tell us is whether the effect of age is significant for both men and women. That is, the significance test on the product term coefficient indicates that the effects differ---but are either (or both) MEs significant?
   - Can easily calculate this with **margins**; put the grouping IV before the comma and ask for the continuous IV's marginal effect with **dydx( )**
+  - In R, use **avg_slopes( )** with the continuous IV in **variables =** and the grouping IV in **by =**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -168,6 +326,15 @@ graph export "fig/dvs-14_0_c-interaction.png", replace width(1400)
 margins woman, dydx(age)
 <</dd_do>>
 ```
+
+## R
+
+```{r}
+# Calculate AMEs of age for men and women
+avg_slopes(occ_int, variables = "age", by = "woman")
+```
+
+:::
 
 > *On average, for men aging is associated with a 0.072 point increase in occupational prestige*
 >

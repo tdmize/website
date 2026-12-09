@@ -15,7 +15,7 @@ Figure 1 from [Mize (2019)](https://www.sociologicalscience.com/articles-v6-4-81
 :::
 ::::
 
-## Incorporating distributions in Stata
+## Incorporating distributions in Stata and R
 
 - Adding these plots is somewhat difficult in Stata
   - I probably would not go through the effort for most exploratory graphs
@@ -28,6 +28,11 @@ marginsplot, addplot(hist age, yaxis(2) off) …
 ```
 
 - But first, look at the basic plot made to know what options are needed
+- In R, add a **geom_histogram( )** or **geom_density( )** layer of the raw data to the plot of the predictions
+  - ggplot2 has a single y-axis, so rescale the histogram or density to fit under the prediction lines: e.g., **aes(y = after_stat(count / max(count) * 5))** makes the tallest bar 5 units high
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -49,6 +54,43 @@ graph export "fig/dvs-12_2_a-wages_add_hist.png", replace width(1400)
 
 ![](fig/dvs-12_2_a-wages_add_hist.png){width=80% fig-alt="Default marginsplot of predicted wages by age for men (red) and women (light blue) with markers and capped confidence intervals, overlaid by a large dark gray histogram of age on a second y-axis (density) that covers much of the plot and hides the prediction lines."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted wages by age for men (red) and women (light blue) with confidence bands, overlaid by a large dark gray histogram of age in counts, which stretches the y-axis to over 1,000 and flattens the prediction lines along the bottom."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing() %>%
+  filter(year >= 2000, employed == 1) %>%
+  mutate(woman = as_factor(woman), college = as_factor(college), race = as_factor(race),
+         age_jitter = age + rnorm(n(), 0, 1)) %>%    # "jitter" age for the rug plots
+  droplevels()
+
+wage_model <- lm(wages ~ poly(age, 2, raw = TRUE) * woman + college + race, data = gss)
+
+# 12.2.a - Histogram to show distribution of x (on the same y-axis as the predictions)
+plot_predictions(wage_model, by = c("age", "woman"),
+                 newdata = datagrid(age = seq(18, 90, 2), woman = unique,
+                                    grid_type = "counterfactual")) +
+  geom_histogram(data = gss, aes(x = age), inherit.aes = FALSE) +
+  labs(title = "[12.2.a] Predicted Hourly Wages Based on Age of Worker")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *12.2.b - Nicer graph with options
@@ -67,6 +109,35 @@ graph export "fig/dvs-12_2_b-wages_add_hist.png", replace width(1400)
 
 ![](fig/dvs-12_2_b-wages_add_hist.png){width=80% fig-alt="Curved prediction lines for men (red, peaking near 23.5 in the mid-50s) and women (light blue, peaking near 17) with gray dashed confidence intervals, and a short, outlined gray histogram of age along the bottom of the plot showing that most workers are between about 22 and 62."}
 
+## R
+
+```{r}
+#| fig-alt: "Curved prediction lines for men (red, peaking near 23.5 in the mid-50s) and women (light blue, peaking near 17) with gray dashed confidence intervals, and a short, outlined gray histogram of age along the bottom, flat from the mid-20s to about 60 and falling off after."
+# Save the predictions and make a nicer plot to add each distribution to
+wage_preds <- avg_predictions(wage_model, by = c("age", "woman"),
+                              newdata = datagrid(age = seq(18, 90, 2), woman = unique,
+                                                 grid_type = "counterfactual"))
+
+nice_plot <- ggplot(wage_preds, aes(x = age, y = estimate, color = woman)) +
+  geom_line() +
+  geom_line(aes(y = conf.low, group = woman), color = "gray70", linetype = "dashed") +
+  geom_line(aes(y = conf.high, group = woman), color = "gray70", linetype = "dashed") +
+  scale_x_continuous(breaks = seq(20, 90, 10)) +
+  scale_y_continuous(breaks = seq(0, 30, 5)) +
+  labs(x = "Age in Years", y = "Hourly Wages", color = "")
+
+# 12.2.b - histogram rescaled so the tallest bar is 5 units high
+nice_plot +
+  geom_histogram(data = gss, aes(x = age, y = after_stat(count / max(count) * 5)),
+                 inherit.aes = FALSE, binwidth = 1, color = "gray60", fill = NA) +
+  labs(title = "[12.2.b] Predicted Hourly Wages Based on Age of Worker")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *12.2.c - Use a kernel density plot instead of a histogram
@@ -79,6 +150,23 @@ graph export "fig/dvs-12_2_c-wages_add_kdensity.png", replace width(1400)
 ```
 
 ![](fig/dvs-12_2_c-wages_add_kdensity.png){width=80% fig-alt="Default marginsplot of the predictions for men and women with a purple dotted kernel density curve of age on a second y-axis that rises steeply above the prediction lines between ages 25 and 55."}
+
+## R
+
+```{r}
+#| fig-alt: "The predictions for men and women with confidence bands and a black density curve of age that sits flat at zero because density values are tiny on the wage scale."
+# 12.2.c - Use a kernel density plot instead of a histogram
+plot_predictions(wage_model, by = c("age", "woman"),
+                 newdata = datagrid(age = seq(18, 90, 2), woman = unique,
+                                    grid_type = "counterfactual")) +
+  geom_density(data = gss, aes(x = age), inherit.aes = FALSE) +
+  labs(title = "[12.2.c] Predicted Hourly Wages Based on Age of Worker")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -98,6 +186,19 @@ graph export "fig/dvs-12_2_d-wages_add_kdensity.png", replace width(1400)
 
 ![](fig/dvs-12_2_d-wages_add_kdensity.png){width=80% fig-alt="The nicer prediction plot for men and women with a low gray kernel density curve of age along the bottom, flat from about 25 to 55 and falling off after 60."}
 
+## R
+
+```{r}
+#| fig-alt: "The nicer prediction plot for men and women with a low gray density curve of age along the bottom, flat from about 25 to 55 and falling off after 60."
+# 12.2.d - density rescaled so its peak is 5 units high
+nice_plot +
+  geom_density(data = gss, aes(x = age, y = after_stat(scaled * 5)),
+               inherit.aes = FALSE, color = "gray60") +
+  labs(title = "[12.2.d] Predicted Hourly Wages Based on Age of Worker")
+```
+
+:::
+
 ## Rug plots
 
 - Rug plots add a "tick" for each observation to show where the mass of an IV's distribution is
@@ -105,6 +206,11 @@ graph export "fig/dvs-12_2_d-wages_add_kdensity.png", replace width(1400)
 - Depending on your IV, it is often useful to jitter the variable. E.g., For age only integers are included in the data so it is hard to see exactly how many people are, e.g. 40, because everyone from 40 years old and 0 days to people 40 years old and 364 days are just coded 40
   - Solution, add random noise to jitter the variable
 - Finally, determine where on the y-axis you want the rug and make a variable with that y-axis coordinate
+- In R, **geom_rug( )** adds a rug along the x-axis; jitter the variable first by adding random noise (e.g., **age + rnorm(n( ), 0, 1)**)
+  - For rugs at other places on the y-axis, use **geom_point(shape = "|")** at the y value you want
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -125,6 +231,23 @@ graph export "fig/dvs-12_2_e-wages_add_rug.png", replace width(1400)
 
 ![](fig/dvs-12_2_e-wages_add_rug.png){width=80% fig-alt="Default marginsplot of the predictions for men and women with a dense purple rug of tick marks along the bottom at y = 0, one tick per worker's jittered age, thinning out after about age 75."}
 
+## R
+
+```{r}
+#| fig-alt: "The predictions for men and women with confidence bands and a dense black rug of tick marks along the bottom, one tick per worker's jittered age, thinning out after about 70."
+# 12.2.e - rug of the jittered ages
+plot_predictions(wage_model, by = c("age", "woman"),
+                 newdata = datagrid(age = seq(18, 90, 2), woman = unique,
+                                    grid_type = "counterfactual")) +
+  geom_rug(data = gss, aes(x = age_jitter), inherit.aes = FALSE, sides = "b") +
+  labs(title = "[12.2.e] Predicted Hourly Wages Based on Age of Worker")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *12.2.f
@@ -142,6 +265,22 @@ graph export "fig/dvs-12_2_f-wages_add_rug.png", replace width(1400)
 ```
 
 ![](fig/dvs-12_2_f-wages_add_rug.png){width=80% fig-alt="The nicer prediction plot for men and women with a light gray rug of ticks along the bottom showing men's ages."}
+
+## R
+
+```{r}
+#| fig-alt: "The nicer prediction plot for men and women with a light gray rug of ticks along the bottom showing men's ages."
+# 12.2.f - light gray rug of men's ages
+nice_plot +
+  geom_rug(data = filter(gss, woman == "Men"), aes(x = age_jitter), inherit.aes = FALSE,
+           sides = "b", color = "gray70") +
+  labs(title = "[12.2.f] Predicted Hourly Wages Based on Age of Worker")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -162,3 +301,18 @@ graph export "fig/dvs-12_2_g-wages_add_rug.png", replace width(1400)
 ```
 
 ![](fig/dvs-12_2_g-wages_add_rug.png){width=80% fig-alt="The nicer prediction plot with two rugs along the bottom: a red rug of men's ages just above a light blue rug of women's ages."}
+
+## R
+
+```{r}
+#| fig-alt: "The nicer prediction plot with two rugs along the bottom: a red rug of men's ages just above a light blue rug of women's ages."
+# 12.2.g - separate rugs for men (at y = 1.2) and women (at y = 0)
+nice_plot +
+  geom_point(data = filter(gss, woman == "Men"), aes(x = age_jitter, y = 1.2),
+             inherit.aes = FALSE, shape = "|", color = "red3") +
+  geom_point(data = filter(gss, woman == "Women"), aes(x = age_jitter, y = 0),
+             inherit.aes = FALSE, shape = "|", color = "skyblue") +
+  labs(title = "[12.2.g] Predicted Hourly Wages Based on Age of Worker")
+```
+
+:::

@@ -11,6 +11,7 @@ title: "4.1 Resources for Stata Graphics"
   - The two "visualization" cheat sheets are invaluable---I still use them all the time
   - The cheat sheet on "Plotting in Stata: Customizing Appearance" will save you many hours
     - E.g., Do you want a **medthin**, **medium**, or **medthick** line on your graph?
+- **R**: Posit's **ggplot2** cheat sheet is [available here](https://rstudio.github.io/cheatsheets/data-visualization.pdf)
 
 ## Commonly used graph options: titles
 
@@ -18,13 +19,18 @@ title: "4.1 Resources for Stata Graphics"
   - E.g., Change the title on any graph using **title( )**
   - You can change the *y*-axis title with **ytitle( )** and the *x*-axis title with **xtitle( )**
     - You can add a subtitle with **subtitle( )**
+- In R, set all of these in **labs( )**: **labs(title = , subtitle = , x = , y = )**
 - I usually put my titles in quotation marks to take advantage of the Stata do-file syntax highlighting
 
 ![](images/do-file-title-quotes.png){width=70% fig-alt="Screenshot of do-file code for graph 4.1.a in Stata's Do-file Editor, with the title text in quotation marks highlighted in a different color."}
 
 - Can split a title over multiple lines if each line is contained in quotation marks (see examples below)
+  - In R, put **\\n** where the new line should start
 
 ![](images/do-file-title-two-lines.png){width=70% fig-alt="Screenshot of do-file code for a two-line title: title with two quoted strings, Distribution of height and by gender."}
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -44,6 +50,35 @@ graph export "fig/dvs-4_1_a-kdensity_height.png", replace width(1400)
 
 ![](fig/dvs-4_1_a-kdensity_height.png){width=80% fig-alt="Kernel density lines of height in inches for men (red) and women (light blue); the women's distribution peaks near 64 inches and the men's near 70."}
 
+## R
+
+```{r}
+#| fig-alt: "Kernel density lines of height in inches for men (red) and women (light blue); the women's distribution peaks near 64 inches and the men's near 71."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# Add Health Wave 4 Data
+ah4 <- read_dta("https://tdmize.github.io/data/data/cda_ah4.dta") %>%
+  mutate(woman = factor(woman, levels = c(0, 1), labels = c("Men", "Women")))
+
+# 4.1.a
+ggplot(ah4, aes(x = height, color = woman)) +
+  geom_density(key_glyph = "path") +
+  labs(x = "Height in inches", y = "Density", color = "",
+       title = "[4.1.a] Distribution of height -- by gender")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *4.1.b - Illustrate two-line title
@@ -60,6 +95,19 @@ graph export "fig/dvs-4_1_b-kdensity_height-multiline_title.png", replace width(
 
 ![](fig/dvs-4_1_b-kdensity_height-multiline_title.png){width=80% fig-alt="The same height densities with the title on two lines: Distribution of height, then by gender."}
 
+## R
+
+```{r}
+#| fig-alt: "The same height densities with the title on two lines: Distribution of height, then by gender."
+# 4.1.b - Illustrate two-line title
+ggplot(ah4, aes(x = height, color = woman)) +
+  geom_density(key_glyph = "path") +
+  labs(x = "Height in inches", y = "Density", color = "",
+       title = "[4.1.b] Distribution of height\nby gender")
+```
+
+:::
+
 ## Commonly used graph options: axis labels
 
 - Stata will try to guess a reasonable axis label
@@ -75,6 +123,11 @@ graph export "fig/dvs-4_1_b-kdensity_height-multiline_title.png", replace width(
       - Which means *"start at 50, end at 80, and put a tick at every 5^th^ value in between"*
       - I.e., Both options above will produce identical axis labels
 - See more about customizing [axis labels here](https://www.stata.com/manuals/g-3axis_label_options.pdf)
+- In R, use **scale_x_continuous( )** and **scale_y_continuous( )**
+  - E.g., **scale_x_continuous(breaks = seq(50, 80, 5))**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -93,11 +146,28 @@ graph export "fig/dvs-4_1_c-kdensity_height-xlabel.png", replace width(1400)
 
 ![](fig/dvs-4_1_c-kdensity_height-xlabel.png){width=80% fig-alt="The same height densities with x-axis labels every 5 inches from 50 to 80."}
 
+## R
+
+```{r}
+#| fig-alt: "The same height densities with x-axis labels every 5 inches from 50 to 80."
+# 4.1.c - Show axis label customization
+ggplot(ah4, aes(x = height, color = woman)) +
+  geom_density(key_glyph = "path") +
+  scale_x_continuous(breaks = seq(50, 80, 5)) +
+  labs(x = "Height in inches", y = "Density", color = "",
+       title = "[4.1.c] Distribution of height -- by gender")
+```
+
+:::
+
 ## Labeling values of categorical variables on an axis
 
 - For categorical variables---and sometimes for specific values of a continuous variable---you want to label specific values of a variable with a name instead of the number value itself
   - Try making the graph first to see if they are already labeled; depends on the command
 - E.g., Consider self-rated health status:
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -105,8 +175,22 @@ fre health
 <</dd_do>>
 ```
 
+## R
+
+```{r}
+print_labels(ah4$health)    # values and their labels
+table(ah4$health)
+```
+
+:::
+
 - For this, specify the \# value and then the desired label in quotes
   - E.g., **xlabel(1 "Poor" 2 "Fair" 3 "Good" 4 "Very Good" 5 "Excellent")**
+- In R, give the values in **breaks =** and the names in **labels =**
+  - E.g., **scale_x_continuous(breaks = 1:5, labels = c("Poor", "Fair", "Good", "Very Good", "Excellent"))**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -122,12 +206,31 @@ graph export "fig/dvs-4_1_d-hist_health-xlabel_values.png", replace width(1400)
 
 ![](fig/dvs-4_1_d-hist_health-xlabel_values.png){width=80% fig-alt="Histogram of self-rated health with five narrow bars labeled Poor, Fair, Good, Very Good, and Excellent; Very Good is the tallest and Poor the shortest."}
 
+## R
+
+```{r}
+#| fig-alt: "Outline histogram of self-rated health with five bars labeled Poor, Fair, Good, Very Good, and Excellent; Very Good is the tallest (about 1,950) and Poor the shortest (about 55)."
+# 4.1.d - labeling values of a categorical variable on an axis
+ggplot(ah4, aes(x = health)) +
+  geom_histogram(binwidth = 1, fill = NA, color = "gray20") +
+  scale_x_continuous(breaks = 1:5,
+                     labels = c("Poor", "Fair", "Good", "Very Good", "Excellent")) +
+  labs(x = "Health SelfAssessment", y = "Frequency",
+       title = "[4.1.d] Distribution of self-rated health")
+```
+
+:::
+
 ## Mixing label types on an axis
 
 - Sometimes you want to mix names and number labels on an axis
 - E.g., For a continuous measure you may want to emphasize a few specific values as important or illustrative
 - You can mix different types of labels in a **xlabel( )** or **ylabel( )** command
+  - In R, the **labels =** list can mix numbers and words
 - E.g., see the **xlabel( )** option in [4.1.e] below:
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -147,6 +250,23 @@ graph export "fig/dvs-4_1_e-hist_mascSS.png", replace width(1400)
 
 ![](fig/dvs-4_1_e-hist_mascSS.png){width=80% fig-alt="Overlaid histograms of the masculinity scale from 0 to 100 for men (red) and women (light blue); women cluster at the feminine end and men at the masculine end. The x-axis shows numbers with the words Feminine at 10, Androgynous at 50, and Masculine at 90 in place of those numbers."}
 
+## R
+
+```{r}
+#| fig-alt: "Overlaid outline histograms of the masculinity scale from 0 to 100 for men (red) and women (light blue), as percents within each group; women cluster at the feminine end and men at the masculine end. The x-axis shows numbers with the words Feminine at 10, Androgynous at 50, and Masculine at 90 in place of those numbers."
+# 4.1.e - labeling only some values of a continuous measure
+ggplot(ah4, aes(x = mascSS, color = woman)) +
+  geom_histogram(aes(y = after_stat(density * width * 100)), binwidth = 2.5,
+                 fill = NA, position = "identity") +
+  scale_x_continuous(breaks = seq(0, 100, 10),
+                     labels = c(0, "Feminine", 20, 30, 40, "Androgynous",
+                                60, 70, 80, "Masculine", 100)) +
+  labs(x = "Masculinity Scale", y = "Percent", color = "",
+       title = "[4.1.e] Distribution of masculinity scale -- by gender identity")
+```
+
+:::
+
 ## Splitting axis labels on multiple lines
 
 - The graph above ([4.1.e]) looks nice but it would be nice to have the value itself in line with the other #s and the label below it
@@ -154,6 +274,10 @@ graph export "fig/dvs-4_1_e-hist_mascSS.png", replace width(1400)
   - Wrap the entirety of the label in **\`" "'**
   - Put each line of the label in quotes
 - E.g., Below I put the value itself, e.g. "10", in its own line, with additional labels placed under
+- In R, put **\\n** in the label where each new line should start: e.g., **"10\\nEmphasized\\nFemininity"**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -175,6 +299,24 @@ graph export "fig/dvs-4_1_f-hist_mascSS-twolines.png", replace width(1400)
 
 ![](fig/dvs-4_1_f-hist_mascSS-twolines.png){width=80% fig-alt="The same masculinity histograms with every number shown on the x-axis and extra label lines under 10 (Emphasized Femininity), 50 (Androgynous), and 90 (Hegemonic Masculinity)."}
 
+## R
+
+```{r}
+#| fig-alt: "The same masculinity histograms with every number shown on the x-axis and extra label lines under 10 (Emphasized Femininity), 50 (Androgynous), and 90 (Hegemonic Masculinity)."
+# 4.1.f - labeling only some values of a continuous measure; multiple lines
+ggplot(ah4, aes(x = mascSS, color = woman)) +
+  geom_histogram(aes(y = after_stat(density * width * 100)), binwidth = 2.5,
+                 fill = NA, position = "identity") +
+  scale_x_continuous(breaks = seq(0, 100, 10),
+                     labels = c(0, "10\nEmphasized\nFemininity", 20, 30, 40,
+                                "50\nAndrogynous", 60, 70, 80,
+                                "90\nHegemonic\nMasculinity", 100)) +
+  labs(x = "Masculinity Scale", y = "Percent", color = "",
+       title = "[4.1.f] Distribution of masculinity scale -- by gender identity")
+```
+
+:::
+
 ## Specifying how numbers are displayed / decimal places
 
 - Stata does not always use a consistent number of decimal places on axis labels
@@ -186,6 +328,11 @@ graph export "fig/dvs-4_1_f-hist_mascSS-twolines.png", replace width(1400)
       - Where ***d*** is the number of decimals to display
 - E.g., **format(%4.2f)** would have a single number left of the decimal place, a decimal point, and two decimals---for a total width of 4
 - Read about more [number format options here](https://www.stata.com/manuals13/dformat.pdf)
+- In R, **ggplot2** uses the same number of decimal places for every label by default
+  - To choose the number of decimals yourself: **labels = scales::label_number(accuracy = 0.01)**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -201,6 +348,23 @@ graph export "fig/dvs-4_1_g-kdensity_extraverSS.png", replace width(1400)
 
 ![](fig/dvs-4_1_g-kdensity_extraverSS.png){width=80% fig-alt="Kernel density of extraversion ratings from 0 to 4, peaking around 2.3; the y-axis labels run from 0 to .6 by .05 with an inconsistent number of decimal places (.05, .1, .15)."}
 
+## R
+
+```{r}
+#| fig-alt: "Kernel density of extraversion ratings from 0 to 4, peaking around 2.3; the y-axis labels run from 0.00 to 0.60 by 0.05, all with two decimal places."
+# 4.1.g - ggplot2 uses the same # of decimal places on every label by default
+ggplot(ah4, aes(x = extraverSS)) +
+  geom_density() +
+  scale_y_continuous(breaks = seq(0, .6, .05), limits = c(0, .6)) +
+  labs(x = "Extraversion scale", y = "Density",
+       title = "[4.1.g] Distribution of extraversion ratings")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *4.1.h - Default axis labels has inconsistent # of decimal places
@@ -215,11 +379,30 @@ graph export "fig/dvs-4_1_h-kdensity_extraverSS-format.png", replace width(1400)
 
 ![](fig/dvs-4_1_h-kdensity_extraverSS-format.png){width=80% fig-alt="The same extraversion density with every y-axis label shown with two decimal places, from 0.00 to 0.60."}
 
-## Customizing legends in Stata
+## R
+
+```{r}
+#| fig-alt: "The same extraversion density, with the two decimal places on the y-axis labels set by the code."
+# 4.1.h - choose the # of decimal places yourself
+ggplot(ah4, aes(x = extraverSS)) +
+  geom_density() +
+  scale_y_continuous(breaks = seq(0, .6, .05), limits = c(0, .6),
+                     labels = scales::label_number(accuracy = 0.01)) +
+  labs(x = "Extraversion scale", y = "Density",
+       title = "[4.1.h] Distribution of extraversion ratings")
+```
+
+:::
+
+## Customizing legends
 
 - It is important to have well-labeled variables so that legends are maximally helpful by default in Stata
   - I.e., Stata will usually grab the value labels on a variable for the legend
   - E.g., Instead of labeling a legend with 0 and 1 it would label it *Men* and *Women* for the *woman* variable
+- In R, **ggplot2** uses the labels of a factor variable; **as_factor( )** turns a Stata variable's value labels into a factor
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -228,7 +411,22 @@ fre woman
 <</dd_do>>
 ```
 
-### Customizing legends in Stata: position
+## R
+
+```{r}
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing() %>%
+  mutate(woman = as_factor(woman), degree = as_factor(degree)) %>%
+  droplevels() %>%                       # drop unused categories
+  filter(!is.na(degree), !is.na(wages))
+
+table(gss$woman)
+```
+
+:::
+
+### Customizing legends: position
 
 - The position of a legend is set by the graphics scheme
   - I like the legend to the bottom right of the graph, close to the data itself
@@ -247,6 +445,15 @@ fre woman
 - Use **title( )** within the legend command to add a title
 - These and more options shown in the examples below
 - Read about all [legend customization options here](https://www.stata.com/manuals13/g-3legend_options.pdf)
+- In R:
+  - The **cleanplots** theme puts the legend to the right of the graph; move it with **theme(legend.position = "bottom")**
+  - Set the \# of rows with **guides(fill = guide_legend(nrow = #))**
+  - Add a title with **labs(fill = "title")**; the **cleanplots** theme hides legend titles, so also add **theme(legend.title = element_text( ))**
+  - Change the legend labels with **scale_fill_discrete(labels = c("label", "label"))**
+  - Use **fill** for filled shapes like boxes and bars, and **color** for lines and points
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -261,6 +468,26 @@ graph export "fig/dvs-4_1_i-hbox_gender_degree.png", replace width(1400)
 ```
 
 ![](fig/dvs-4_1_i-hbox_gender_degree.png){width=80% fig-alt="Horizontal box plots of hourly wages by education with men in red and women in light blue, and the default legend (Men, Women) at the lower right."}
+
+## R
+
+```{r}
+#| fig-alt: "Horizontal box plots of hourly wages by education with men in red and women in light blue, and the default legend (Men, Women) at the right."
+# 4.1.i - default legend
+# reverse = TRUE lists the first category on top, matching the legend
+ggplot(gss, aes(x = wages, y = degree, fill = woman)) +
+  geom_boxplot(position = position_dodge2(reverse = TRUE)) +
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(breaks = seq(0, 70, 10)) +
+  labs(x = "Hourly Wages", y = "", fill = "",
+       title = "[4.1.i] Hourly Wages Based on Educational Attainment & Gender",
+       subtitle = "Default legend")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -277,6 +504,26 @@ graph export "fig/dvs-4_1_j-hbox_gender_degree.png", replace width(1400)
 
 ![](fig/dvs-4_1_j-hbox_gender_degree.png){width=80% fig-alt="The same box plots with the legend titled Gender."}
 
+## R
+
+```{r}
+#| fig-alt: "The same box plots with the legend titled Gender."
+# 4.1.j - add a title to the legend
+ggplot(gss, aes(x = wages, y = degree, fill = woman)) +
+  geom_boxplot(position = position_dodge2(reverse = TRUE)) +
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(breaks = seq(0, 70, 10)) +
+  theme(legend.title = element_text()) +
+  labs(x = "Hourly Wages", y = "", fill = "Gender",
+       title = "[4.1.j] Hourly Wages Based on Educational Attainment & Gender",
+       subtitle = "Add a legend title")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *4.1.k - Move the legend to bottom of graph; # is based on clock position
@@ -291,6 +538,26 @@ graph export "fig/dvs-4_1_k-hbox_gender_degree.png", replace width(1400)
 ```
 
 ![](fig/dvs-4_1_k-hbox_gender_degree.png){width=80% fig-alt="The same box plots with the legend moved below the graph, with Men and Women on two rows."}
+
+## R
+
+```{r}
+#| fig-alt: "The same box plots with the legend moved below the graph, with Men and Women on a single row."
+# 4.1.k - Move the legend to bottom of graph
+ggplot(gss, aes(x = wages, y = degree, fill = woman)) +
+  geom_boxplot(position = position_dodge2(reverse = TRUE)) +
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(breaks = seq(0, 70, 10)) +
+  theme(legend.position = "bottom") +
+  labs(x = "Hourly Wages", y = "", fill = "",
+       title = "[4.1.k] Hourly Wages Based on Educational Attainment & Gender",
+       subtitle = "Move legend to bottom of graph")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -307,6 +574,15 @@ graph export "fig/dvs-4_1_l-hbox_gender_degree.png", replace width(1400)
 
 ![](fig/dvs-4_1_l-hbox_gender_degree.png){width=80% fig-alt="The same box plots with the legend below the graph on a single row."}
 
+## R
+
+**ggplot2** already puts a legend at the bottom on a single row (see [4.1.k]). To choose the number of rows yourself, add **guides(fill = guide_legend(nrow = #))**.
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *4.1.m - Change the legend labels with "order"
@@ -321,3 +597,20 @@ graph export "fig/dvs-4_1_m-hbox_gender_degree.png", replace width(1400)
 ```
 
 ![](fig/dvs-4_1_m-hbox_gender_degree.png){width=80% fig-alt="The same box plots with the legend labels changed to Men = 0 and Women = 1."}
+
+## R
+
+```{r}
+#| fig-alt: "The same box plots with the legend labels changed to Men = 0 and Women = 1."
+# 4.1.m - Change the legend labels
+ggplot(gss, aes(x = wages, y = degree, fill = woman)) +
+  geom_boxplot(position = position_dodge2(reverse = TRUE)) +
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(breaks = seq(0, 70, 10)) +
+  scale_fill_discrete(labels = c("Men = 0", "Women = 1")) +
+  labs(x = "Hourly Wages", y = "", fill = "",
+       title = "[4.1.m] Hourly Wages Based on Educational Attainment & Gender",
+       subtitle = "Change legend labels")
+```
+
+:::

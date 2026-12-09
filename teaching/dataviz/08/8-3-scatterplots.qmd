@@ -18,6 +18,10 @@ title: "8.3 Plotting Change Over Time with Scatterplots"
 - The **[pcycle( )](https://www.stata.com/manuals/g-3advanced_options.pdf)** option is used so that the colors of the lines match up with the color of the scatterplot points
   - **pcycle(5)** tells Stata to cycle back through its colors after the 5^th^ plot
     - For this reason, I have ordered the five scatterplots first, followed by the five fitted lines *in the same order*
+- In R, reshape the data to long form (one row per year and group) and put the group in **color =**; **geom_point( )** and **geom_smooth( )** then use matching colors automatically
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/gss", clear
@@ -105,6 +109,40 @@ Total                |      56375     100.00
 
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(patchwork)          # combine separate graphs into one
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing() %>%
+  filter(year >= 1976)
+summary(select(gss, starts_with("spk")))
+
+# Proportion supporting free speech for each group in each year, in long form
+speech <- gss %>%
+  group_by(year) %>%
+  summarise(across(c(spkcom, spkmil, spkhomo, spkrac, spkath), ~ mean(.x, na.rm = TRUE))) %>%
+  tidyr::pivot_longer(-year, names_to = "group", values_to = "support") %>%
+  mutate(group = factor(group, levels = c("spkcom", "spkmil", "spkhomo", "spkrac", "spkath"),
+                        labels = c("Communist", "Militarist", "Gay Man", "Racist", "Antitheist")))
+head(speech)
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *8.3.a
 . *Different markers so is easily distinguished in color or b&w
@@ -129,6 +167,23 @@ Total                |      56375     100.00
 
 ![](fig/dvs-8_3_a-trend_time-5_trends.png){width=80% fig-alt="Scatterplot of the proportion supporting free speech in each survey year from 1976 to 2016 for five groups, with a different marker and a smoothed line for each: support for a gay man rises from about .65 to .89 and for an antitheist from about .64 to .80, support for a communist and a militarist rise from about .56 to .70, and support for a racist stays near .60 to .63."}
 
+## R
+
+```{r}
+#| fig-alt: "Scatterplot of the proportion supporting free speech in each survey year from 1976 to 2016 for five groups, with a different color and marker and a smoothed line for each: support for a gay man rises from about .64 to .90 and for an antitheist from about .63 to .80, support for a communist and a militarist rise from about .55 to .70, and support for a racist stays near .60 to .63."
+# 8.3.a - Different markers so is easily distinguished in color or b&w
+ggplot(speech, aes(x = year, y = support, color = group, shape = group)) +
+  geom_point() +
+  geom_smooth(method = "loess", se = FALSE) +
+  scale_x_continuous(breaks = seq(1976, 2016, 5)) +
+  scale_y_continuous(breaks = seq(.5, 1, .1), limits = c(.5, 1)) +
+  theme(legend.position = "bottom") +
+  labs(x = "", y = "% Support Free Speech", color = "", shape = "",
+       title = "[8.3.a] Trends in Support for Free Speech for Each Group: 1976-2016")
+```
+
+:::
+
 ## Fading out aspects of a graph
 
 - On the plot below, I have faded out the color of the scatterplot point by adjusting the color intensity
@@ -136,6 +191,10 @@ Total                |      56375     100.00
     - E.g., Specifying **color(blue)** = **color(blue\*1)**
   - For more intense colors, specify a number \> 1; to lessen intensity and "fade out" colors, specify a number \< 1
     - E.g., **col(\*.3)** would make a color only 30% of its original intensity
+- In R, fade out points or lines with **alpha =** (0 = invisible to 1 = solid)
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *8.3.b
@@ -161,7 +220,27 @@ Total                |      56375     100.00
 
 ![](fig/dvs-8_3_b-trend_time-5_trends-faded.png){width=80% fig-alt="The same trends with the yearly points faded to pale dots and the five smoothed lines drawn thicker, so the trends stand out."}
 
+## R
+
+```{r}
+#| fig-alt: "The same trends with the yearly points faded to pale dots and the five smoothed lines drawn thicker, so the trends stand out."
+# 8.3.b - Fade out points to emphasize lines
+ggplot(speech, aes(x = year, y = support, color = group)) +
+  geom_point(alpha = .3) +
+  geom_smooth(method = "loess", se = FALSE, linewidth = 1.5) +
+  scale_x_continuous(breaks = seq(1976, 2016, 5)) +
+  scale_y_continuous(breaks = seq(.5, .9, .1)) +
+  theme(legend.position = "bottom") +
+  labs(x = "", y = "% Support Free Speech", color = "",
+       title = "[8.3.b] Trends in Support for Free Speech for Each Group: 1976-2016")
+```
+
+:::
+
 - The example below fades out all aspects except for a single line to emphasize one effect (or lack thereof)
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *8.3.c
@@ -187,6 +266,26 @@ Total                |      56375     100.00
 
 ![](fig/dvs-8_3_c-trend_time-5_trends-highlight.png){width=80% fig-alt="The same graph with every group faded to very pale colors except support for a racist, drawn as a darker gray dashed line with gray points that stays nearly flat around .60 to .63 from 1976 to 2016."}
 
+## R
+
+```{r}
+#| fig-alt: "The same graph with every group drawn in very pale gray except support for a racist, drawn as a dark gray line with gray points that stays nearly flat around .60 to .63 from 1976 to 2016."
+# 8.3.c - Fade out all but line of primary interest
+ggplot(speech, aes(x = year, y = support, color = group)) +
+  geom_point(alpha = .5) +
+  geom_smooth(method = "loess", se = FALSE, linewidth = 1.5) +
+  scale_color_manual(values = c(Communist = "gray90", Militarist = "gray90",
+                                `Gay Man` = "gray90", Racist = "gray30",
+                                Antitheist = "gray90")) +
+  scale_x_continuous(breaks = seq(1976, 2016, 5)) +
+  scale_y_continuous(breaks = seq(.5, .9, .1)) +
+  theme(legend.position = "bottom") +
+  labs(x = "", y = "% Support Free Speech", color = "",
+       title = "[8.3.c] Trends in Support for Free Speech for Each Group: 1976-2016")
+```
+
+:::
+
 ## Combining multiple graphs in Stata
 
 - It is very easy to combine multiple graphs into a single graph
@@ -195,6 +294,12 @@ Total                |      56375     100.00
     - **Step 2**: Combine graphs with the [**graph combine**](https://www.stata.com/manuals13/g-2graphcombine.pdf) command
       - The **rows( )** and **cols( )** options are helpful to control how the combined graphs are aligned
         - NOTE: The user-written command **grc1leg** is used to get a common legend across graphs. Otherwise, it is identical to **graph combine**
+- In R, the **patchwork** package combines separately made **ggplot2** graphs: e.g., **p1 + p2 + p3**
+  - **plot_layout(guides = "collect")** gives the combined graph a single legend
+  - When each panel is the same graph for a different group, **facet_wrap( )** is simpler
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/gss", clear
@@ -239,6 +344,42 @@ Total                |      56375     100.00
 
 ```
 
+## R
+
+```{r}
+# The same trend data separately for each political view
+speech_views <- gss %>%
+  filter(!is.na(polviews3)) %>%
+  mutate(polviews3 = as_factor(polviews3)) %>%
+  droplevels() %>%
+  group_by(polviews3, year) %>%
+  summarise(across(c(spkcom, spkmil, spkhomo, spkrac, spkath), ~ mean(.x, na.rm = TRUE)),
+            .groups = "drop") %>%
+  tidyr::pivot_longer(c(spkcom, spkmil, spkhomo, spkrac, spkath),
+                      names_to = "group", values_to = "support") %>%
+  mutate(group = factor(group, levels = c("spkcom", "spkmil", "spkhomo", "spkrac", "spkath"),
+                        labels = c("Communist", "Militarist", "Gay Man", "Racist", "Antitheist")))
+
+# A function that makes the trend graph for one political view
+trend_graph <- function(view) {
+  ggplot(filter(speech_views, polviews3 == view),
+         aes(x = year, y = support, color = group)) +
+    geom_smooth(method = "loess", se = FALSE, linewidth = 1.5) +
+    scale_x_continuous(breaks = seq(1976, 2016, 10)) +
+    scale_y_continuous(breaks = seq(.5, 1, .1), limits = c(.5, 1)) +
+    theme(legend.position = "bottom") +
+    labs(x = "", y = "", color = "", title = view)
+}
+lib <- trend_graph("Liberal")
+mod <- trend_graph("Moderate")
+con <- trend_graph("Conservative")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *8.3.d - Combine into one graph with separate panels for political view
 . graph combine lib mod con, row(1) ///
@@ -249,7 +390,22 @@ Total                |      56375     100.00
 
 ![](fig/dvs-8_3_d-trend_time-3_panels.png){width=80% fig-alt="Three panels side by side (Liberals, Moderates, Conservatives), each with five smoothed trend lines of support for free speech from 1976 to 2016 and its own small legend underneath; in every panel support for a gay man rises the most and support for a racist is lowest by 2016."}
 
+## R
+
+```{r}
+#| fig-alt: "Three panels side by side (Liberal, Moderate, Conservative), each with five smoothed trend lines of support for free speech from 1976 to 2016 and its own legend underneath, so the three legends crowd into each other; in every panel support for a gay man rises the most and support for a racist is lowest by 2016."
+#| fig-width: 12
+# 8.3.d - Combine into one graph with separate panels for political view
+lib + mod + con +
+  plot_annotation(title = "[8.3.d] Proportion Who Support Free Speech for Each Group")
+```
+
+:::
+
 - Repeated legend is unnecessary and hard to read
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *8.3.e - The grc1leg command lets you have a single legend
@@ -260,6 +416,20 @@ Total                |      56375     100.00
 ```
 
 ![](fig/dvs-8_3_e-trend_time-3_panels.png){width=80% fig-alt="The same three panels in a wider graph with a single shared legend at the bottom (Communist red, Militarist light blue, Gay Man black, Racist gray, Antitheist purple)."}
+
+## R
+
+```{r}
+#| fig-alt: "The same three panels with a single shared legend at the bottom (Communist red, Militarist light blue, Gay Man black, Racist gray, Antitheist purple)."
+#| fig-width: 12
+# 8.3.e - guides = "collect" gives a single legend
+lib + mod + con +
+  plot_layout(guides = "collect") +
+  plot_annotation(title = "[8.3.e] Proportion Who Support Free Speech for Each Group") &
+  theme(legend.position = "bottom")
+```
+
+:::
 
 ### Published example
 

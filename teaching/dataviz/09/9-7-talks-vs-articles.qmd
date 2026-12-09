@@ -20,6 +20,10 @@ title: "9.7 General Advice: Talks vs Articles"
     - E.g., **scale(1.2)** would increase all fonts by 20%
 - I find **scale(1.1)** or **scale(1.2)** to be sufficient for most graphs I use in talks
   - Any larger and the ratio between parts of the graph looks weird
+- In R, change the size of all the text in **theme( )**: e.g., **theme(text = element_text(size = 12 * 1.2))** makes the text 20% larger than the **cleanplots** default of 12
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/gss", clear
@@ -53,6 +57,47 @@ Variables that uniquely identify margins: age woman
 
 ![](fig/dvs-9_6_h-scale_1.png){width=80% fig-alt="Predicted hourly wages by age for men (red) and women (light blue) with dashed confidence intervals and the subtitle Default option scale(1); the axis labels and legend are fairly small."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted hourly wages by age for men (red) and women (light blue) with confidence bands, using the default text size; wages peak in the mid-50s at about 23 dollars for men and 17 dollars for women."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing() %>%
+  filter(year >= 2000, employed == 1) %>%
+  mutate(woman = as_factor(woman), college = as_factor(college), race = as_factor(race)) %>%
+  droplevels()
+
+wage_model <- lm(wages ~ poly(age, 2, raw = TRUE) * woman + college + race, data = gss)
+
+wage_plot <- plot_predictions(wage_model, by = c("age", "woman"),
+                              newdata = datagrid(age = seq(18, 90, 2), woman = unique,
+                                                 grid_type = "counterfactual")) +
+  scale_x_continuous(breaks = seq(20, 90, 10)) +
+  scale_y_continuous(breaks = seq(0, 30, 5)) +
+  labs(x = "Age in Years", y = "Hourly Wages", color = "", fill = "")
+
+# 9.6.h - default text size (12 for cleanplots)
+wage_plot +
+  labs(title = "[9.6.h] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Default text size")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . marginsplot, plotopts(msym(none)) xlab(20(10)90) ylab(0(5)30) ///
 >     recastci(rline) ciopts(lpat(dash) col(gs12)) ///
@@ -66,6 +111,19 @@ Variables that uniquely identify margins: age woman
 ```
 
 ![](fig/dvs-9_6_i-scale_1_2.png){width=80% fig-alt="The same graph with scale(1.2): the title, axis labels, axis titles, and legend are all 20 percent larger."}
+
+## R
+
+```{r}
+#| fig-alt: "The same graph of predicted wages by age with all the text 20% larger."
+# 9.6.i - all text 20% larger
+wage_plot +
+  theme(text = element_text(size = 12 * 1.2)) +
+  labs(title = "[9.6.i] Predicted Hourly Wages Based on Age of Worker",
+       subtitle = "Increase text size by 20%")
+```
+
+:::
 
 ## Talks vs articles
 

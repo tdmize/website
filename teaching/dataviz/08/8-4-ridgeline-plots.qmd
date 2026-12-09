@@ -27,7 +27,7 @@ title: "8.4 Ridgeline Plots AKA Joy Plots"
 :::
 ::::
 
-## Making ridgeline/joy plots in Stata
+## Making ridgeline/joy plots in Stata and R
 
 - The plot on the Joy Division album cover is a stacked line chart
 - More often, use a "filled" plot (looks like a colored-in kernel density plot) based on some smoothed relationship between *x* (e.g., time) and *y*
@@ -41,9 +41,14 @@ ridgeline y, by(group) time(x)
 ```
 
 - Where *x* is usually time and *group* is a nominal grouping variable
+- In R, **geom_ridgeline( )** from the **ggridges** package draws one ridge per group, with the height of each ridge given by the **height =** aesthetic
+  - Below, I add up the cases in each month and divide by each country's highest month (similar to **norm(local)** in Stata)
 - I've found these graphs save better as .png's than as .emf's
 - Getting date and time variables setup in Stata can be tricky
   - See [details and a guide here](https://www.stata.com/manuals13/u24.pdf)
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *Examples in this section based on: https://github.com/asjadnaqvi/stata-joyplo
@@ -100,6 +105,38 @@ Valid   Austria         |       1285       3.70       3.70       3.70
 
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(ggridges)           # ridgeline plots
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# Load data | covid cases in Europe from 2020 - 2023
+covid <- read_dta("https://tdmize.github.io/data/data/covid_cases_europe.dta")
+summary(select(covid, date, new_cases))
+table(covid$country)
+
+# Cases in each month, divided by each country's highest month
+monthly <- covid %>%
+  mutate(month = as.Date(cut(date, "month"))) %>%
+  group_by(country, month) %>%
+  summarise(cases = sum(new_cases, na.rm = TRUE), .groups = "drop_last") %>%
+  mutate(height = cases / max(cases)) %>%
+  ungroup()
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *NOTE: specifying a small bandwidth and distributions normalized locally
 . *   to match the guide linked above. You may want to tweak these options
@@ -117,6 +154,22 @@ Valid   Austria         |       1285       3.70       3.70       3.70
 
 ![](fig/dvs-8_4_a-ridgeline_plot-COVID.png){width=80% fig-alt="Ridgeline plot of new COVID-19 cases from January 2020 to July 2023 for 27 European countries (Austria at the bottom to Sweden at the top): one filled, outlined density per country in the graph scheme's colors (blue, orange, green, red, purple, brown, pink, and so on), which repeat up the plot; most countries peak in early 2022."}
 
+## R
+
+```{r}
+#| fig-alt: "Ridgeline plot of monthly COVID-19 cases from January 2020 to July 2023 for 27 European countries (Austria at the bottom to Sweden at the top): one filled ridge per country with a black outline, in a rainbow of default colors; nearly every country peaks around January 2022."
+#| fig-height: 7
+# 8.4.a - default plot with filled in distributions
+# scale = 1.5 lets each ridge overlap the one above it
+ggplot(monthly, aes(x = month, y = country, height = height, fill = country)) +
+  geom_ridgeline(scale = 1.5) +
+  scale_fill_hue(guide = "none") +
+  labs(x = "", y = "",
+       title = "[8.4.a] Ridgeline plot of COVID-19 cases over time in different countries")
+```
+
+:::
+
 ## Customizing with the ridgeline command
 
 - **ridgeline** is drawing both a line plot and filling in the area
@@ -130,6 +183,10 @@ Valid   Austria         |       1285       3.70       3.70       3.70
     - I could not find a way to overrule the line drawing options to make all lines solid
       - Easy solution: temporarily use a different scheme for just that plot using the **scheme( )** option
         - The **scheme(white_tableau)** option works well
+- In R, the fill colors are set with a **scale_fill_** function, **color = NA** omits the outline, and **fill = NA** draws only the lines
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *8.4.b - omit line at top of each distribution
@@ -142,6 +199,24 @@ Valid   Austria         |       1285       3.70       3.70       3.70
 
 ![](fig/dvs-8_4_b-ridgeline_plot-COVID.png){width=80% fig-alt="The same ridgeline plot without the outline on top of each filled density."}
 
+## R
+
+```{r}
+#| fig-alt: "The same ridgeline plot without the outline on top of each filled ridge; months with almost no cases leave gaps along each country's baseline."
+#| fig-height: 7
+# 8.4.b - omit line at top of each distribution
+ggplot(monthly, aes(x = month, y = country, height = height, fill = country)) +
+  geom_ridgeline(scale = 1.5, color = NA) +
+  scale_fill_hue(guide = "none") +
+  labs(x = "", y = "",
+       title = "[8.4.b] Ridgeline plot of COVID-19 cases over time in different countries")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *8.4.c - Use a different color scheme from colorpalette; a rainbow palette
 . ridgeline new_cases, by(country) time(date) lcol(none) palette(tol PuRd) ///
@@ -152,6 +227,24 @@ Valid   Austria         |       1285       3.70       3.70       3.70
 ```
 
 ![](fig/dvs-8_4_c-ridgeline_plot-COVID.png){width=80% fig-alt="The ridgeline plot with the tol PuRd rainbow palette: purple and blue for the countries at the bottom through teal, green, and yellow to orange and red at the top."}
+
+## R
+
+```{r}
+#| fig-alt: "The ridgeline plot in the turbo rainbow palette: dark purple and blue for the countries at the bottom through teal, green, and yellow to orange and dark red at the top."
+#| fig-height: 7
+# 8.4.c - Use a rainbow palette (turbo, one of the viridis palettes)
+ggplot(monthly, aes(x = month, y = country, height = height, fill = country)) +
+  geom_ridgeline(scale = 1.5, color = NA) +
+  scale_fill_viridis_d(option = "turbo", guide = "none") +
+  labs(x = "", y = "",
+       title = "[8.4.c] Ridgeline plot of COVID-19 cases over time in different countries")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *8.4.d - draw only lines instead of filling in distributions
@@ -164,6 +257,24 @@ Valid   Austria         |       1285       3.70       3.70       3.70
 
 ![](fig/dvs-8_4_d-ridgeline_plot-COVID.png){width=80% fig-alt="The ridgeline plot drawn as unfilled colored lines; some countries' lines are dashed or dotted because the graph scheme cycles through line patterns."}
 
+## R
+
+```{r}
+#| fig-alt: "The ridgeline plot drawn as unfilled solid colored lines, one per country."
+#| fig-height: 7
+# 8.4.d - draw only lines instead of filling in distributions
+ggplot(monthly, aes(x = month, y = country, height = height, color = country)) +
+  geom_ridgeline(scale = 1.5, fill = NA) +
+  scale_color_hue(guide = "none") +
+  labs(x = "", y = "",
+       title = "[8.4.d] Ridgeline plot of COVID-19 cases over time in different countries")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *8.4.e - Use white_tableau scheme for all solid lines
 . ridgeline new_cases, by(country) time(date) lines scheme(white_tableau) ///
@@ -175,6 +286,12 @@ Valid   Austria         |       1285       3.70       3.70       3.70
 
 ![](fig/dvs-8_4_e-ridgeline_plot-COVID.png){width=80% fig-alt="The line-only ridgeline plot drawn with the white_tableau scheme, so every country's line is solid."}
 
+## R
+
+In R, the lines in [8.4.d] are already all solid.
+
+:::
+
 ## Changing background color
 
 - I generally dislike dark backgrounds on plots; [**cleanplots**](../../../software/cleanplots/index.qmd) defaults to a white background
@@ -184,6 +301,10 @@ Valid   Austria         |       1285       3.70       3.70       3.70
   - Solution: use a custom scheme designed to work with a dark background
   - E.g., The [**neon** scheme](https://github.com/asjadnaqvi/Stata-schemes) is quite good
     - Use **scheme(neon)** on the specific graph you want to change
+- In R, change the background and the text colors together in **theme( )**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *8.4.f - Use a different color scheme from colorpalette.
@@ -198,7 +319,30 @@ Valid   Austria         |       1285       3.70       3.70       3.70
 
 ![](fig/dvs-8_4_f-ridgeline_plot-COVID.png){width=80% fig-alt="The filled ridgeline plot on a black background with the neon scheme, white title and country labels, and the same tol PuRd rainbow colors, from purple at the bottom through blue, green, and yellow to red at the top."}
 
+## R
+
+```{r}
+#| fig-alt: "The filled ridgeline plot in the turbo rainbow colors on a black background, with white title and country labels and dark gray grid lines."
+#| fig-height: 7
+# 8.4.f - dark background; text and grid lines changed to work with it
+ggplot(monthly, aes(x = month, y = country, height = height, fill = country)) +
+  geom_ridgeline(scale = 1.5, color = NA) +
+  scale_fill_viridis_d(option = "turbo", guide = "none") +
+  theme(plot.background = element_rect(fill = "black"),
+        panel.background = element_rect(fill = "black"),
+        text = element_text(color = "white"),
+        axis.text = element_text(color = "white"),
+        panel.grid = element_line(color = "gray30")) +
+  labs(x = "", y = "",
+       title = "[8.4.f] Ridgeline plot of COVID-19 cases over time in different countries")
+```
+
+:::
+
 - This isn't actually the most effective graph. But fun!
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *8.4.g - Just for fun -- one mimicking the Joy Division album cover
@@ -213,3 +357,26 @@ Valid   Austria         |       1285       3.70       3.70       3.70
 ```
 
 ![](fig/dvs-8_4_g-ridgeline_plot-COVID.png){width=80% fig-alt="Ridgeline plot styled like the Joy Division album cover: thin white lines filled in black on a black background, one per country with no labels, under the bold title [8.4.g] The Joy Division look."}
+
+## R
+
+```{r}
+#| fig-alt: "Ridgeline plot styled like the Joy Division album cover: thin white lines filled in black on a black background, one per country from mid 2021 on, with no labels, under the bold title [8.4.g] The Joy Division look."
+#| fig-height: 7
+# 8.4.g - Just for fun -- one mimicking the Joy Division album cover
+# Reversing the country order draws the top ridge first, so each ridge's black
+# fill hides the ones behind it; limits = rev keeps the same top-to-bottom order
+joy <- monthly %>%
+  filter(month > as.Date("2021-05-01")) %>%
+  mutate(country = factor(country, levels = rev(sort(unique(country)))))
+
+ggplot(joy, aes(x = month, y = country, height = height)) +
+  geom_ridgeline(scale = 4, fill = "black", color = "white", linewidth = .3) +
+  scale_y_discrete(limits = rev) +
+  theme_void() +
+  theme(plot.background = element_rect(fill = "black"),
+        plot.title = element_text(color = "white", face = "bold")) +
+  labs(title = "[8.4.g] The Joy Division look")
+```
+
+:::

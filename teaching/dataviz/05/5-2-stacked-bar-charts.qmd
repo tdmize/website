@@ -17,13 +17,18 @@ Read more about W.E.B. DuBois's pioneering data visualizations [here](https://ww
 
 ![](images/causes-of-death-stacked-bars.png){width=80% fig-alt="Our World in Data chart Causes of death in the US: four 100 percent stacked bars comparing the share of deaths from each cause with the share of Google searches and New York Times and Guardian coverage; heart disease and cancer dominate deaths, while homicide and terrorism dominate media coverage."}
 
-## catplot for stacked bar charts in Stata
+## Stacked bar charts in Stata and R
 
 - [**catplot**](http://fmwww.bc.edu/RePEc/bocode/c/catplot.html) creates bar charts tailored to categorical *y* variables
   - [Excellent overview of **catplot**](https://sscc.wisc.edu/sscc/pubs/stata_bar_graphs.htm) with many examples
 - To create a stacked bar chart specify *y* and *x* variables and add option **stack** and **asyvars**
   - Default is to plot counts (frequencies) of each category of *y*
   - Often useful to instead plot % within each category of *x* with **percent(*x_var*)** option
+- In R, use **geom_bar( )** with the *y* variable in **fill =** and the *x* variable on the other axis
+  - **position = "fill"** stacks the bars to 100% within each category of *x*
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/cda_gss", clear
@@ -46,6 +51,42 @@ Read more about W.E.B. DuBois's pioneering data visualizations [here](https://ww
 
 ![](fig/dvs-5_2_a-stacked_bar_chart-LGB_attitudes.png){width=80% fig-alt="Horizontal stacked bars for each GSS year from 2010 to 2021 showing the percent saying same-gender relationships are always wrong (red), almost always wrong, wrong only sometimes, and not wrong at all (black). The red segment shrinks from about 45 percent in 2010 to about 27 percent in 2021."}
 
+## R
+
+```{r}
+#| fig-alt: "Horizontal 100 percent stacked bars for each GSS year from 2010 to 2021 showing the percent saying same-gender relationships are always wrong (red), almost always wrong (light blue), wrong only sometimes (dark gray), and not wrong at all (gray). The red segment shrinks from about 45 percent in 2010 to about 27 percent in 2021."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/cda_gss.dta") %>%
+  zap_missing() %>%
+  filter(year >= 2010) %>%
+  mutate(samesexop = as_factor(samesexop), degree = as_factor(degree),
+         year = factor(year)) %>%
+  droplevels()
+
+# 5.2.a - position = "fill" gives the % within each year
+# reverse = TRUE stacks the first category on the left
+ggplot(filter(gss, !is.na(samesexop)), aes(y = year, fill = samesexop)) +
+  geom_bar(position = position_fill(reverse = TRUE), width = .6) +
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(labels = scales::label_percent()) +
+  labs(x = "% holding that opinion", y = "", fill = "",
+       title = "[5.2.a] Changing Attitudes About Same-Gender Relationships: 2010-2021 GSS")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *5.2.b Change to an ordinal color scheme
 . catplot, over(samesexop) over(year) stack asyvars percent(year) ///
@@ -61,10 +102,29 @@ Read more about W.E.B. DuBois's pioneering data visualizations [here](https://ww
 
 ![](fig/dvs-5_2_b-stacked_bar_chart-LGB_attitudes.png){width=80% fig-alt="The same stacked bars in ordered shades from black (always wrong) to light gray (not wrong at all)."}
 
+## R
+
+```{r}
+#| fig-alt: "The same stacked bars in ordered shades from black (always wrong) to light gray (not wrong at all)."
+# 5.2.b Change to an ordinal color scheme
+ggplot(filter(gss, !is.na(samesexop)), aes(y = year, fill = samesexop)) +
+  geom_bar(position = position_fill(reverse = TRUE), width = .6) +
+  scale_fill_manual(values = c("black", "gray30", "gray60", "gray80")) +
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(labels = scales::label_percent()) +
+  labs(x = "% holding that opinion", y = "", fill = "",
+       title = "[5.2.b] Changing Attitudes About Same-Gender Relationships: 2010-2021 GSS")
+```
+
+:::
+
 ## Problematic stacked bar charts
 
 - As with a pie chart, a stacked bar chart only really works to show parts of a whole
   - I.e., Each section in the bar should add up to 100%
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *5.2.c - Illustration stacks don't work unless it shows parts of a whole.
@@ -81,6 +141,36 @@ Read more about W.E.B. DuBois's pioneering data visualizations [here](https://ww
 
 ![](fig/dvs-5_2_c-stacked_bar_chart-free_speech.png){width=80% fig-alt="Horizontal stacked bars for five education levels, each stacking the proportions supporting free speech for six groups, so the bars run from about 3 to about 5 on a cumulative axis with no meaningful total."}
 
+## R
+
+```{r}
+#| fig-alt: "Horizontal stacked bars for five education levels, each stacking the proportions supporting free speech for six groups (LGB, Communist, Racist, Atheist, Militarist, Muslim), so the bars run from about 3 to about 5 on a cumulative axis with no meaningful total."
+# Proportion supporting free speech for each topic within each degree,
+# reshaped to long form (one row per degree and topic) for ggplot2
+speech <- gss %>%
+  filter(!is.na(degree)) %>%
+  group_by(degree) %>%
+  summarise(across(c(spkhomo, spkcom, spkrac, spkath, spkmil, spkmslm),
+                   ~ mean(.x, na.rm = TRUE))) %>%
+  tidyr::pivot_longer(-degree, names_to = "topic", values_to = "prop") %>%
+  mutate(topic = factor(topic,
+                        levels = c("spkhomo", "spkcom", "spkrac", "spkath", "spkmil", "spkmslm"),
+                        labels = c("LGB", "Communist", "Racist", "Atheist", "Militarist", "Muslim")))
+
+# 5.2.c - Illustration stacks don't work unless it shows parts of a whole
+ggplot(speech, aes(x = prop, y = degree, fill = topic)) +
+  geom_col(position = position_stack(reverse = TRUE), width = .6) +
+  scale_y_discrete(limits = rev) +
+  theme(legend.title = element_text()) +
+  labs(x = "Cumulative support for free speech topics", y = "", fill = "Free Speech Issue",
+       title = "[5.2.c] Proportion supporting free speech right across topics, by education")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *5.2.d - Same graph as above, but with multiple bars with same baseline
 . graph hbar spkhomo spkcom spkrac spkath spkmil spkmslm, ///
@@ -95,6 +185,22 @@ Read more about W.E.B. DuBois's pioneering data visualizations [here](https://ww
 ```
 
 ![](fig/dvs-5_2_d-multiple_bar_chart-free_speech.png){width=80% fig-alt="The same proportions as separate horizontal bars from a common zero baseline, six bars per education level; support rises with education for every topic and is highest for LGB speech."}
+
+## R
+
+```{r}
+#| fig-alt: "The same proportions as separate horizontal bars from a common zero baseline, six bars per education level in the same colors; support rises with education for every topic and is highest for LGB speech and lowest for Muslim speech."
+#| fig-height: 7
+# 5.2.d - Same graph as above, but with multiple bars with same baseline
+ggplot(speech, aes(x = prop, y = degree, fill = topic)) +
+  geom_col(position = position_dodge2(reverse = TRUE), width = .8) +
+  scale_y_discrete(limits = rev) +
+  theme(legend.title = element_text()) +
+  labs(x = "Pr(Support free speech)", y = "", fill = "Free Speech Issue",
+       title = "[5.2.d] Proportion supporting free speech right across topics, by education")
+```
+
+:::
 
 ### Bad graph levity
 

@@ -19,6 +19,9 @@ title: "15.2 Binned Scatterplots"
 
 *The rest of this page uses restricted-access data (the HILDA survey), so the data file is not available to download.*
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do: quietly>>
 global dv15_dir "`c(pwd)'"
@@ -43,7 +46,31 @@ graph export "fig/dvs-15_2_a-scatter-PHscale_age.png", replace width(1400)
 
 ![](fig/dvs-15_2_a-scatter-PHscale_age.png){width=80% fig-alt="Scatterplot of physical health by age with so many points that it is a solid red mass covering nearly the whole plot, so no relationship can be seen."}
 
-## Binned scatterplots in Stata
+## R
+
+```{r}
+#| eval: false
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+hilda <- read_dta("RaRc-03-analysis.dta")
+
+# 15.2.a
+ggplot(hilda, aes(x = age, y = PHscale)) +
+  geom_jitter(width = 3, height = 3) +
+  labs(x = "Age", y = "Physical health scale",
+       title = "[15.2.a] Relationship between age and physical health (N = 242,933)")
+```
+
+:::
+
+## Binned scatterplots in Stata and R
 
 - The Stata user-written programs [**binscatter**](https://michaelstepner.com/binscatter/binscatter-StataConference2014.pdf) and [**binscatterhist**](https://ideas.repec.org/c/boc/bocode/s458855.html) are both extremely useful
   - Same basic syntax as **scatter**
@@ -56,6 +83,11 @@ binscatter y x
 - By default, a linear fit line will be included; can exclude with **line(none)** option
   - Try a quadratic fit line instead with **line(qfit)**
 - To add histograms to show the distributions of the variables on the graph use **binscatterhist** and add a **hist(y x)** option
+- In R, **stat_summary_bin( )** plots the mean of *y* in each bin of *x* (e.g., **bins = 20**); add a fit line with **geom_smooth(method = "lm")**
+  - The R code below is shown without output, since the data file is not available
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -71,6 +103,22 @@ graph export "fig/dvs-15_2_b-binscatter-PHscale_age.png", replace width(1400)
 
 ![](fig/dvs-15_2_b-binscatter-PHscale_age.png){width=80% fig-alt="Binned scatterplot: mean physical health in 20 age bins, about 86 at the youngest ages (about 19), falling slowly through the 30s and then more steeply to about 51 at the oldest ages (about 83)."}
 
+## R
+
+```{r}
+#| eval: false
+# 15.2.b - Binned scatterplot: mean of physical health in 20 bins of age
+ggplot(hilda, aes(x = age, y = PHscale)) +
+  stat_summary_bin(fun = mean, bins = 20, geom = "point", size = 3) +
+  labs(x = "Age", y = "Physical health scale",
+       title = "[15.2.b] Binned scatterplot for physical health by age")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *15.2.c - Add histograms
@@ -84,6 +132,23 @@ graph export "fig/dvs-15_2_c-binscatter-PHscale_age.png", replace width(1400)
 ```
 
 ![](fig/dvs-15_2_c-binscatter-PHscale_age.png){width=80% fig-alt="The binned scatterplot of physical health by age with a straight linear fit line, which sits above the binned means at the youngest and oldest ages and below them in the middle, plus a histogram of physical health along the left side and a histogram of age along the bottom."}
+
+## R
+
+```{r}
+#| eval: false
+# 15.2.c - Add a linear fit line
+ggplot(hilda, aes(x = age, y = PHscale)) +
+  stat_summary_bin(fun = mean, bins = 20, geom = "point", size = 3) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(x = "Age", y = "Physical health scale",
+       title = "[15.2.c] Binned scatterplot for physical health by age")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -100,3 +165,18 @@ graph export "fig/dvs-15_2_d-binscatter-PHscale_age.png", replace width(1400)
 ```
 
 ![](fig/dvs-15_2_d-binscatter-PHscale_age.png){width=80% fig-alt="The same binned scatterplot with histograms and a curved quadratic fit line, flat at about 86 at the youngest ages and bending down to about 53 at the oldest, which follows the binned means closely."}
+
+## R
+
+```{r}
+#| eval: false
+# 15.2.d - Try a quadratic line fit
+ggplot(hilda, aes(x = age, y = PHscale)) +
+  stat_summary_bin(fun = mean, bins = 20, geom = "point", size = 3) +
+  geom_smooth(method = "lm", formula = y ~ poly(x, 2), se = FALSE) +
+  labs(x = "Age", y = "Physical health scale",
+       title = "[15.2.d] Binned scatterplot for physical health by age",
+       subtitle = "Including a quadratic line fit")
+```
+
+:::

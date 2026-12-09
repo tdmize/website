@@ -2224,7 +2224,7 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#calculating-2nd-differences-with-mtable-and-mlincom" id="toc-calculating-2nd-differences-with-mtable-and-mlincom" class="nav-link active" data-scroll-target="#calculating-2nd-differences-with-mtable-and-mlincom">Calculating 2<sup>nd</sup> differences with mtable and mlincom</a></li>
+  <li><a href="#calculating-2nd-differences-with-mtable-and-mlincom-stata-or-avg_slopes-r" id="toc-calculating-2nd-differences-with-mtable-and-mlincom-stata-or-avg_slopes-r" class="nav-link active" data-scroll-target="#calculating-2nd-differences-with-mtable-and-mlincom-stata-or-avg_slopes-r">Calculating 2<sup>nd</sup> differences with mtable and mlincom (Stata) or avg_slopes (R)</a></li>
   </ul>
 </nav>
     </div>
@@ -2268,6 +2268,10 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 </ul></li>
 </ul></li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
 <div class="stata-run">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://tdmize.github.io/data/data/doan_love_SF"</span>, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(TESS03 - Analysis Dataset for TESS01 - Main Paper)</code></pre>
@@ -2285,12 +2289,63 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <pre class="stata-output"><code>Variables that uniquely identify margins: love10 cond</code></pre>
 </div>
 <p><img src="fig/dvs-14_2_a-int-1_03-02-conXbin-love-02.png" class="img-fluid" style="width:80.0%" alt="Predicted probability of supporting legal marriage by perceptions of the couple's love, 0 to 10, for three couple types, lines with markers and dashed confidence intervals in lighter shades: heterosexual couple (red) flat near 0.97 to 0.99; lesbian couple (black hollow squares) rising from about 0.37 to 0.71; gay couple (light blue) rising steeply from about 0.10 to 0.79."></p>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(haven)              <span class="co"># load Stata datasets</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)            <span class="co"># main graphics package</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)              <span class="co"># data manipulation tools</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(marginaleffects)    <span class="co"># predictions and marginal effects</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cleanplots)         <span class="co"># Mize's graphics scheme</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="do">## Use cleanplots colors, markers, lines, and theme for all graphs ##</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="fu">cleanplots_defaults</span>()</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_update</span>(<span class="at">plot.title.position =</span> <span class="st">"plot"</span>)   <span class="co"># titles start at left edge of graph</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>love <span class="ot">&lt;-</span> <span class="fu">read_dta</span>(<span class="st">"https://tdmize.github.io/data/data/doan_love_SF.dta"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">cond =</span> <span class="fu">as_factor</span>(cond))</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Binary DV: Support for Legal Marriage</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>marry_mod <span class="ot">&lt;-</span> <span class="fu">glm</span>(Bmarry <span class="sc">~</span> cond <span class="sc">*</span> love10 <span class="sc">+</span> rfem <span class="sc">+</span> age <span class="sc">+</span> rce_wht <span class="sc">+</span> ed_coll <span class="sc">+</span> ed_hs <span class="sc">+</span> inc_50k <span class="sc">+</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>                   married <span class="sc">+</span> childyn <span class="sc">+</span> children <span class="sc">+</span> ideo <span class="sc">+</span> evangel <span class="sc">+</span> mainline <span class="sc">+</span> blackprot <span class="sc">+</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>                   catholic <span class="sc">+</span> ofaithV2, <span class="at">family =</span> binomial, <span class="at">data =</span> love)</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>marry_preds <span class="ot">&lt;-</span> <span class="fu">avg_predictions</span>(marry_mod, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"love10"</span>, <span class="st">"cond"</span>),</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>                               <span class="at">newdata =</span> <span class="fu">datagrid</span>(<span class="at">love10 =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">10</span>, .<span class="dv">5</span>), <span class="at">cond =</span> unique,</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>                                                  <span class="at">grid_type =</span> <span class="st">"counterfactual"</span>))</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="co"># 14.2.a - plot predictions</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(marry_preds, <span class="fu">aes</span>(<span class="at">x =</span> love10, <span class="at">y =</span> estimate, <span class="at">color =</span> cond)) <span class="sc">+</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> conf.low), <span class="at">alpha =</span> .<span class="dv">4</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> conf.high), <span class="at">alpha =</span> .<span class="dv">4</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">10</span>, <span class="dv">2</span>)) <span class="sc">+</span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">1</span>, .<span class="dv">2</span>)) <span class="sc">+</span></span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.title =</span> <span class="fu">element_text</span>()) <span class="sc">+</span></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Perceptions of Love"</span>, <span class="at">y =</span> <span class="st">"Pr(Support Marriage)"</span>, <span class="at">color =</span> <span class="st">"Couple Type"</span>,</span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[14.2.a] Pred Prob of Supporting Legal Marriage by Perceptions of Love"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="14-2-nominal-continuous_files/figure-html/unnamed-chunk-1-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Predicted probability of supporting legal marriage by perceptions of the couple's love, 0 to 10, for heterosexual (red), gay (light blue), and lesbian (black) couples, lines with markers and dashed confidence intervals in lighter shades: support for heterosexual couples is near 1 at all levels of love, support for gay couples rises from about 0.10 to 0.79, and support for lesbian couples rises from about 0.37 to 0.71."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <p>*Replication of Figure 1.c from <a href="https://doi.org/10.1093/sf/sov047">Doan, Miller, and Loehr 2015</a></p>
-<section id="calculating-2nd-differences-with-mtable-and-mlincom" class="level2">
-<h2 class="anchored" data-anchor-id="calculating-2nd-differences-with-mtable-and-mlincom">Calculating 2<sup>nd</sup> differences with mtable and mlincom</h2>
+<section id="calculating-2nd-differences-with-mtable-and-mlincom-stata-or-avg_slopes-r" class="level2">
+<h2 class="anchored" data-anchor-id="calculating-2nd-differences-with-mtable-and-mlincom-stata-or-avg_slopes-r">Calculating 2<sup>nd</sup> differences with mtable and mlincom (Stata) or avg_slopes (R)</h2>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" role="tab" aria-controls="tabset-2-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-2-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-2-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>*1st differences</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>mtable, <span class="kw">dydx</span>(love10) <span class="fu">at</span>(<span class="fu">cond</span>=(1 2 3)) stat(<span class="kw">est</span> <span class="kw">p</span>) <span class="kw">post</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>*1st differences</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>mtable, <span class="kw">dydx</span>(love10) <span class="fu">at</span>(<span class="fu">cond</span>=(1 2 3)) stat(<span class="kw">est</span> <span class="kw">p</span>) <span class="kw">post</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Expression: Pr(Bmarry), predict()
 
            |     cond   d Pr(y)         p
@@ -2304,16 +2359,46 @@ Specified values where .n indicates no values specified with at()
            |  No at()
  ----------+---------
    Current |       .n</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>*Heterosexual vs gay couple 2nd difference</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>mlincom 2 - 1, stat(<span class="kw">est</span> <span class="kw">p</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>*Heterosexual vs gay couple 2nd difference</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>mlincom 2 - 1, stat(<span class="kw">est</span> <span class="kw">p</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>             |   lincom    pvalue 
 -------------+-------------------
            1 |    0.068     0.000 </code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>*Heterosexual vs lesbian couple 2nd difference</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>mlincom 3 - 1, stat(<span class="kw">est</span> <span class="kw">p</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>*Heterosexual vs lesbian couple 2nd difference</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>mlincom 3 - 1, stat(<span class="kw">est</span> <span class="kw">p</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>             |   lincom    pvalue 
 -------------+-------------------
            1 |    0.031     0.063 </code></pre>
+</div>
+</div>
+<div id="tabset-2-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-2-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1st differences: the AME of love for each couple type</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">avg_slopes</span>(marry_mod, <span class="at">variables =</span> <span class="st">"love10"</span>, <span class="at">by =</span> <span class="st">"cond"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code>
+         cond Estimate Std. Error    z Pr(&gt;|z|)    S    2.5 % 97.5 %
+ Heterosexual  0.00197    0.00411 0.48   0.6309  0.7 -0.00607 0.0100
+ Gay           0.06852    0.01062 6.45   &lt;0.001 33.1  0.04772 0.0893
+ Lesbian       0.03236    0.01505 2.15   0.0315  5.0  0.00287 0.0619
+
+Term: love10
+Type: response
+Comparison: dY/dX</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 2nd differences: gay vs heterosexual and lesbian vs heterosexual couples</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="fu">avg_slopes</span>(marry_mod, <span class="at">variables =</span> <span class="st">"love10"</span>, <span class="at">by =</span> <span class="st">"cond"</span>, <span class="at">hypothesis =</span> <span class="sc">~</span> reference)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code>
+                 Hypothesis Estimate Std. Error    z Pr(&gt;|z|)    S     2.5 % 97.5 %
+ (Gay) - (Heterosexual)       0.0666     0.0113 5.89   &lt;0.001 28.0  0.044416 0.0887
+ (Lesbian) - (Heterosexual)   0.0304     0.0156 1.95   0.0512  4.3 -0.000164 0.0609
+
+Type: response</code></pre>
+</div>
+</div>
+</div>
+</div>
 </div>
 <div class="callout callout-style-simple callout-note no-icon">
 <div class="callout-body d-flex">
@@ -2335,23 +2420,59 @@ Specified values where .n indicates no values specified with at()
 </div>
 </div>
 </div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-3-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-1" role="tab" aria-controls="tabset-3-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-3-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-2" role="tab" aria-controls="tabset-3-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-3-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-3-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>*14.2.b - Show ME <span class="kw">of</span> gay vs hetero &amp; <span class="kw">of</span> lesbian vs hetero</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">restore</span> marry_mod</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>*14.2.b - Show ME <span class="kw">of</span> gay vs hetero &amp; <span class="kw">of</span> lesbian vs hetero</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="kw">est</span> <span class="kw">restore</span> marry_mod</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(results marry_mod are active now)</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="kw">dydx</span>(<span class="fu">cond</span>) <span class="fu">at</span>(love=(0(0.5)10))</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>marginsplot, recastci(rline) ci1opts(lpat(<span class="kw">dash</span>) col(<span class="bn">eltblue</span>*.4)) <span class="co">///</span></span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    ci2opts(lpat(<span class="kw">dash</span>) col(gs10*.4)) <span class="co">///</span></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    plot1op(lcol(<span class="bn">eltblue</span>) msym(<span class="kw">none</span>) lwid(<span class="bn">medthick</span>)) <span class="co">///</span></span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    plot2op(lcol(gs10) msym(<span class="kw">none</span>) lwid(<span class="bn">medthick</span>)) <span class="co">///</span></span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    ylab(-1(0.2)0.2) xlab(0(1)10) <span class="kw">yline</span>(0, lcol(<span class="bn">black</span>)) <span class="co">///</span></span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[14.2.b] Difference in Support for Marriage: Gay/Lesbian vs Heterosexual Couple"</span>, <span class="kw">size</span>(medsmall)) <span class="co">///</span></span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"Effects Below Zero Indicate Lower Support for Gay/Lesbian Couple's Marriage Rights"</span>, <span class="kw">size</span>(small)) <span class="co">///</span></span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    <span class="bn">ytitle</span>(<span class="st">"Pr(Support): Gay/Lesbian - Heterosexual"</span>) <span class="co">///</span></span>
-<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(3 <span class="st">"Gay vs Hetero"</span> 4 <span class="st">"Lesbian vs Hetero"</span>) pos(6) <span class="ot">row</span>(1))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">qui</span> margins, <span class="kw">dydx</span>(<span class="fu">cond</span>) <span class="fu">at</span>(love=(0(0.5)10))</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>marginsplot, recastci(rline) ci1opts(lpat(<span class="kw">dash</span>) col(<span class="bn">eltblue</span>*.4)) <span class="co">///</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    ci2opts(lpat(<span class="kw">dash</span>) col(gs10*.4)) <span class="co">///</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    plot1op(lcol(<span class="bn">eltblue</span>) msym(<span class="kw">none</span>) lwid(<span class="bn">medthick</span>)) <span class="co">///</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    plot2op(lcol(gs10) msym(<span class="kw">none</span>) lwid(<span class="bn">medthick</span>)) <span class="co">///</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    ylab(-1(0.2)0.2) xlab(0(1)10) <span class="kw">yline</span>(0, lcol(<span class="bn">black</span>)) <span class="co">///</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[14.2.b] Difference in Support for Marriage: Gay/Lesbian vs Heterosexual Couple"</span>, <span class="kw">size</span>(medsmall)) <span class="co">///</span></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"Effects Below Zero Indicate Lower Support for Gay/Lesbian Couple's Marriage Rights"</span>, <span class="kw">size</span>(small)) <span class="co">///</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    <span class="bn">ytitle</span>(<span class="st">"Pr(Support): Gay/Lesbian - Heterosexual"</span>) <span class="co">///</span></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>    <span class="bn">legend</span>(<span class="kw">order</span>(3 <span class="st">"Gay vs Hetero"</span> 4 <span class="st">"Lesbian vs Hetero"</span>) pos(6) <span class="ot">row</span>(1))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>Variables that uniquely identify margins: love10 _deriv</code></pre>
 </div>
 <p><img src="fig/dvs-14_2_b-int-1_03-03-conXbin-love-03.png" class="img-fluid" style="width:80.0%" alt="Marginal effects of couple type relative to a heterosexual couple on the probability of supporting legal marriage, by perceptions of love from 0 to 10, with dashed confidence intervals and a line at zero: gay vs heterosexual (light blue) rises from about -0.86 to -0.20; lesbian vs heterosexual (gray) rises from about -0.60 to -0.28; both stay below zero."></p>
+</div>
+<div id="tabset-3-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-3-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 14.2.b - Show ME of gay vs hetero &amp; of lesbian vs hetero</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>cond_mes <span class="ot">&lt;-</span> <span class="fu">avg_comparisons</span>(marry_mod, <span class="at">variables =</span> <span class="st">"cond"</span>, <span class="at">by =</span> <span class="st">"love10"</span>,</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>                            <span class="at">newdata =</span> <span class="fu">datagrid</span>(<span class="at">love10 =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">10</span>, .<span class="dv">5</span>),</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>                                               <span class="at">grid_type =</span> <span class="st">"counterfactual"</span>))</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(cond_mes, <span class="fu">aes</span>(<span class="at">x =</span> love10, <span class="at">y =</span> estimate, <span class="at">color =</span> contrast)) <span class="sc">+</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> conf.low), <span class="at">alpha =</span> .<span class="dv">4</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> conf.high), <span class="at">alpha =</span> .<span class="dv">4</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="dv">0</span>) <span class="sc">+</span></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"skyblue"</span>, <span class="st">"gray50"</span>),</span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>                     <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"Gay vs Hetero"</span>, <span class="st">"Lesbian vs Hetero"</span>)) <span class="sc">+</span></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">10</span>) <span class="sc">+</span></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="sc">-</span><span class="dv">1</span>, .<span class="dv">2</span>, .<span class="dv">2</span>)) <span class="sc">+</span></span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">+</span></span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Perceptions of Love"</span>, <span class="at">y =</span> <span class="st">"Pr(Support): Gay/Lesbian - Heterosexual"</span>, <span class="at">color =</span> <span class="st">""</span>,</span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"[14.2.b] Difference in Support for Marriage: Gay/Lesbian vs Heterosexual Couple"</span>,</span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a>       <span class="at">subtitle =</span> <span class="st">"Effects Below Zero Indicate Lower Support for Gay/Lesbian Couple's Marriage Rights"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="14-2-nominal-continuous_files/figure-html/unnamed-chunk-3-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Marginal effects of couple type relative to a heterosexual couple on the probability of supporting legal marriage across perceptions of love, 0 to 10, with dashed confidence intervals and a line at zero: the gay vs hetero effect (light blue) rises from about -0.86 to -0.20 and the lesbian vs hetero effect (gray) rises from about -0.60 to -0.28; both stay below zero."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 
 
 </section>

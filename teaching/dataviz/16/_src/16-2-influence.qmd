@@ -12,6 +12,10 @@ title: "16.2 Examining Influence"
 - Step 2: calculate predictions, residuals, and influence statistics via **predict**
   - E.g., For **regress**, option **rstandard** calculates standardized residuals; option **cooksd** calculates influence statistics
   - E.g., For **logit**, option **rs** calculates standardized residuals; option **dbeta** calculates influence statistics
+  - In R, **fitted( )**, **rstandard( )**, and **cooks.distance( )** calculate these after **lm( )** or **glm( )**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -42,12 +46,61 @@ graph export "fig/dvs-16_2_a-residstd.png", replace width(1400)
 
 ![](fig/dvs-16_2_a-residstd.png){width=80% fig-alt="Scatterplot of standardized residuals by age (18 to 82): most residuals are between -2 and 1 at every age, with a scattering of large positive residuals of 2 to 4.4 among workers aged about 25 to 70."}
 
+## R
+
+```{r}
+#| fig-alt: "Scatterplot of standardized residuals by age (18 to 82): most residuals are between -2 and 1 at every age, with a scattering of large positive residuals of 2 to 4 among workers from about 30 to 65."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing() %>%
+  filter(year == 2016, employed == 1) %>%
+  # keep workers with no missing data on the model variables
+  filter(complete.cases(wages, age, woman, degree, married, parent, region4)) %>%
+  mutate(woman = as_factor(woman), degree = as_factor(degree), married = as_factor(married),
+         parent = as_factor(parent), region4 = as_factor(region4)) %>%
+  droplevels()
+
+# Polynomial Model
+wage_model <- lm(wages ~ poly(age, 2, raw = TRUE) + woman + degree + married + parent +
+                   region4, data = gss)
+
+gss <- gss %>%
+  mutate(yhat      = fitted(wage_model),           # predicted value
+         residstd  = rstandard(wage_model),        # standardized residual
+         influence = cooks.distance(wage_model))   # influence stat
+
+# 16.2.a
+ggplot(gss, aes(x = age, y = residstd)) +
+  geom_point(position = position_jitter(width = 1, height = 0), color = "red3") +
+  geom_hline(yintercept = 0) +
+  scale_x_continuous(breaks = seq(20, 80, 10)) +
+  scale_y_continuous(breaks = -5:5, limits = c(-5, 5)) +
+  labs(x = "Age", y = "Standardized residuals",
+       title = "[16.2.a] Model Diagnostics: Predicting Wages",
+       subtitle = "Standardized Residuals Over the Range of Age")
+```
+
+:::
+
 ## Sizing markers by influence
 
 - One solution I like to show influence is to add it as a 3^rd^ dimension: size of the marker
 - Step 3: build graph as a scatterplot
   - Incorporate influence information as a weight with **\[w = *infl_var*\]**
+    - In R, map the influence statistic to the marker size: **aes(size = influence)**
   - Overlay value of a substantive or ID variable for those with large standardized residuals
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -65,6 +118,27 @@ graph export "fig/dvs-16_2_b-residstd_influence.png", replace width(1400)
 
 ![](fig/dvs-16_2_b-residstd_influence.png){width=80% fig-alt="The same plot of standardized residuals by age with each hollow marker sized by its influence (Cook's distance): the observations with large positive residuals of 3 to 4.4 have the largest markers, and a few large markers also appear among the negative residuals near -2."}
 
+## R
+
+```{r}
+#| fig-alt: "The same plot of standardized residuals by age with each hollow marker sized by its influence (Cook's distance): the largest markers are the large positive residuals among workers in their 30s to 60s."
+# 16.2.b - Scale marker size by influence statistic (hollow markers)
+ggplot(gss, aes(x = age, y = residstd, size = influence)) +
+  geom_point(position = position_jitter(width = 1, height = 0), shape = 1, color = "red3") +
+  geom_hline(yintercept = 0) +
+  scale_size(range = c(.5, 10), guide = "none") +
+  scale_x_continuous(breaks = seq(20, 80, 10)) +
+  scale_y_continuous(breaks = -5:5, limits = c(-5, 5)) +
+  labs(x = "Age", y = "Standardized residuals",
+       title = "[16.2.b] Model Diagnostics: Predicting Wages",
+       subtitle = "Standardized Residuals: Sized by Influence of Observation")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *16.2.c
@@ -79,6 +153,27 @@ graph export "fig/dvs-16_2_c-residstd_vs_fitted.png", replace width(1400)
 ```
 
 ![](fig/dvs-16_2_c-residstd_vs_fitted.png){width=80% fig-alt="Standardized residuals by fitted values (0 to 35) with markers sized by influence: the residuals fan out as the fitted values increase, and the largest, most influential markers are the large positive residuals of about 2.5 to 4.4 at fitted values above 12."}
+
+## R
+
+```{r}
+#| fig-alt: "Standardized residuals by fitted values (0 to 35) with markers sized by influence: the residuals fan out as the fitted values increase, and the most influential observations have large positive residuals."
+# 16.2.c
+ggplot(gss, aes(x = yhat, y = residstd, size = influence)) +
+  geom_point(shape = 1, color = "red3") +
+  geom_hline(yintercept = 0) +
+  scale_size(range = c(.5, 10), guide = "none") +
+  scale_x_continuous(breaks = seq(0, 35, 5)) +
+  scale_y_continuous(breaks = -5:5, limits = c(-5, 5)) +
+  labs(x = "Fitted Values (Predictions)", y = "Standardized residuals",
+       title = "[16.2.c] Model Diagnostics: Residual vs Fitted Values Plot",
+       subtitle = "Standardized Residuals: Sized by Influence of Observation")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -98,3 +193,23 @@ graph export "fig/dvs-16_2_d-residstd_vs_fitted.png", replace width(1400)
 ```
 
 ![](fig/dvs-16_2_d-residstd_vs_fitted.png){width=80% fig-alt="The same influence-sized residual vs fitted values plot with the age of the worker printed inside the markers of the few observations with standardized residuals above 4 (ages 57, 43, and 65, at fitted values of about 13 to 16)."}
+
+## R
+
+```{r}
+#| fig-alt: "The same influence-sized residual vs fitted values plot with the age of the worker printed inside the markers for the three standardized residuals above 4 (ages 57, 43, and 65)."
+# 16.2.d - Plot the value of a variable (age) inside the marker for large residuals
+ggplot(gss, aes(x = yhat, y = residstd)) +
+  geom_point(aes(size = influence), shape = 1, color = "red3") +
+  geom_text(data = filter(gss, abs(residstd) > 4), aes(label = age), size = 2.5) +
+  geom_hline(yintercept = 0) +
+  scale_size(range = c(.5, 10), guide = "none") +
+  scale_x_continuous(breaks = seq(0, 35, 5)) +
+  scale_y_continuous(breaks = -5:5, limits = c(-5, 5)) +
+  labs(x = "Fitted Values (Predictions)", y = "Standardized residuals",
+       title = "[16.2.d] Model Diagnostics: Residual vs Fitted Values Plot",
+       subtitle = "Standardized Residuals: Sized by Influence of Observation",
+       caption = "Observed age of large standardized residuals (>4) shown inside marker")
+```
+
+:::

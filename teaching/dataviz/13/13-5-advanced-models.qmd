@@ -7,11 +7,15 @@ title: "13.5 Marginal Effects from More Advanced Models"
   - Easy to compare effects across categories (within models) and across models
 - Both **marginsplot** and **coefplot** can be used to visualize MEs
   - The code for these plots takes more effort and some won't be familiar with these models, so it is in the collapsed box below; see [Long and Freese 2014](https://www.stata.com/bookstore/regression-models-categorical-dependent-variables/) for details on the models
+- In R, **avg_slopes( )** gives the effects on each outcome category; plot them with **ggplot( )**
 
 ![](fig/dvs-13_5_c-MEs_ologit_vs_mlogit.png){width=80% fig-alt="Two panels of bar charts of the average marginal effect of gender (woman = 1) on the probability of each of five party affiliations, with capped confidence intervals. Ordinal logit (left): Strong Dem 0.04 and Democrat 0.03, Independent -0.01, Republican -0.035, and Strong Repub -0.03. Multinomial logit (right): Strong Dem 0.047, Democrat 0.013 and Independent 0.001 (intervals crossing zero), Republican -0.049, and Strong Repub -0.012."}
 
 ::: {.callout-note collapse="true" appearance="simple"}
-## Stata code for this graph
+## Code for this graph
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/cda_gss", clear
@@ -138,4 +142,61 @@ title: "13.5 Marginal Effects from More Advanced Models"
 > s")
 
 ```
+
+## R
+
+```{r}
+#| fig-alt: "Two panels of bar charts of the average marginal effect of gender (woman = 1) on the probability of each of five party affiliations, with capped confidence intervals. Ordinal logit (left): positive effects on Strong Democrat (about 0.04) and Democrat (about 0.025) and negative effects on Republican and Strong Republican. Multinomial logit (right): a larger effect on Strong Democrat (about 0.045), a smaller one on Democrat, about zero on Independent, a larger negative effect on Republican (about -0.05), and a small negative effect on Strong Republican."
+#| fig-width: 10
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/cda_gss.dta") %>%
+  zap_missing() %>%
+  filter(year >= 2010,
+         complete.cases(partyid5, woman, edyrs, age, parent, married,
+                        faminc, employed, region4, year)) %>%
+  mutate(partyid5 = as_factor(partyid5), woman = as_factor(woman),
+         parent = as_factor(parent), married = as_factor(married),
+         employed = as_factor(employed), region4 = as_factor(region4),
+         year = factor(year)) %>%
+  droplevels()
+
+# Ordinal logit (polr( ) from MASS) and multinomial logit (multinom( ) from nnet)
+party_ologit <- MASS::polr(partyid5 ~ age + woman + edyrs + parent + married +
+                             faminc + employed + region4 + year, data = gss, Hess = TRUE)
+party_mlogit <- nnet::multinom(partyid5 ~ age + woman + edyrs + parent + married +
+                                 faminc + employed + region4 + year, data = gss,
+                               trace = FALSE)
+
+# AME of gender on each outcome ("group"), stacked for the two models
+woman_mes <- bind_rows(
+  "Ordinal Logit"     = avg_slopes(party_ologit, variables = "woman"),
+  "Multinomial Logit" = avg_slopes(party_mlogit, variables = "woman"),
+  .id = "model") %>%
+  mutate(model = factor(model, levels = c("Ordinal Logit", "Multinomial Logit")))
+
+# 13.5.c - a panel for each model
+ggplot(woman_mes, aes(x = group, y = estimate, fill = group)) +
+  geom_col(width = .6) +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = .2, color = "gray40") +
+  geom_hline(yintercept = 0) +
+  facet_wrap(~ model) +
+  scale_fill_manual(values = c("blue3", "skyblue", "gray60", "lightcoral", "red3"),
+                    guide = "none") +
+  scale_y_continuous(breaks = round(seq(-.075, .075, .025), 3)) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  labs(x = "", y = "Effect of Gender (Woman = 1)",
+       title = "[13.5.c] Comparison of MEs from ordinal and multinomial logit models")
+```
+
+:::
 :::

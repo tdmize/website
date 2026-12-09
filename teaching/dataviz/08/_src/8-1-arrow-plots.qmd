@@ -33,7 +33,7 @@ title: "8.1 Arrow Plots"
 :::
 ::::
 
-## Arrow plots with twoway pcarrow
+## Arrow plots in Stata and R
 
 - In Stata, [**twoway pcarrow**](https://www.stata.com/manuals/g-2graphtwowaypcarrow.pdf)
 
@@ -44,11 +44,21 @@ twoway pcarrow group dv_start group dv_end
 - Where you have a grouping variable and two variables representing the beginning and ending values of the outcome variable (*dv*)
 - Often, want to overlay both an arrow plot and a scatter plot
   - The scatter plot can show a point for where the starting value is
+- In R, use **geom_segment( )** with its **arrow =** argument, and add **geom_point( )** for the starting value:
+
+```r
+ggplot(data, aes(y = group)) +
+  geom_segment(aes(x = dv_start, xend = dv_end, yend = group), arrow = arrow()) +
+  geom_point(aes(x = dv_start))
+```
 
 ```stata
 twoway pcarrow group dv_start group dv_end || ///
     scatter group dv_start
 ```
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -78,6 +88,45 @@ graph export "fig/dvs-8_1_a-arrow_ss_relations.png", replace width(1400)
 
 ![](fig/dvs-8_1_a-arrow_ss_relations.png){width=80% fig-alt="Arrow plot with one horizontal black arrow per education level, from a hollow circle at the 1974 proportion viewing same-sex relationships as not wrong at all to the arrowhead at the 2016 proportion: lt high school about .08 to .28, high school .14 to .49, junior college .30 to .57, bachelor .27 to .61, and graduate .24 to .72."}
 
+## R
+
+```{r}
+#| fig-alt: "Arrow plot with one horizontal black arrow per education level, from a hollow circle at the 1974 proportion viewing same-sex relationships as not wrong at all to the arrowhead at the 2016 proportion: lt high school about .08 to .28, high school .13 to .49, junior college .30 to .57, bachelor .27 to .61, and graduate .23 to .71."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing() %>%
+  filter(!is.na(degree)) %>%
+  mutate(degree = as_factor(degree)) %>%
+  droplevels()
+
+# Summary statistics: proportion in 1974 and in 2016 for each degree
+change <- gss %>%
+  group_by(degree) %>%
+  summarise(gayok74 = mean(gayokB[year == 1974], na.rm = TRUE),
+            gayok16 = mean(gayokB[year == 2016], na.rm = TRUE))
+
+# 8.1.a
+ggplot(change, aes(y = degree)) +
+  geom_segment(aes(x = gayok74, xend = gayok16, yend = degree),
+               arrow = arrow(length = unit(.3, "cm"))) +
+  geom_point(aes(x = gayok74), shape = 1, size = 3) +
+  scale_x_continuous(breaks = seq(0, 1, .2), limits = c(0, 1)) +
+  labs(x = 'Proportion Viewing Same-Sex Relationships as "Not Wrong at All"', y = "",
+       title = "[8.1.a] Shift in Opinion of Same-Sex Relationships from 1974 - 2016",
+       subtitle = "Broken Down by Level of Education")
+```
+
+:::
+
 ## Plotting amount of change
 
 - First, create an amount of change variable
@@ -94,6 +143,10 @@ gen zero = 0
 
 - Use **twoway pcarrow** to make the plot (I don't find a **scatter** needed here)
   - Add a x-axis line at 0 to emphasize where no change is with **xline(0)**
+- In R, start each arrow at **x = 0** and end it at the change, and add **geom_vline(xintercept = 0)**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -120,6 +173,26 @@ graph export "fig/dvs-8_1_b-arrow_ss_relations.png", replace width(1400)
 ```
 
 ![](fig/dvs-8_1_b-arrow_ss_relations.png){width=80% fig-alt="Change arrow plot with every arrow starting at a dashed vertical line at 0 and pointing right to the 1974 to 2016 change for each education level: about .20 for lt high school, .35 for high school, .27 for junior college, .34 for bachelor, and .48 for graduate."}
+
+## R
+
+```{r}
+#| fig-alt: "Change arrow plot with every arrow starting at a vertical line at 0 and pointing right to the 1974 to 2016 change for each education level: about .20 for lt high school, .36 for high school, .27 for junior college, .34 for bachelor, and .48 for graduate."
+# 8.1.b - Plot amount of change rather than actual values
+change <- change %>%
+  mutate(change74_16 = gayok16 - gayok74)
+
+ggplot(change, aes(y = degree)) +
+  geom_vline(xintercept = 0) +
+  geom_segment(aes(x = 0, xend = change74_16, yend = degree),
+               arrow = arrow(length = unit(.3, "cm"))) +
+  scale_x_continuous(breaks = seq(-.5, .6, .1), limits = c(-.5, .6)) +
+  labs(x = "Proportion Change In View of Same-Sex Relationships", y = "",
+       title = "[8.1.b] Change in Support for Same-Sex Relationships from 1974 - 2016",
+       subtitle = "Broken Down by Level of Education")
+```
+
+:::
 
 ### Published example
 

@@ -11,10 +11,10 @@ title: "5.4 Incorporating Measures of Uncertainty"
   - More general advice on confidence intervals later in this course ([Section 09](../09/9-1-rules.qmd))
 
 ::: {.callout-note appearance="simple" icon="false"}
-\*Stata defaults to 95% confidence intervals with the implied **level(95)** option. You can change this---e.g., to 99% confidence intervals with **level(99)**. For ± 1 standard error use **level(68)**
+\*Stata defaults to 95% confidence intervals with the implied **level(95)** option. You can change this---e.g., to 99% confidence intervals with **level(99)**. For ± 1 standard error use **level(68)**. In R, the 1.96 in the confidence interval formula below sets the 95% level (2.58 for 99%; 1 for ± 1 standard error)
 :::
 
-## Adding CIs and SEs in Stata
+## Adding CIs and SEs in Stata and R
 
 - In Stata you cannot incorporate CIs with **graph bar** or **graph dot**
 - An easy way to calculate means (for continuous variables) or proportions (for binary/nominal/ordinal variables) along with associated confidence intervals is the **mean** or **prop** command
@@ -22,10 +22,14 @@ title: "5.4 Incorporating Measures of Uncertainty"
   - This is easy but the graphs are quite limited
 - I find using **coefplot** to make the graph most effective\*
   - This method is more cumbersome but makes a very nice and customizable graph
+- In R, calculate the proportions and their confidence intervals with **dplyr**, then plot them with **geom_col( )** and **geom_errorbar( )**
 
 ::: {.callout-note appearance="simple" icon="false"}
 \*I omit the details here but cover them in detail in [Section 11](../11/index.qmd) in the context of model results; also see the code in this section's do-file
 :::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -47,6 +51,15 @@ graph export "fig/dvs-5_4_a-prop_degree-CIs.png", replace width(1400)
 
 ![](fig/dvs-5_4_a-prop_degree-CIs.png){width=80% fig-alt="Bar chart made with marginsplot of the proportion with each level of education, with wide touching bars and small confidence intervals: high school is about .45, bachelor's about .24, graduate about .14, and less than high school and junior college under .10."}
 
+## R
+
+In R, the same **ggplot2** code makes the bar chart with confidence intervals; see [5.4.b].
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *5.4.b - nicer, recommended version
@@ -63,12 +76,55 @@ graph export "fig/dvs-5_4_b-prop_degree-CIs.png", replace width(1400)
 
 ![](fig/dvs-5_4_b-prop_degree-CIs.png){width=80% fig-alt="The same proportions as narrow red bars made with coefplot, with gray capped confidence intervals at the top of each bar."}
 
+## R
+
+```{r}
+#| fig-alt: "Narrow dark gray bars of the proportion of employed adults with each level of education, with gray capped confidence intervals: high school is about .45, bachelor's about .24, graduate about .15, and less than high school and associate/junior college under .10."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/cda_gss.dta") %>%
+  zap_missing() %>%
+  filter(year >= 2010, employed == 1, !is.na(degree)) %>%
+  mutate(degree = as_factor(degree), woman = as_factor(woman)) %>%
+  droplevels()
+
+# Proportion in each category with its 95% confidence interval
+props <- gss %>%
+  count(degree) %>%
+  mutate(prop  = n / sum(n),
+         se    = sqrt(prop * (1 - prop) / sum(n)),
+         lower = prop - 1.96 * se,
+         upper = prop + 1.96 * se)
+
+# 5.4.b - 95% CIs - bar chart over one grouping var
+ggplot(props, aes(x = degree, y = prop)) +
+  geom_col(width = .3) +
+  geom_errorbar(aes(ymin = lower, ymax = upper), width = .1, color = "gray60") +
+  scale_y_continuous(breaks = seq(0, .6, .1), limits = c(0, .6)) +
+  labs(x = "Educational Attainment", y = "Proportion",
+       title = "[5.4.b] Proportion of US adults with each level of educational attainment")
+```
+
+:::
+
 ## Add a second categorical IV
 
 - To add a second categorical IV grouping variable, calculate the estimates (using **prop**) separately for each category of the second grouping IV
+  - In R, calculate the proportions within each group with **group_by( )** and put the grouping variable in **fill =**
   - Use an **if** statement to select each group
   - Save the estimates using **est store**
   - Use **coefplot** to make the plot
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -93,3 +149,28 @@ graph export "fig/dvs-5_4_c-prop_degree_2_groups-CIs.png", replace width(1400)
 ```
 
 ![](fig/dvs-5_4_c-prop_degree_2_groups-CIs.png){width=80% fig-alt="Side-by-side red (men) and light blue (women) bars with confidence intervals for each education level; the proportions are similar for men and women, with women slightly higher at junior college and graduate degrees."}
+
+## R
+
+```{r}
+#| fig-alt: "Side-by-side red (men) and light blue (women) bars with confidence intervals for each education level; the proportions are similar for men and women, with women slightly higher at associate/junior college and graduate degrees."
+# 5.4.c - calculate the proportions separately for each gender
+props_gender <- gss %>%
+  filter(!is.na(woman)) %>%
+  count(woman, degree) %>%
+  group_by(woman) %>%
+  mutate(prop  = n / sum(n),
+         se    = sqrt(prop * (1 - prop) / sum(n)),
+         lower = prop - 1.96 * se,
+         upper = prop + 1.96 * se)
+
+ggplot(props_gender, aes(x = degree, y = prop, fill = woman)) +
+  geom_col(width = .6, position = position_dodge(width = .6)) +
+  geom_errorbar(aes(ymin = lower, ymax = upper), width = .1, color = "gray60",
+                position = position_dodge(width = .6)) +
+  scale_y_continuous(breaks = seq(0, .6, .1), limits = c(0, .6)) +
+  labs(x = "Educational Attainment", y = "Proportion", fill = "",
+       title = "[5.4.c] Proportion of US adults with each level of educational attainment")
+```
+
+:::

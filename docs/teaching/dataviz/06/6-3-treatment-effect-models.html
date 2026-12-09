@@ -2253,7 +2253,15 @@ gtag('config', 'G-FQRYLM0FY0', { 'anonymize_ip': true});
 <ul>
 <li>The <strong>tebalance</strong> option of <strong>balanceplot</strong> plots the raw and weighted (or matched) standardized differences from that table</li>
 </ul></li>
+<li>In R, give <strong>love.plot( )</strong> the weights with <strong>weights =</strong> and it plots the raw (unadjusted) and weighted (adjusted) standardized differences
+<ul>
+<li>Here, the inverse probability weights come from a logit model of the treatment</li>
+</ul></li>
 </ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
 <div class="stata-run">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://tdmize.github.io/data/data/plp-1_2-merged"</span>, <span class="kw">clear</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <pre class="stata-output"><code>(PLP1 &amp; PLP2 Prolific Academic | Parental Leave Policies Experiment | 2020-12-13
@@ -2320,13 +2328,115 @@ Somewhat Lib~l  |   .0097826    .0040431      1.009955   1.004112
   Very Liberal  |  -.0245325   -.0054065      .9698666   .9932928
 -----------------------------------------------------------------</code></pre>
 </div>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(haven)              <span class="co"># load Stata datasets</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)            <span class="co"># main graphics package</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)              <span class="co"># data manipulation tools</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cobalt)             <span class="co"># balance tables and plots</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cleanplots)         <span class="co"># Mize's graphics scheme</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="do">## Use cleanplots colors, markers, lines, and theme for all graphs ##</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="fu">cleanplots_defaults</span>()</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_update</span>(<span class="at">plot.title.position =</span> <span class="st">"plot"</span>)   <span class="co"># titles start at left edge of graph</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co"># zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="co"># na.omit( ) keeps the observations with no missing values on the model variables</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>plp <span class="ot">&lt;-</span> <span class="fu">read_dta</span>(<span class="st">"https://tdmize.github.io/data/data/plp-1_2-merged.dta"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">zap_missing</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(workmomM, mid_covid, woman, age, race, employed, married, parent,</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>         college, income, hetero, relattend, polviews) <span class="sc">%&gt;%</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">na.omit</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(woman, race, employed, married, parent, college, income,</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>                  hetero, relattend, polviews), as_factor)) <span class="sc">%&gt;%</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">droplevels</span>()</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a><span class="co"># Treatment model: probability of being in the mid-COVID sample</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>ps_model <span class="ot">&lt;-</span> <span class="fu">glm</span>(mid_covid <span class="sc">~</span> woman <span class="sc">+</span> age <span class="sc">+</span> race <span class="sc">+</span> employed <span class="sc">+</span> married <span class="sc">+</span> parent <span class="sc">+</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>                  college <span class="sc">+</span> income <span class="sc">+</span> hetero <span class="sc">+</span> relattend <span class="sc">+</span> polviews,</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>                <span class="at">family =</span> binomial, <span class="at">data =</span> plp)</span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a><span class="co"># Inverse probability weights</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>plp <span class="ot">&lt;-</span> plp <span class="sc">%&gt;%</span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">ps =</span> <span class="fu">fitted</span>(ps_model),</span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>         <span class="at">ipw =</span> <span class="fu">ifelse</span>(mid_covid <span class="sc">==</span> <span class="dv">1</span>, <span class="dv">1</span> <span class="sc">/</span> ps, <span class="dv">1</span> <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> ps)))</span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a><span class="fu">bal.tab</span>(mid_covid <span class="sc">~</span> woman <span class="sc">+</span> age <span class="sc">+</span> race <span class="sc">+</span> employed <span class="sc">+</span> married <span class="sc">+</span> parent <span class="sc">+</span></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>          college <span class="sc">+</span> income <span class="sc">+</span> hetero <span class="sc">+</span> relattend <span class="sc">+</span> polviews,</span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>        <span class="at">data =</span> plp, <span class="at">weights =</span> <span class="st">"ipw"</span>, <span class="at">binary =</span> <span class="st">"std"</span>, <span class="at">s.d.denom =</span> <span class="st">"pooled"</span>, <span class="at">un =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre class="r-output"><code>Balance Measures
+                                   Type Diff.Un Diff.Adj
+woman_Men                        Binary  0.0535   0.0008
+woman_Women                      Binary -0.0559  -0.0010
+woman_Other                      Binary  0.0116   0.0009
+age                             Contin. -0.0249   0.0043
+race_White                       Binary -0.1314  -0.0036
+race_Black                       Binary  0.0999   0.0135
+race_Latinx                      Binary -0.0276   0.0090
+race_Asian                       Binary  0.1007  -0.0189
+race_Other                       Binary  0.0588   0.0075
+employed_Employed                Binary  0.3695  -0.0074
+married_Married                  Binary  0.3371   0.0003
+parent_Parent                    Binary  0.3366  -0.0072
+college_College                  Binary  0.4561  -0.0045
+income_0 to 40k                  Binary -0.3018  -0.0017
+income_40 to 75k                 Binary -0.0387   0.0032
+income_75 to 125k                Binary  0.1732   0.0026
+income_Above 125k                Binary  0.2128  -0.0056
+hetero_Heterosexual              Binary  0.0455  -0.0044
+relattend_Never                  Binary -0.2463  -0.0021
+relattend_1 or 2 times per year  Binary -0.0954  -0.0024
+relattend_About once per month   Binary  0.1736  -0.0027
+relattend_Every week             Binary  0.2645   0.0071
+polviews_Very Conservative       Binary -0.0162   0.0018
+polviews_Somewhat Conservative   Binary -0.0034   0.0056
+polviews_Moderate                Binary  0.0280  -0.0053
+polviews_Somewhat Liberal        Binary  0.0098   0.0040
+polviews_Very Liberal            Binary -0.0245  -0.0054
+
+Effective sample sizes
+           Control Treated
+Unadjusted  1713.  1621.  
+Adjusted    1518.9 1376.57</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true" href="">Stata</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" role="tab" aria-controls="tabset-2-2" aria-selected="false" href="">R</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-2-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-2-1-tab">
 <div class="stata-run">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>*6.3.a</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>balanceplot, tebalance <span class="kw">sort</span> graphop(xlab(-.6(.2).6) <span class="co">///</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[6.3.a] Covariate standardized differences in pre- vs mid-COVID samples"</span>, span) <span class="co">///</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"Raw (unweighted) vs AIP weighted data"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode stata stata-cmd code-with-copy"><code class="sourceCode stata"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>*6.3.a</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>balanceplot, tebalance <span class="kw">sort</span> graphop(xlab(-.6(.2).6) <span class="co">///</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="bn">title</span>(<span class="st">"[6.3.a] Covariate standardized differences in pre- vs mid-COVID samples"</span>, span) <span class="co">///</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="bn">subtitle</span>(<span class="st">"Raw (unweighted) vs AIP weighted data"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><img src="fig/dvs-6_3_a-balanceplot_matching.png" class="img-fluid" style="width:80.0%" alt="Sorted plot of standardized differences between the pre- and mid-COVID samples for each covariate, with hollow red markers for the raw (unweighted) data and solid blue markers for the AIP weighted data. Raw differences reach about 0.46 for college and 0.37 for employed, while every weighted difference sits at about zero."></p>
+</div>
+<div id="tabset-2-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-2-2-tab">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 6.3.a - var.order = "unadjusted" sorts by the raw differences</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">love.plot</span>(mid_covid <span class="sc">~</span> woman <span class="sc">+</span> age <span class="sc">+</span> race <span class="sc">+</span> employed <span class="sc">+</span> married <span class="sc">+</span> parent <span class="sc">+</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>            college <span class="sc">+</span> income <span class="sc">+</span> hetero <span class="sc">+</span> relattend <span class="sc">+</span> polviews,</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>          <span class="at">data =</span> plp, <span class="at">weights =</span> <span class="st">"ipw"</span>, <span class="at">binary =</span> <span class="st">"std"</span>, <span class="at">s.d.denom =</span> <span class="st">"pooled"</span>,</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>          <span class="at">abs =</span> <span class="cn">FALSE</span>, <span class="at">var.order =</span> <span class="st">"unadjusted"</span>) <span class="sc">+</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"[6.3.a] Covariate standardized differences in pre- vs mid-COVID samples"</span>,</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>       <span class="at">subtitle =</span> <span class="st">"Raw (unweighted) vs inverse probability weighted data"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6-3-treatment-effect-models_files/figure-html/unnamed-chunk-2-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Plot of standardized differences between the pre- and mid-COVID samples for every covariate category, sorted by the raw differences, with red dots for the unadjusted data and teal dots for the inverse probability weighted data. Raw differences reach about 0.46 for college and 0.37 for employed, while every weighted difference sits at about zero."></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <p>*Example from <a href="https://doi.org/10.1177/23780231211013128">Mize, Kaufman, and Petts 2021</a></p>
 
 

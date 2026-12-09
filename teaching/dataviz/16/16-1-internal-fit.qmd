@@ -35,6 +35,9 @@ title: "16.1 Internal Measures of Model Fit"
   - IV: Age
     - \+ controls
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/gss", clear
 (gss.dta | GSS 1972 - 2016 Data | DMV Workshop)
@@ -60,7 +63,37 @@ region4    1666      4  2.620648         1    4  Region of US
 
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>%
+  zap_missing() %>%
+  filter(year == 2016, employed == 1) %>%
+  # keep workers with no missing data on the model variables
+  filter(complete.cases(wages, age, woman, degree, married, parent, region4)) %>%
+  mutate(woman = as_factor(woman), degree = as_factor(degree), married = as_factor(married),
+         parent = as_factor(parent), region4 = as_factor(region4)) %>%
+  droplevels()
+
+summary(select(gss, wages, age, woman, degree, married, parent, region4))
+```
+
+:::
+
 - Include *age^2^* in the model:
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *Polynomial Model
@@ -118,6 +151,32 @@ junior col..  |      6.782      1.831    3.704   0.000        3.190      10.373
 
 ![](fig/dvs-16_1_a-hist_resid.png){width=80% fig-alt="Histogram of the residuals from the linear model for wages: peaked just below zero with most residuals between -25 and 15, and a long right tail of positive residuals stretching out to about 55."}
 
+## R
+
+```{r}
+#| fig-alt: "Histogram of the residuals from the linear model for wages: peaked just below zero with most residuals between -20 and 15, and a long right tail stretching to about 55."
+# Polynomial Model
+wage_model <- lm(wages ~ poly(age, 2, raw = TRUE) + woman + degree + married + parent +
+                   region4, data = gss)
+summary(wage_model)
+
+# Save the residuals and fitted values
+fit <- gss %>%
+  mutate(resid = residuals(wage_model), fitted = fitted(wage_model))
+
+# 16.1.a - distribution of residuals
+ggplot(fit, aes(x = resid)) +
+  geom_histogram(aes(y = after_stat(count / sum(count) * 100)), binwidth = 2.5,
+                 fill = NA, color = "black") +
+  labs(x = "Residuals", y = "Percent",
+       title = "[16.1.a] Distribution of residuals from linear model for wages")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *16.1.b - compare distribution to the normal distribution w/ normal option
 . kdensity resid, normal ///
@@ -129,11 +188,31 @@ junior col..  |      6.782      1.831    3.704   0.000        3.190      10.373
 
 ![](fig/dvs-16_1_b-kdensity_resid.png){width=80% fig-alt="Kernel density of the residuals (red) with a normal distribution (light blue) for comparison: the residuals are much more peaked near zero than the normal curve and have a long right tail out to about 55 that the normal curve does not."}
 
+## R
+
+```{r}
+#| fig-alt: "Density of the residuals (red) with a normal distribution (light blue) of the same mean and standard deviation for comparison: the residuals are more peaked than the normal curve, centered just below zero, with a long right tail."
+# 16.1.b - compare distribution to the normal distribution (same mean and SD)
+ggplot(fit, aes(x = resid)) +
+  geom_density(aes(color = "Residuals"), key_glyph = "path") +
+  stat_function(aes(color = "Normal"), fun = dnorm,
+                args = list(mean = mean(fit$resid), sd = sd(fit$resid))) +
+  scale_color_manual(values = c("Residuals" = "red3", "Normal" = "skyblue"),
+                     breaks = c("Residuals", "Normal")) +
+  labs(x = "Residuals", y = "Density", color = "",
+       title = "[16.1.b] Distribution of residuals compared to normal distribution")
+```
+
+:::
+
 ### Published example\*
 
 ![](images/manago-mize-2024-residuals.png){width=80% fig-alt="Kernel density of the residuals from a pooled linear regression model (red) with a normal distribution (light blue) for comparison: the two curves nearly overlap, both centered at zero and ranging from about -2 to 2."}
 
 \*Included in R&R response memo for [Manago and Mize (2024)](../../../research/managomize2024.qmd) to justify linear model
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *16.1.c - quantile-normal plot
@@ -143,6 +222,23 @@ junior col..  |      6.782      1.831    3.704   0.000        3.190      10.373
 ```
 
 ![](fig/dvs-16_1_c-qnorm_resid.png){width=80% fig-alt="Quantile-normal plot of the residuals: the red points form an S-shape around the green 45-degree reference line, above it at the lowest quantiles, below it through the middle, and far above it at the highest quantiles (residuals of 20 to 55), showing that the residuals are not normal."}
+
+## R
+
+```{r}
+#| fig-alt: "Quantile-normal plot of the residuals: the red points follow the green reference line from about -25 to 10 but curve far above it at the top, from about 15 up to 55, showing the long right tail."
+# 16.1.c - quantile-normal plot
+ggplot(fit, aes(sample = resid)) +
+  stat_qq(color = "red3", size = .8) +
+  stat_qq_line(color = "darkgreen") +
+  labs(x = "Inverse Normal", y = "Residuals",
+       title = "[16.1.c] Quantile-normal plot of residuals")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *16.1.d - residual vs fitted values plot
@@ -154,6 +250,26 @@ junior col..  |      6.782      1.831    3.704   0.000        3.190      10.373
 ```
 
 ![](fig/dvs-16_1_d-rvfplot.png){width=80% fig-alt="Residual vs fitted values plot: small red points with fitted values from 0 to 35 and residuals from -30 to 55; the spread of the residuals grows as the fitted values increase, and a diagonal band of points slopes down along the top of the plot."}
+
+## R
+
+```{r}
+#| fig-alt: "Residual vs fitted values plot: small red points with fitted values from 0 to 35 and residuals from about -30 to 55; the spread of the residuals grows as the fitted values increase, with a band of large positive residuals at the top."
+# 16.1.d - residual vs fitted values plot
+ggplot(fit, aes(x = fitted, y = resid)) +
+  geom_point(size = .7, color = "red3") +
+  geom_hline(yintercept = 0) +
+  scale_x_continuous(breaks = seq(0, 35, 5)) +
+  scale_y_continuous(breaks = seq(-20, 60, 20)) +
+  labs(x = "Fitted values", y = "Residuals",
+       title = "[16.1.d] Residual vs Fitted Values Plot - Effect of Age on Wages",
+       subtitle = "Age and Age^2 in Model")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *16.1.e
@@ -167,6 +283,26 @@ junior col..  |      6.782      1.831    3.704   0.000        3.190      10.373
 ```
 
 ![](fig/dvs-16_1_e-rvfplot-age.png){width=80% fig-alt="The same residual vs fitted values plot with each point shown as the worker's age: workers with low fitted values are mostly in their late teens and twenties, and the large positive residuals at the top are mostly workers in their forties through sixties."}
+
+## R
+
+```{r}
+#| fig-alt: "The same residual vs fitted values plot with each point shown as the worker's age: workers with low fitted values are mostly in their 20s, and the large positive residuals belong mostly to workers in their 40s and 50s."
+# 16.1.e - show the age of each worker instead of a marker
+ggplot(fit, aes(x = fitted, y = resid, label = age)) +
+  geom_text(size = 2) +
+  geom_hline(yintercept = 0) +
+  scale_x_continuous(breaks = seq(0, 35, 5)) +
+  scale_y_continuous(breaks = seq(-20, 60, 20)) +
+  labs(x = "Fitted values", y = "Residuals",
+       title = "[16.1.e] Residual vs Fitted Values Plot - Effect of Age on Wages",
+       subtitle = "Age and Age^2 in Model", caption = "Markers show age of worker")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *16.1.f
@@ -184,6 +320,26 @@ junior col..  |      6.782      1.831    3.704   0.000        3.190      10.373
 ```
 
 ![](fig/dvs-16_1_f-rvfplot-outliers.png){width=80% fig-alt="Residual vs fitted values plot showing only observations with residuals larger than 10 in absolute value, each shown as the worker's age: a band of positive residuals from about 10 to 57 and a band of negative residuals from about -10 to -30, with the ages easier to read."}
+
+## R
+
+```{r}
+#| fig-alt: "Residual vs fitted values plot showing only observations with residuals larger than 10 in absolute value, each shown as the worker's age, in two bands above 10 and below -10."
+# 16.1.f - Only show large outliers to make plot easier to read
+fit %>%
+  filter(resid > 10 | resid < -10) %>%
+  ggplot(aes(x = fitted, y = resid, label = age)) +
+  geom_text(size = 2.5) +
+  geom_hline(yintercept = 0) +
+  scale_x_continuous(breaks = seq(0, 35, 5)) +
+  scale_y_continuous(breaks = seq(-20, 60, 20)) +
+  labs(x = "Fitted values", y = "Residuals",
+       title = "[16.1.f] Residual vs Fitted Values Plot - Effect of Age on Wages",
+       subtitle = "Age and Age^2 in Model",
+       caption = "Markers show age of worker; only observations with residuals > |10| included")
+```
+
+:::
 
 ### Published example\*
 

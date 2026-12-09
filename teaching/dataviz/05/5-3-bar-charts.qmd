@@ -21,6 +21,11 @@ title: "5.3 Bar Charts"
 - **Stata**: **[graph bar](https://www.stata.com/manuals13/g-2graphbar.pdf), over(*varname*)**
   - Where *varname* is a categorical variable
 - **graph hbar** inverts the axis for a horizontal bar chart
+- **R**: [**geom_col( )**](https://ggplot2.tidyverse.org/reference/geom_bar.html) plots values you have already calculated (e.g., the percent in each category); **geom_bar( )** counts the observations for you
+  - Put the categories on the *y*-axis for a horizontal bar chart
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/cda_gss", clear
@@ -45,6 +50,51 @@ title: "5.3 Bar Charts"
 
 ![](fig/dvs-5_3_a-bar_partyid.png){width=80% fig-alt="Horizontal bar chart of the percent in each of the seven party identification categories, in party order from strong Democrat (dark blue) to strong Republican (dark red), with a legend; Independent is the longest bar at about 19 percent."}
 
+## R
+
+```{r}
+#| fig-alt: "Horizontal bar chart of the percent in each of the seven party identification categories, in party order from Strong Dem (navy) at the top to Strong Repub (dark red) at the bottom, with a legend; Independent is the longest bar at about 19 percent."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/cda_gss.dta") %>%
+  zap_missing() %>%
+  filter(year >= 2010, !is.na(partyid7)) %>%
+  mutate(partyid7 = as_factor(partyid7)) %>%
+  droplevels()
+
+# Percent of the sample in each category
+party <- gss %>%
+  count(partyid7) %>%
+  mutate(pct = n / sum(n) * 100)
+
+# Colors with a logical order: blues for Democrats, gray, reds for Republicans
+party_colors <- c("navy", "royalblue", "lightskyblue", "gray60",
+                  "lightpink", "red", "darkred")
+
+# 5.3.a - Bar chart sorted by categories of grouping var
+ggplot(party, aes(x = pct, y = partyid7, fill = partyid7)) +
+  geom_col(width = .6) +
+  scale_fill_manual(values = party_colors) +
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(breaks = seq(0, 20, 5)) +
+  theme(axis.text.y = element_blank()) +
+  labs(x = "Percent of Sample", y = "", fill = "",
+       title = "[5.3.a] Proportion Identifying with Each Political Affiliation: 2010-2021 GSS")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *5.3.b
 . *Bar chart sorted by size of bars - legend
@@ -59,6 +109,26 @@ title: "5.3 Bar Charts"
 ```
 
 ![](fig/dvs-5_3_b-bar_partyid-sort.png){width=80% fig-alt="The same bar chart with the bars sorted from shortest to longest, so the reader has to match each colored bar to the legend."}
+
+## R
+
+```{r}
+#| fig-alt: "The same bar chart with the bars sorted from shortest (Ind Lean Rep, about 10 percent) at the top to longest (Independent) at the bottom, so the reader has to match each colored bar to the legend."
+# 5.3.b - Bar chart sorted by size of bars - legend
+# reorder( ) sorts the categories by pct; the minus sign puts the shortest on top
+ggplot(party, aes(x = pct, y = reorder(partyid7, -pct), fill = partyid7)) +
+  geom_col(width = .6) +
+  scale_fill_manual(values = party_colors) +
+  scale_x_continuous(breaks = seq(0, 20, 5)) +
+  theme(axis.text.y = element_blank()) +
+  labs(x = "Percent of Sample", y = "", fill = "",
+       title = "[5.3.b] Proportion Identifying with Each Political Affiliation: 2010-2021 GSS")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *5.3.c
@@ -75,6 +145,23 @@ title: "5.3 Bar Charts"
 ```
 
 ![](fig/dvs-5_3_c-bar_partyid-sort-labels.png){width=80% fig-alt="The sorted bar chart with each party category's name written at the end of its bar and no legend."}
+
+## R
+
+```{r}
+#| fig-alt: "The sorted bar chart with each party category's name written at the end of its bar and no legend."
+# 5.3.c - Bar chart sorted by size of bars - bars labeled
+ggplot(party, aes(x = pct, y = reorder(partyid7, -pct), fill = partyid7)) +
+  geom_col(width = .6) +
+  geom_text(aes(label = partyid7), hjust = -0.1) +
+  scale_fill_manual(values = party_colors) +
+  scale_x_continuous(breaks = seq(0, 20, 5), limits = c(0, 23)) +
+  theme(axis.text.y = element_blank(), legend.position = "none") +
+  labs(x = "Percent of Sample", y = "",
+       title = "[5.3.c] Proportion Identifying with Each Political Affiliation: 2010-2021 GSS")
+```
+
+:::
 
 ### Published example ([Wilke 2019](https://clauswilke.com/dataviz/))
 

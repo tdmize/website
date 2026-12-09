@@ -20,10 +20,15 @@ title: "7.6 Correlation Matrices as Heat Plots"
 - First, estimate the correlations using **corr** or any other correlation command (e.g., **tetrachoric** or **polychoric** depending on the measurement level of your variables; **corr** will estimate Pearson correlations which assumes continuous variables)\*
 - Then, save the estimates as a matrix
 - Plot the matrix using **heatplot**
+- In R, estimate the correlations with **cor( )**, turn the matrix into long data (one row per pair of variables), and plot it with **geom_tile( )**
+  - **geom_text( )** adds the values to the plot
 
 \*For a crash course in estimating correlations with non-continuous variables, [see my IRT slides](https://drive.google.com/file/d/1G9sWGLMAN6SGWzw3XqOXyBw7MC-R_hGI/view?usp=drive_link)
 
 ### Estimate and save correlation matrix
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -36,6 +41,35 @@ corr wages income hhincome occprest hrswork vidtv
 matrix Corrs = r(C)
 <</dd_do>>
 ```
+
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(psych)              # tetrachoric and polychoric correlations
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+ah4 <- read_dta("https://tdmize.github.io/data/data/cda_ah4.dta") %>%
+  zap_missing()
+labor <- select(ah4, wages, income, hhincome, occprest, hrswork, vidtv)
+summary(labor)
+
+# Estimate Pearson correlations and store matrix
+corrs <- cor(labor, use = "complete.obs")
+corrs
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -50,6 +84,29 @@ graph export "fig/dvs-7_6_a-heatplot-corr_matrix.png", replace width(1400)
 
 ![](fig/dvs-7_6_a-heatplot-corr_matrix.png){width=80% fig-alt="Heat plot of the full 6 by 6 correlation matrix of wages, income, hhincome, occprest, hrswork, and vidtv, colored from dark purple (about -0.06) to yellow (1); the yellow diagonal of 1s stands out, wages and income are green (about .69), and most other cells are dark."}
 
+## R
+
+```{r}
+#| fig-alt: "Heat plot of the full 6 by 6 correlation matrix of wages, income, hhincome, occprest, hrswork, and vidtv, colored from dark purple (about -0.1) to yellow (1); the yellow diagonal of 1s stands out, wages and income are green (about .69), and most other cells are dark."
+# Long data: one row for each pair of variables (row, col) and their correlation (r)
+corrs_long <- as.data.frame(as.table(corrs))
+names(corrs_long) <- c("row", "col", "r")
+
+# 7.6.a - default plot
+# limits = rev puts the first variable at the top
+ggplot(corrs_long, aes(x = col, y = row, fill = r)) +
+  geom_tile() +
+  scale_fill_viridis_c() +
+  scale_y_discrete(limits = rev) +
+  labs(x = "", y = "", fill = "",
+       title = "[7.6.a] Correlation matrix of labor market variables")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *7.6.b - Omit the upper triangle of redundant information and the 1s on the diagonal
@@ -62,6 +119,33 @@ graph export "fig/dvs-7_6_b-heatplot-corr_matrix.png", replace width(1400)
 ```
 
 ![](fig/dvs-7_6_b-heatplot-corr_matrix.png){width=80% fig-alt="The same heat plot showing only the lower triangle without the diagonal; the color scale now runs up to about .67, so the wages-income cell is yellow, income-hhincome light green, income-hrswork and wages-hhincome teal, and the rest dark."}
+
+## R
+
+```{r}
+#| fig-alt: "The same heat plot showing only the lower triangle without the diagonal; the color scale now runs up to about .69, so the wages-income cell is yellow, income-hhincome light green, income-hrswork and wages-hhincome teal, and the rest dark."
+# Keep only the lower triangle, without the 1s on the diagonal
+lower_long <- function(m) {
+  m[upper.tri(m, diag = TRUE)] <- NA
+  long <- as.data.frame(as.table(m))
+  names(long) <- c("row", "col", "r")
+  filter(long, !is.na(r))
+}
+corrs_lower <- lower_long(corrs)
+
+# 7.6.b
+ggplot(corrs_lower, aes(x = col, y = row, fill = r)) +
+  geom_tile() +
+  scale_fill_viridis_c() +
+  scale_y_discrete(limits = rev) +
+  labs(x = "", y = "", fill = "",
+       title = "[7.6.b] Correlation matrix of labor market variables")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -76,6 +160,25 @@ graph export "fig/dvs-7_6_c-heatplot-corr_matrix.png", replace width(1400)
 
 ![](fig/dvs-7_6_c-heatplot-corr_matrix.png){width=80% fig-alt="The lower-triangle heat plot with each correlation printed in its cell to seven digits (e.g., .6929706 for wages and income) and no legend; the long numbers are hard to read in the dark cells."}
 
+## R
+
+```{r}
+#| fig-alt: "The lower-triangle heat plot with each correlation printed in its cell with many digits (e.g., 0.692970618 for wages and income) and no legend; the long numbers run into each other and are hard to read."
+# 7.6.c - Add values to plot instead of in legend
+ggplot(corrs_lower, aes(x = col, y = row, fill = r)) +
+  geom_tile() +
+  geom_text(aes(label = r)) +
+  scale_fill_viridis_c(guide = "none") +
+  scale_y_discrete(limits = rev) +
+  labs(x = "", y = "",
+       title = "[7.6.c] Correlation matrix of labor market variables")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *7.6.d - Format the values
@@ -89,6 +192,25 @@ graph export "fig/dvs-7_6_d-heatplot-corr_matrix.png", replace width(1400)
 
 ![](fig/dvs-7_6_d-heatplot-corr_matrix.png){width=80% fig-alt="The same heat plot with the correlations rounded to two decimals: 0.69 for wages and income, 0.56 for income and hhincome, 0.34 for wages and hhincome, 0.35 for income and hrswork, and values between -0.10 and 0.21 elsewhere."}
 
+## R
+
+```{r}
+#| fig-alt: "The same heat plot with the correlations rounded to two decimals: 0.69 for wages and income, 0.56 for income and hhincome, 0.34 for wages and hhincome, 0.35 for income and hrswork, and values between -0.10 and 0.21 elsewhere."
+# 7.6.d - Format the values with two decimal places
+ggplot(corrs_lower, aes(x = col, y = row, fill = r)) +
+  geom_tile() +
+  geom_text(aes(label = sprintf("%.2f", r))) +
+  scale_fill_viridis_c(guide = "none") +
+  scale_y_discrete(limits = rev) +
+  labs(x = "", y = "",
+       title = "[7.6.d] Correlation matrix of labor market variables")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *7.6.e - Use a different ascending color scheme
@@ -101,6 +223,22 @@ graph export "fig/dvs-7_6_e-heatplot-corr_matrix.png", replace width(1400)
 ```
 
 ![](fig/dvs-7_6_e-heatplot-corr_matrix.png){width=80% fig-alt="The same heat plot in the BuPu colors, from near white for correlations near zero through light blue to dark purple for the largest (0.69), so the strong correlations stand out and all the printed values are readable."}
+
+## R
+
+```{r}
+#| fig-alt: "The same heat plot in the BuPu colors, from near white for correlations near zero through light blue to dark purple for the largest (0.69), so the strong correlations stand out and all the printed values are readable."
+# 7.6.e - Use a different ascending color scheme
+ggplot(corrs_lower, aes(x = col, y = row, fill = r)) +
+  geom_tile() +
+  geom_text(aes(label = sprintf("%.2f", r))) +
+  scale_fill_distiller(palette = "BuPu", direction = 1, guide = "none") +
+  scale_y_discrete(limits = rev) +
+  labs(x = "", y = "",
+       title = "[7.6.e] Correlation matrix of labor market variables")
+```
+
+:::
 
 ## Bivariate relationships of categorical variables
 
@@ -119,8 +257,12 @@ graph export "fig/dvs-7_6_e-heatplot-corr_matrix.png", replace width(1400)
 ## Example tetrachoric correlations among binary variables
 
 - The [**tetrachoric**](https://www.stata.com/manuals/rtetrachoric.pdf) command can be used when all variables are binary
+  - In R, **tetrachoric( )** in the **psych** package
 - Consider these GSS items about support for free speech rights for six potentially controversial subjects (LGBT rights, communism, racism, atheism, militarism, and Muslim clergy who preach hatred of the United States)
   - Note how much a Pearson correlation (**corr**) underestimates the strength of the relationships between the variables
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -136,6 +278,27 @@ matrix TCorrs = r(Rho)
 <</dd_do>>
 ```
 
+## R
+
+```{r}
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss18 <- read_dta("https://tdmize.github.io/data/data/cda_gss.dta") %>%
+  zap_missing() %>%
+  filter(year == 2018)
+speech <- select(gss18, starts_with("spk"))
+summary(speech)
+
+# Pearson correlations, then tetrachoric correlations as the variables are binary
+cor(speech, use = "complete.obs")
+tcorrs <- tetrachoric(speech)$rho
+tcorrs
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *7.6.f - plot using all accumulated options from above
@@ -149,11 +312,31 @@ graph export "fig/dvs-7_6_f-heatplot-tetrachoric_matrix.png", replace width(1400
 
 ![](fig/dvs-7_6_f-heatplot-tetrachoric_matrix.png){width=80% fig-alt="Lower-triangle heat plot of the tetrachoric correlations among spkhomo, spkcom, spkrac, spkath, spkmil, and spkmslm in the BuPu colors, with values from 0.41 (spkhomo and spkrac, near white) to 0.76 (spkcom and spkmslm, darkest purple); most cells are 0.6 or higher."}
 
+## R
+
+```{r}
+#| fig-alt: "Lower-triangle heat plot of the tetrachoric correlations among spkhomo, spkcom, spkrac, spkath, spkmil, and spkmslm in the BuPu colors, with values from 0.41 (spkhomo and spkrac, near white) to about 0.77 (spkcom and spkmslm, darkest purple); most cells are 0.6 or higher."
+# 7.6.f - plot using all accumulated options from above
+ggplot(lower_long(tcorrs), aes(x = col, y = row, fill = r)) +
+  geom_tile() +
+  geom_text(aes(label = sprintf("%.2f", r))) +
+  scale_fill_distiller(palette = "BuPu", direction = 1, guide = "none") +
+  scale_y_discrete(limits = rev) +
+  labs(x = "", y = "",
+       title = "[7.6.f] Tetrachoric correlation matrix of support for free speech (2018 GSS)")
+```
+
+:::
+
 ## Using polychoric for a mix of variable measurement levels
 
 - The **polychoric** command will calculate correlations for any mix of variable types
   - Will calculate correlation appropriate for the two variables (e.g., Pearson, tetrachoric, polychoric, polyserial, biserial)
+  - In R, **mixedCor( )** in the **psych** package does the same; you list which variables are continuous (**c =**), ordinal (**p =**), and binary (**d =**)
   - Consider a mix of continuous, binary, and ordinal variables
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -163,6 +346,24 @@ polychoric income age spk* help*
 matrix PCorrs = r(R)
 <</dd_do>>
 ```
+
+## R
+
+```{r}
+mixed <- select(gss18, income, age, starts_with("spk"), starts_with("help"))
+summary(mixed)
+
+# Correlations appropriate for each pair: c = continuous, p = ordinal, d = binary
+pcorrs <- mixedCor(mixed, c = c("income", "age"),
+                   p = c("helppoor", "helpnot", "helpsick", "helpblk"),
+                   d = c(names(speech), "helpful"))$rho
+round(pcorrs, 2)
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -176,3 +377,21 @@ graph export "fig/dvs-7_6_g-heatplot-polychoric_matrix.png", replace width(1400)
 ```
 
 ![](fig/dvs-7_6_g-heatplot-polychoric_matrix.png){width=80% fig-alt="Larger lower-triangle heat plot of the correlations among income, age, the six free speech items, and the five help items; the free speech items correlate strongly with each other (about 0.4 to 0.74, mostly dark purple), four of the help items (helppoor, helpnot, helpsick, helpblk) correlate about 0.5 to 0.6 with each other, and most other cells are light, from about -0.2 to 0.3."}
+
+## R
+
+```{r}
+#| fig-alt: "Larger lower-triangle heat plot of the correlations among income, age, the six free speech items, and the five help items, with angled labels; the free speech items correlate strongly with each other (about 0.4 to 0.77, mostly dark purple), four of the help items (helppoor, helpnot, helpsick, helpblk) correlate about 0.4 to 0.55 with each other, and most other cells are light, from about -0.2 to 0.25."
+#| fig-height: 7
+# 7.6.g - plot using all accumulated options from above
+ggplot(lower_long(pcorrs), aes(x = col, y = row, fill = r)) +
+  geom_tile() +
+  geom_text(aes(label = sprintf("%.2f", r)), size = 3) +
+  scale_fill_distiller(palette = "BuPu", direction = 1, guide = "none") +
+  scale_y_discrete(limits = rev) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  labs(x = "", y = "",
+       title = "[7.6.g] Correlation matrix of variables with different measurement levels (2018 GSS)")
+```
+
+:::
