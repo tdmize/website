@@ -15,6 +15,7 @@ title: "3.1 Choosing the Right Transformation"
 ## The ladder of powers
 
 - The Stata command **gladder** is helpful to quickly visualize what various transformations would look like (part of the [**ladder**](https://www.stata.com/manuals/rladder.pdf) package)
+  - R has no **gladder** command, but the same plots are easy to build with **ggplot2** (see the R code below)
 - **gladder** is based on [Tukey's (1977) ladder of powers](http://onlinestatbook.com/2/transformations/tukey.html) which provides an empirical way to determine whether a transformation will normalize the distribution of a continuous variable
 
 | Power (p) | Transformation | Name |
@@ -30,6 +31,9 @@ title: "3.1 Choosing the Right Transformation"
 - There are statistical tests to determine whether a transformation normalizes a distribution or not---**ladder** implements these
   - In my experience, with large datasets the statistical tests for this become all but meaningless (i.e., have the power to detect even trivial deviations from normality)---I prefer looking at it visually
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/cda_ah4", clear
 (cda_ah4.dta | Add Health Wave 4 - | )
@@ -43,6 +47,34 @@ title: "3.1 Choosing the Right Transformation"
 
 ![](fig/dvs-3_1_a-kdensity_height.png){width=80% fig-alt="Kernel density plot of height in inches for young adults: a roughly bell-shaped curve centered in the high 60s."}
 
+## R
+
+```{r}
+#| fig-alt: "Kernel density plot of height in inches for young adults: a roughly bell-shaped curve from about 58 to 78 inches with a bumpy peak in the mid to high 60s."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# Add Health Wave 4 Data
+ah4 <- read_dta("https://tdmize.github.io/data/data/cda_ah4.dta")
+
+# 3.1.a
+ggplot(ah4, aes(x = height)) +
+  geom_density() +
+  labs(x = "Height in inches", y = "Density",
+       title = "[3.1.a] Distribution of height of young adults (mean age = 28)")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *3.1.b - examine possible transformations
 . gladder height, ///
@@ -52,12 +84,58 @@ title: "3.1 Choosing the Right Transformation"
 
 ![](fig/dvs-3_1_b-gladder_height.png){width=80% fig-alt="Grid of nine histograms of height under the ladder of powers transformations (cubic, square, identity, square root, log, 1/square root, inverse, 1/square, 1/cubic), each with a normal curve overlaid; most look close to normal."}
 
+## R
+
+```{r}
+#| fig-alt: "Grid of nine outline histograms of height under the ladder of powers transformations (cubic, square, identity, sqrt, log, 1/sqrt, inverse, 1/square, 1/cubic), each with a red normal curve overlaid; most look close to normal."
+#| fig-height: 7
+# The nine transformations that Stata's gladder uses, stacked into one dataset
+ladder <- function(x) {
+  x <- x[!is.na(x)]
+  bind_rows(data.frame(power = "cubic",    value = x^3),
+            data.frame(power = "square",   value = x^2),
+            data.frame(power = "identity", value = x),
+            data.frame(power = "sqrt",     value = sqrt(x)),
+            data.frame(power = "log",      value = log(x)),
+            data.frame(power = "1/sqrt",   value = 1/sqrt(x)),
+            data.frame(power = "inverse",  value = 1/x),
+            data.frame(power = "1/square", value = 1/x^2),
+            data.frame(power = "1/cubic",  value = 1/x^3)) %>%
+    mutate(power = factor(power, levels = unique(power)))
+}
+
+# Histograms of each transformation with a normal curve overlaid
+gladder <- function(x, xtitle, title) {
+  lad <- ladder(x)
+  curves <- lad %>%
+    group_by(power) %>%
+    reframe(m = mean(value), s = sd(value),
+            value = seq(min(value), max(value), length.out = 100)) %>%
+    mutate(density = dnorm(value, m, s))
+  ggplot(lad, aes(x = value)) +
+    geom_histogram(aes(y = after_stat(density)), bins = 30, fill = NA, color = "gray20") +
+    geom_line(data = curves, aes(y = density), color = cleanplots_colors("red")) +
+    facet_wrap(~ power, scales = "free") +
+    theme(axis.text = element_blank()) +
+    labs(x = xtitle, y = "Density", title = title)
+}
+
+# 3.1.b - examine possible transformations
+gladder(ah4$height, "Height in inches",
+        "[3.1.b] Distributions of Possible Transformations of Height")
+```
+
+:::
+
 ## Deciding on the right transformation
 
 - The "identity" transformation shown above is no transformation at all---that is the untransformed distribution
 - Several of the distributions above look fairly normal to my eye
   - However, the statistical tests summarized by the **ladder** command below suggest none are normal (a significant test indicates a deviation from normality)
   - Given the relatively large sample size (*N* = 5,114) this is not surprising
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *Test whether any of the distributions normalize it
@@ -77,11 +155,20 @@ Inverse                1/height               41.95        0.000
 
 ```
 
+## R
+
+R has no built-in version of the **ladder** tests; as noted above, I prefer looking at the distributions visually.
+
+:::
+
 ## Quantile-normal plots
 
 - Quantile-normal plots visually show where a distribution deviates from the normal distribution
 - Coherence with the normal distribution indicated by the quantiles of the variable lining up on the 45-degree angle of the graph (plotted as a line in Stata)
 - **qladder** makes quantile-normal plots for all possible transformations of a variable
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *3.1.c - quantile-normal plot
@@ -92,3 +179,20 @@ Inverse                1/height               41.95        0.000
 ```
 
 ![](fig/dvs-3_1_c-qladder_height.png){width=80% fig-alt="Grid of nine quantile-normal plots of height, one for each transformation; the points follow the 45-degree line closely in every panel except at the extreme tails."}
+
+## R
+
+```{r}
+#| fig-alt: "Grid of nine quantile-normal plots of height, one for each transformation; the points follow the red line closely in every panel except at the extreme tails."
+#| fig-height: 7
+# 3.1.c - quantile-normal plot of each transformation
+ggplot(ladder(ah4$height), aes(sample = value)) +
+  stat_qq(shape = 1, size = 1) +
+  stat_qq_line(color = cleanplots_colors("red")) +
+  facet_wrap(~ power, scales = "free") +
+  theme(axis.text = element_blank()) +
+  labs(x = "Inverse Normal", y = "Height in inches",
+       title = "[3.1.c] Quantile-Normal Plots for Possible Transformations of Height")
+```
+
+:::

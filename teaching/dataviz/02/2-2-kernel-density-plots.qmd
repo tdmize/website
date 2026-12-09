@@ -9,6 +9,9 @@ title: "2.2 Kernel Density Plots"
 
 ![](images/kernel-density-example.png){width=70% fig-alt="A shaded kernel density curve with two peaks drawn over a row of dots marking the individual measurements along the x-axis."}
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/gss", clear
 (gss.dta | GSS 1972 - 2016 Data | DMV Workshop)
@@ -29,12 +32,45 @@ title: "2.2 Kernel Density Plots"
 
 ![](fig/dvs-2_2_c-kdensity_vs_hist.png){width=80% fig-alt="Histogram of hourly wages with a red kernel density line over it; the smooth line follows the tops of the bars, peaking near 10 dollars and declining to the right."}
 
+## R
+
+```{r}
+#| fig-alt: "Outline histogram of hourly wages on the density scale with a red kernel density line over it; the smooth line follows the tops of the bars, peaking near 10 dollars and declining to the right."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# General Social Survey Data
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta")
+
+# 2.2.c - Overlay a kernel density plot on a histogram to illustrate what it does
+# NOTE: Just pedagogical, not a graph you would usually make
+ggplot(gss, aes(x = wages)) +
+  geom_histogram(aes(y = after_stat(density)), fill = NA, color = "gray20") +
+  geom_density(color = cleanplots_colors("red")) +
+  scale_x_continuous(breaks = seq(0, 70, 10)) +
+  labs(x = "Hourly Wages ($)", y = "Density",
+       title = "[2.2.c] Distribution of Hourly Wages",
+       subtitle = "Comparison of histogram and kernel density plot")
+```
+
+:::
+
 ## The kdensity command
 
 - In Stata: [**kdensity**](https://www.stata.com/manuals13/rkdensity.pdf) ***varname***
   - Where *varname* is a continuous variable to be plotted
+- In R: [**geom_density( )**](https://ggplot2.tidyverse.org/reference/geom_density.html) in **ggplot2**: **ggplot(*data*, aes(x = *varname*)) + geom_density( )**
 - Kernel density plots have the advantage of being easier to read than histograms when overlaying groups because there is only one line per group (rather than a new set of bins)
   - Kernel density plots can be effective with many groups; overlaid histograms get messy with more than two groups
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *2.2.a
@@ -50,6 +86,29 @@ title: "2.2 Kernel Density Plots"
 ```
 
 ![](fig/dvs-2_2_a-kdensity.png){width=80% fig-alt="Kernel density lines of hourly wages for college graduates and those without college. The no-college line has a tall peak near 10 dollars; the college line peaks lower, near 15 dollars, and spreads further to the right."}
+
+## R
+
+```{r}
+#| fig-alt: "Kernel density lines of hourly wages for college graduates (red) and those without college (light blue). The no-college line has a tall peak near 9 dollars; the college line peaks lower, near 15 dollars, and spreads further to the right."
+# College degree as a factor, with college graduates listed first
+gss <- gss %>%
+  mutate(college = factor(college, levels = c(1, 0),
+                          labels = c("College Degree", "No College")))
+
+# 2.2.a - Kernel density plot for each group
+ggplot(filter(gss, !is.na(college)), aes(x = wages, color = college)) +
+  geom_density(key_glyph = "path") +
+  scale_x_continuous(breaks = seq(0, 70, 10)) +
+  labs(x = "Hourly Wages", y = "Density", color = "",
+       title = "[2.2.a] Kernel-Density Plots of Hourly Wages Based on Educational Attainment",
+       subtitle = "Densities are group specific")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *2.2.b
@@ -70,11 +129,35 @@ title: "2.2 Kernel Density Plots"
 
 ![](fig/dvs-2_2_b-kdensity_5-groups.png){width=80% fig-alt="Kernel density lines of hourly wages for five education groups. Each higher degree has a lower, flatter peak at a higher wage: less than high school peaks sharply near 7 dollars, graduate degree peaks near 20 dollars with a long right tail."}
 
-## Example Stata code: overlaid kernel density plots
+## R
+
+```{r}
+#| fig-alt: "Kernel density lines of hourly wages for five education groups, each with its own color and line pattern. Each higher degree has a lower, flatter peak at a higher wage: less than high school peaks sharply near 7 dollars, graduate degree peaks near 20 dollars with a long right tail."
+# Educational degree as a factor with labels for the legend
+gss <- gss %>%
+  mutate(degree = factor(degree, levels = 0:4,
+                         labels = c("< High School", "HS Degree", "Some College",
+                                    "College Degree", "Grad Degree")))
+
+# 2.2.b - Kernel density plot with 5-level grouping var
+# Use both colors and line patterns so the five groups are easy to tell apart
+ggplot(filter(gss, !is.na(degree)), aes(x = wages, color = degree, linetype = degree)) +
+  geom_density(key_glyph = "path") +
+  scale_x_continuous(breaks = seq(0, 70, 10)) +
+  labs(x = "Hourly Wages", y = "Density", color = "", linetype = "",
+       title = "[2.2.b] Kernel-Density Plots of Hourly Wages Based on Educational Attainment",
+       subtitle = "Densities are group specific")
+```
+
+:::
+
+## Example code: overlaid kernel density plots
 
 - As with the histogram example, we are overlaying separate plots with the \|\| separator at the end of each chunk of code (see the code for [2.2.a] and [2.2.b] above)
   - A legend( ) is helpful to distinguish between groups
   - The option lcolor( ) can be specified if you want to change the default line colors or lpattern( ) to change the line pattern (e.g., to dash)
+- In R, map the grouping variable to **color** (and **linetype**) in **aes( )**; **ggplot2** draws one line per group and adds the legend
+  - Change the colors or line patterns with **scale_color_manual( )** and **scale_linetype_manual( )**
 
 ## Published example
 
@@ -83,7 +166,7 @@ title: "2.2 Kernel Density Plots"
 ::: {.callout-note appearance="simple" icon="false"}
 From [Renzulli, Boylan, and Paino 2023](https://doi.org/10.1016/j.ssresearch.2022.102838)
 
-Note, to make multi-panel graphs like this use [**graph combine**](https://www.stata.com/manuals13/g-2graphcombine.pdf)
+Note, to make multi-panel graphs like this use [**graph combine**](https://www.stata.com/manuals13/g-2graphcombine.pdf) in Stata or [**facet_wrap( )**](https://ggplot2.tidyverse.org/reference/facet_wrap.html) in R
 :::
 
 :::: {.columns}

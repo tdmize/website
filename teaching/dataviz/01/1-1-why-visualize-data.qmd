@@ -31,6 +31,9 @@ title: "1.1 Why Visualize Data?"
 
 ## Can you extract the sunbeams from these cucumbers?
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *Simulate data to show linear regression interaction
 . clear
@@ -109,7 +112,44 @@ Standard errors in parentheses
 
 ```
 
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(marginaleffects)    # predictions and marginal effects
+library(modelsummary)       # coefficient plots & nice tables
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# Simulate data to show linear regression interaction
+set.seed(30004)
+sim <- data.frame(x1 = rnorm(2000), e = rnorm(2000)) %>%
+  mutate(x2 = 0.2*x1 + sqrt(1 - 0.2^2)*e,    # small correlation with x1
+         b  = rep(c(0, 1), each = 1000),
+         c  = rnorm(2000, 0, 40),
+         y  = 30 - 1*c + 2*b + 1*c*b + 4*x1 - 6*x2 + rnorm(2000, 0, 80),
+         b  = factor(b, labels = c("b=0", "b=1")))
+
+m1 <- lm(y ~ b * c, data = sim)
+m2 <- lm(y ~ b * c + x1, data = sim)
+m3 <- lm(y ~ b * c + x2, data = sim)
+m4 <- lm(y ~ b * c + x1 + x2, data = sim)
+
+modelsummary(list(m1, m2, m3, m4), stars = TRUE, fmt = 2, gof_map = "nobs",
+             title = "Linear Regression Results - b*c Interaction")
+```
+
+:::
+
 **Some sunbeams of interest**: (1) Is there an interaction effect between *b* and *c*? (2) Is the effect of *c* (when *b* = 0) positive or negative? (3) Is the effect of *c* (when *b* = 1) positive or negative? (4) Where across the range of *c* is the difference between *b* = 0 and *b* = 1 statistically significant? (5) Where is the observed data?
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *1.1.a
@@ -140,7 +180,30 @@ Variables that uniquely identify margins: c b
 
 ![](fig/dvs-1_1_a-sim_regress_interaction.png){width=80% fig-alt="Predictions with confidence intervals from the linear model across the continuous variable c, for b = 0 and b = 1. The b = 0 line falls steeply from upper left to lower right; the b = 1 line is nearly flat; the lines cross near c = 0. A rug at the bottom shows where the observed values of c are."}
 
+## R
+
+```{r}
+#| fig-alt: "Predictions with shaded 95% confidence intervals from the linear model across the continuous variable c, for b=0 (red) and b=1 (light blue). The b=0 line falls steeply from about 170 at the left to about -115 at the right; the b=1 line is nearly flat near 25 to 30; the lines cross near c = 0. A rug along the bottom shows where the observed values of c are."
+# 1.1.a
+# Average predictions across c for b = 0 and b = 1 (like Stata's margins)
+plot_predictions(m4, by = c("c", "b"),
+                 newdata = datagrid(c = seq(-150, 150, 5), b = unique,
+                                    grid_type = "counterfactual")) +
+  geom_rug(data = sim, aes(x = c), sides = "b", alpha = 0.3, inherit.aes = FALSE) +
+  geom_hline(yintercept = 0) + geom_vline(xintercept = 0) +
+  scale_x_continuous(breaks = seq(-100, 100, 25)) +
+  scale_y_continuous(breaks = seq(-150, 150, 50)) +
+  labs(x = "Continuous Independent Variable", y = "Prediction",
+       color = "", fill = "",
+       title = "[1.1.a] Predictions from Linear Regression Model That Includes b*c Product Term")
+```
+
+:::
+
 ## Can you extract the sunbeams from these cucumbers?
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *Simulate data to show binary logit interaction
@@ -221,7 +284,33 @@ Standard errors in parentheses
 
 ```
 
+## R
+
+```{r}
+# Simulate data to show binary logit interaction
+set.seed(30004)
+sim2 <- data.frame(x1 = rnorm(2000), e = rnorm(2000)) %>%
+  mutate(x2 = 0.2*x1 + sqrt(1 - 0.2^2)*e,    # small correlation with x1
+         b  = rep(c(0, 1), each = 1000),
+         c  = rnorm(2000, 6, 1.2),
+         y  = rbinom(2000, 1, plogis(3 + 0.2*c - 6*b + 0.3*c*b + .1*x1 - .2*x2)),
+         b  = factor(b, labels = c("b=0", "b=1")))
+
+m1 <- glm(y ~ b * c, family = binomial, data = sim2)
+m2 <- glm(y ~ b * c + x1, family = binomial, data = sim2)
+m3 <- glm(y ~ b * c + x2, family = binomial, data = sim2)
+m4 <- glm(y ~ b * c + x1 + x2, family = binomial, data = sim2)
+
+modelsummary(list(m1, m2, m3, m4), stars = TRUE, fmt = 2, gof_map = "nobs",
+             title = "Logistic Regression Results - b*c Interaction Effect")
+```
+
+:::
+
 **Some sunbeams of interest**: (1) Is there an interaction effect between *b* and *c*? (2) Is the effect of *c* (when *b* = 0) positive or negative? (3) Is the effect of *c* (when *b* = 1) positive or negative? (4) Where across the range of *c* is the difference between *b* = 0 and *b* = 1 statistically significant? (5) Where is the observed data?
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *1.1.b
@@ -251,6 +340,24 @@ Variables that uniquely identify margins: c b
 
 ![](fig/dvs-1_1_b-sim_logit_interaction.png){width=80% fig-alt="Predicted probabilities with confidence intervals from the logit model across c, for b = 0 and b = 1. The b = 0 line stays near 1 across c; the b = 1 line rises in an S-shape from near 0.1 at low c toward 0.9 at high c. A rug at the bottom shows where the observed values of c are."}
 
+## R
+
+```{r}
+#| fig-alt: "Predicted probabilities with shaded 95% confidence intervals from the logit model across c, for b=0 (red) and b=1 (light blue). The b=0 line stays near 1 and dips slightly at high c; the b=1 line rises in an S-shape from about 0.05 at c = 1 to about 0.9 at c = 10. A rug along the bottom shows where the observed values of c are."
+# 1.1.b
+plot_predictions(m4, by = c("c", "b"),
+                 newdata = datagrid(c = seq(1, 10, .5), b = unique,
+                                    grid_type = "counterfactual")) +
+  geom_rug(data = sim2, aes(x = c), sides = "b", alpha = 0.3, inherit.aes = FALSE) +
+  scale_x_continuous(breaks = 1:10) +
+  scale_y_continuous(breaks = seq(0, 1, .2)) +
+  labs(x = "Continuous Independent Variable", y = "Predicted Probability",
+       color = "", fill = "",
+       title = "[1.1.b] Predicted Probabilities From Binary Logit Model That Includes c*b Product Term")
+```
+
+:::
+
 ::: {.callout-note appearance="simple" icon="false"}
 Curious how this is possible? See [Mize 2019](https://sociologicalscience.com/articles-v6-4-81/) on nonlinear interaction effects
 :::
@@ -258,6 +365,9 @@ Curious how this is possible? See [Mize 2019](https://sociologicalscience.com/ar
 ## Assessing models via visualizations
 
 [Anscombe's (1973)](https://www.tandfonline.com/doi/abs/10.1080/00031305.1973.10478966) quartet
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/anscombe", clear
@@ -276,6 +386,20 @@ Curious how this is possible? See [Mize 2019](https://sociologicalscience.com/ar
 ------------------------------------------------------
 
 ```
+
+## R
+
+```{r}
+anscombe <- read_dta("https://tdmize.github.io/data/data/anscombe.dta")
+
+datasummary(Ya + Yb + Yc + Yd + Xabc + Xd ~ Mean + SD + Min + Max,
+            data = anscombe, fmt = 2)
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . qui regress Ya Xabc
@@ -319,6 +443,24 @@ Standard errors in parentheses
 
 ```
 
+## R
+
+```{r}
+amod1 <- lm(Ya ~ Xabc, data = anscombe)
+amod2 <- lm(Yb ~ Xabc, data = anscombe)
+amod3 <- lm(Yc ~ Xabc, data = anscombe)
+amod4 <- lm(Yd ~ Xd,   data = anscombe)
+
+modelsummary(list("Ya" = amod1, "Yb" = amod2, "Yc" = amod3, "Yd" = amod4),
+             stars = TRUE, fmt = 2, gof_map = "nobs",
+             title = "Linear Regression Estimates")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . sort Xabc    // this forces lines to connect from left to right
 
@@ -337,6 +479,27 @@ Standard errors in parentheses
 
 ![](fig/dvs-1_2_a-anscombe_quartet.png){width=80% fig-alt="Scatterplot of the four Anscombe data sets overlaid in different markers. Ya scatters around a line, Yb follows a curve, Yc lies on a line except for one high point, and Yd has all points at x = 8 except one point at x = 19."}
 
+## R
+
+```{r}
+#| fig-alt: "Scatterplot of the four Anscombe data sets in different colors: Ya (red) scatters around a line, Yb (light blue) follows a curve, Yc (black) lies on a line except for one high point, and Yd (gray) has all points at x = 8 except one point at x = 19."
+# 1.2.a
+ggplot(anscombe) +
+  geom_point(aes(x = Xabc, y = Ya, color = "Ya"), size = 3) +
+  geom_point(aes(x = Xabc, y = Yb, color = "Yb"), size = 3) +
+  geom_point(aes(x = Xabc, y = Yc, color = "Yc"), size = 3) +
+  geom_point(aes(x = Xd,   y = Yd, color = "Yd"), size = 3) +
+  scale_x_continuous(breaks = seq(0, 20, 5), limits = c(0, 20)) +
+  scale_y_continuous(breaks = seq(0, 15, 5), limits = c(0, 15)) +
+  labs(x = "X", y = "Y", color = "",
+       title = "[1.2.a] Anscombe's Quartet - All y & x Variables Have Same Mean and SD")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *1.2.b
 . twoway ///
@@ -351,6 +514,27 @@ Standard errors in parentheses
 ```
 
 ![](fig/dvs-1_2_b-anscombe_quartet.png){width=80% fig-alt="The same Anscombe scatterplot with the points of Ya, Yb, and Yc connected from left to right: Ya zigzags, Yb is a smooth arc, and Yc is a straight line with one spike."}
+
+## R
+
+```{r}
+#| fig-alt: "The same Anscombe scatterplot with the points of Ya, Yb, and Yc connected from left to right: Ya zigzags, Yb is a smooth arc, and Yc is a straight line with one spike; Yd stays unconnected."
+# 1.2.b - geom_line( ) connects the points from left to right
+ggplot(anscombe) +
+  geom_point(aes(x = Xabc, y = Ya, color = "Ya"), size = 3) +
+  geom_line( aes(x = Xabc, y = Ya, color = "Ya")) +
+  geom_point(aes(x = Xabc, y = Yb, color = "Yb"), size = 3) +
+  geom_line( aes(x = Xabc, y = Yb, color = "Yb")) +
+  geom_point(aes(x = Xabc, y = Yc, color = "Yc"), size = 3) +
+  geom_line( aes(x = Xabc, y = Yc, color = "Yc")) +
+  geom_point(aes(x = Xd,   y = Yd, color = "Yd"), size = 3) +
+  scale_x_continuous(breaks = seq(0, 20, 5), limits = c(0, 20)) +
+  scale_y_continuous(breaks = seq(0, 15, 5), limits = c(0, 15)) +
+  labs(x = "X", y = "Y", color = "",
+       title = "[1.2.b] Anscombe's Quartet - All y & x Variables Have Same Mean and SD")
+```
+
+:::
 
 :::: {.columns}
 ::: {.column width="50%"}

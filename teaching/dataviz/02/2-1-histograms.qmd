@@ -22,6 +22,9 @@ From [Mize (2016)](https://doi.org/10.1177/0003122416674025)
 - Stata's defaults for bin size and \# of bins is usually quite good; I rarely change it. But you can:
   - Set \# of bins with **bin(#)**
   - Alternatively, specify the size of the bins with **width(#)**
+- **R**: [**geom_histogram( )**](https://ggplot2.tidyverse.org/reference/geom_histogram.html) in **ggplot2**: **ggplot(*data*, aes(x = *var*)) + geom_histogram( )**
+  - **ggplot2** defaults to plotting the \# of observations in each bin; to plot the percent of the sample in each bin, add **aes(y = after_stat(count / sum(count) \* 100))**
+  - **ggplot2** defaults to 30 bins; set the \# of bins with **bins = #** or the size of the bins with **binwidth = #**
 
 ## Variable measurement levels
 
@@ -36,7 +39,10 @@ From [Mize (2016)](https://doi.org/10.1177/0003122416674025)
 
 ^1^AKA dichotomous, indicator, or dummy variables. ^2^Proportions are a special case because they are bounded between 0 and 1 and thus require special consideration.
 
-## Histograms in Stata
+## Histograms in Stata and R
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/gss", clear
@@ -54,6 +60,36 @@ From [Mize (2016)](https://doi.org/10.1177/0003122416674025)
 
 ![](fig/dvs-2_1_a-hist_freq.png){width=80% fig-alt="Histogram of hourly wages with the number of observations in each bin on the y-axis. Wages are skewed to the right, peaking around 10 dollars, with a spike in the last bin at 70."}
 
+## R
+
+```{r}
+#| fig-alt: "Histogram of hourly wages with the number of observations in each bin on the y-axis. Wages are skewed to the right, peaking at about 3,700 observations near 10 dollars, with a small spike in the last bin at 70."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# General Social Survey Data
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta")
+
+# 2.1.a - number of observations in each bin (the default)
+ggplot(gss, aes(x = wages)) +
+  geom_histogram(fill = NA, color = "gray20") +
+  scale_x_continuous(breaks = seq(0, 70, 10)) +
+  labs(x = "Hourly Wages", y = "Frequency",
+       title = "[2.1.a] Histogram of Distribution of Hourly Wages",
+       subtitle = "y-axis shows number of observations in bin")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *2.1.b
 . *percent option to plot % of obs / total sample
@@ -65,6 +101,22 @@ From [Mize (2016)](https://doi.org/10.1177/0003122416674025)
 ```
 
 ![](fig/dvs-2_1_b-hist_percent.png){width=80% fig-alt="The same histogram of hourly wages with the percent of all observations in each bin on the y-axis; the tallest bins are about 8 percent."}
+
+## R
+
+```{r}
+#| fig-alt: "The same histogram of hourly wages with the percent of all observations in each bin on the y-axis; the tallest bin is about 12 percent."
+# 2.1.b - percent of the total sample in each bin
+ggplot(gss, aes(x = wages)) +
+  geom_histogram(aes(y = after_stat(count / sum(count) * 100)),
+                 fill = NA, color = "gray20") +
+  scale_x_continuous(breaks = seq(0, 70, 10)) +
+  labs(x = "Hourly Wages", y = "Percent",
+       title = "[2.1.b] Histogram of Distribution of Hourly Wages",
+       subtitle = "y-axis shows percent of total observations in bin")
+```
+
+:::
 
 ## Overlaying histograms and other graphs
 
@@ -78,6 +130,11 @@ From [Mize (2016)](https://doi.org/10.1177/0003122416674025)
     - Use the **freq** option
   - Percent *within a group* can compare distribution shape across groups (even groups of vastly different size)
     - Use the **percent** option
+- In R, map the grouping variable to **color** in **aes( )** and add **position = "identity"** to **geom_histogram( )** so the histograms overlap rather than stack
+  - Within-group percents: **aes(y = after_stat(density \* width \* 100))**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *2.1.c
@@ -93,6 +150,29 @@ From [Mize (2016)](https://doi.org/10.1177/0003122416674025)
 ```
 
 ![](fig/dvs-2_1_c-hist_freq-groups.png){width=80% fig-alt="Overlaid histograms of hourly wages for college graduates (red outline) and those without college (gray outline), with frequencies on the y-axis. The no-college bars are much taller because that group is larger, and its peak is at lower wages."}
+
+## R
+
+```{r}
+#| fig-alt: "Overlaid outline histograms of hourly wages for college graduates (red) and those without college (light blue), with frequencies on the y-axis. The no-college bars are much taller because that group is larger, and its peak is at lower wages."
+# College degree as a factor, with college graduates listed first
+gss <- gss %>%
+  mutate(college = factor(college, levels = c(1, 0),
+                          labels = c("College Degree", "No College")))
+
+# 2.1.c - Frequencies, which reflect difference in size of groups
+ggplot(filter(gss, !is.na(college)), aes(x = wages, color = college)) +
+  geom_histogram(fill = NA, position = "identity") +
+  scale_x_continuous(breaks = seq(0, 70, 10)) +
+  labs(x = "Hourly Wages", y = "Frequency", color = "",
+       title = "[2.1.c] Histograms of Hourly Wages Based on Educational Attainment",
+       subtitle = "Frequencies reflect differences in size of groups")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *2.1.d
@@ -111,6 +191,23 @@ From [Mize (2016)](https://doi.org/10.1177/0003122416674025)
 ```
 
 ![](fig/dvs-2_1_d-hist_percent-groups.png){width=80% fig-alt="Overlaid histograms of hourly wages for college graduates and those without college, with the percent within each group on the y-axis. The college distribution is shifted to the right and more spread out; the no-college distribution peaks near 10 dollars."}
+
+## R
+
+```{r}
+#| fig-alt: "Overlaid outline histograms of hourly wages for college graduates (red) and those without college (light blue), with the percent within each group on the y-axis. The college distribution is shifted to the right and more spread out; the no-college distribution peaks near 9 dollars."
+# 2.1.d - Percents, which show distributional differences more clearly
+ggplot(filter(gss, !is.na(college)), aes(x = wages, color = college)) +
+  geom_histogram(aes(y = after_stat(density * width * 100)), binwidth = 1.5,
+                 fill = NA, position = "identity") +
+  scale_x_continuous(breaks = seq(0, 70, 10)) +
+  scale_y_continuous(breaks = seq(0, 10, 2)) +
+  labs(x = "Hourly Wages", y = "Percent Within Group", color = "",
+       title = "[2.1.d] Histograms of Hourly Wages Based on Educational Attainment",
+       subtitle = "Percent within group reflects distributional differences")
+```
+
+:::
 
 ## Convention for example code
 

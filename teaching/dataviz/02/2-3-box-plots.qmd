@@ -24,11 +24,17 @@ title: "2.3 Box (and Whisker) Plots"
 - **Stata**: [**graph box**](https://www.stata.com/manuals13/g-2graphbox.pdf)
   - **graph hbox** simply flips the axis to make a "horizontal box plot"
 - Use the **over( )** option to specify a grouping variable to plot separate boxes for each category of the grouping variable
+- **R**: [**geom_boxplot( )**](https://ggplot2.tidyverse.org/reference/geom_boxplot.html) in **ggplot2**
+  - Put the variable on the x-axis (**aes(x = *var*)**) for a horizontal box plot
+  - Put a grouping variable on the other axis to plot separate boxes for each category
 :::
 ::: {.column width="35%"}
 ![](images/box-plot-adjacent-values.png){fig-alt="Diagram titled Adjacent Values and Outliers: a column of data points with dashed lines marking the lower inner fence (Q1 - 1.5 IQR), the lower adjacent value, Q1, Q3, the upper adjacent value, and the upper inner fence (Q3 + 1.5 IQR), with an arrow showing the IQR between Q1 and Q3."}
 :::
 ::::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/gss", clear
@@ -44,6 +50,34 @@ title: "2.3 Box (and Whisker) Plots"
 
 ![](fig/dvs-2_3_a-box_wages.png){width=80% fig-alt="Box plot of hourly wages: a box from about 8 to 20 dollars with the median near 13, whiskers from 0 to about 39, and a dense column of outlier points from about 40 to 70."}
 
+## R
+
+```{r}
+#| fig-alt: "Box plot of hourly wages: a box from about 8 to 20 dollars with the median near 13, whiskers from 0 to about 39, and a dense column of outlier points from about 40 to 70."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# General Social Survey Data
+# zap_missing( ) turns Stata's extended missing values (.a, .b, ...) into NA
+gss <- read_dta("https://tdmize.github.io/data/data/gss.dta") %>% zap_missing()
+
+# 2.3.a
+ggplot(gss, aes(x = "", y = wages)) +
+  geom_boxplot(width = .4) +
+  labs(x = "", y = "Hourly Wages", title = "[2.3.a] Box plot for hourly wages")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *2.3.b - add a grouping variable in the over( ) option
 . graph box wages, over(degree) ylab(0(10)70) ///
@@ -54,6 +88,29 @@ title: "2.3 Box (and Whisker) Plots"
 ```
 
 ![](fig/dvs-2_3_b-box_degree.png){width=80% fig-alt="Gray vertical box plots of hourly wages for five education levels from less than high school to graduate degree; the median and the box move up with each higher degree, and every group has many high outliers."}
+
+## R
+
+```{r}
+#| fig-alt: "Gray vertical box plots of hourly wages for five education levels from less than high school to graduate; the median and the box move up with each higher degree, and every group has many high outliers in light gray."
+# Educational degree and gender as factors with labels
+gss <- gss %>%
+  mutate(degree = as_factor(degree), woman = as_factor(woman)) %>%
+  droplevels() %>%                       # drop unused categories
+  filter(!is.na(degree), !is.na(wages))
+
+# 2.3.b - add a grouping variable on the x-axis
+ggplot(gss, aes(x = degree, y = wages)) +
+  geom_boxplot(fill = "gray60", outlier.color = "gray75") +
+  scale_y_continuous(breaks = seq(0, 70, 10)) +
+  labs(x = "", y = "Hourly Wages",
+       title = "[2.3.b] Hourly Wages Based on Educational Attainment")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *2.3.c
@@ -66,6 +123,25 @@ title: "2.3 Box (and Whisker) Plots"
 
 ![](fig/dvs-2_3_c-hbox_degree.png){width=80% fig-alt="The same box plots of hourly wages by education drawn horizontally, with the education levels listed down the left side."}
 
+## R
+
+```{r}
+#| fig-alt: "The same gray box plots of hourly wages by education drawn horizontally, with less than high school at the top and graduate at the bottom."
+# 2.3.c - wages on the x-axis for horizontal boxes
+# limits = rev lists the first category at the top
+ggplot(gss, aes(x = wages, y = degree)) +
+  geom_boxplot(fill = "gray60", outlier.color = "gray75") +
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(breaks = seq(0, 70, 10)) +
+  labs(x = "Hourly Wages", y = "",
+       title = "[2.3.c] Hourly Wages Based on Educational Attainment")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *2.3.d
 . graph hbox wages, over(degree) over(woman) ylab(0(10)70) ///
@@ -76,6 +152,25 @@ title: "2.3 Box (and Whisker) Plots"
 ```
 
 ![](fig/dvs-2_3_d-hbox_degree_gender.png){width=80% fig-alt="Horizontal gray box plots of hourly wages by education, grouped into a block for men and a block for women; within each block the five education levels are listed in order."}
+
+## R
+
+```{r}
+#| fig-alt: "Horizontal gray box plots of hourly wages by education in two panels, one for men on top and one for women below; within each panel the five education levels are listed in order, and men's boxes sit to the right of women's."
+# 2.3.d - separate panels for men and women
+ggplot(gss, aes(x = wages, y = degree)) +
+  geom_boxplot(fill = "gray60", outlier.color = "gray75") +
+  facet_wrap(~ woman, ncol = 1) +
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(breaks = seq(0, 70, 10)) +
+  labs(x = "Hourly Wages", y = "",
+       title = "[2.3.d] Hourly Wages Based on Educational Attainment & Gender")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *2.3.e
@@ -88,6 +183,27 @@ title: "2.3 Box (and Whisker) Plots"
 
 ![](fig/dvs-2_3_e-hbox_gender_degree.png){width=80% fig-alt="Horizontal gray box plots of hourly wages grouped by education, with a box for men and a box for women within each education level; men's boxes sit to the right of women's at every level."}
 
+## R
+
+```{r}
+#| fig-alt: "Horizontal gray box plots of hourly wages in five panels, one for each education level labeled on the left, with a box for men and a box for women in each panel; men's boxes sit to the right of women's at every level."
+#| fig-height: 7
+# 2.3.e - separate panels for each degree
+ggplot(gss, aes(x = wages, y = woman)) +
+  geom_boxplot(fill = "gray60", outlier.color = "gray75") +
+  facet_wrap(~ degree, ncol = 1, strip.position = "left") +
+  theme(strip.text.y.left = element_text(angle = 0)) +   # horizontal panel labels
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(breaks = seq(0, 70, 10)) +
+  labs(x = "Hourly Wages", y = "",
+       title = "[2.3.e] Hourly Wages Based on Educational Attainment & Gender")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *2.3.f
 . graph hbox wages, over(degree) over(woman) asyvars ylab(0(10)70) ///
@@ -98,9 +214,28 @@ title: "2.3 Box (and Whisker) Plots"
 
 ![](fig/dvs-2_3_f-hbox_degree_gender.png){width=80% fig-alt="Horizontal box plots of hourly wages for men and for women, with each education level in its own color and a legend for the five education levels."}
 
+## R
+
+```{r}
+#| fig-alt: "Horizontal box plots of hourly wages for men and for women, with each education level in its own color (red, light blue, dark gray, gray, purple) and a legend for the five education levels; within each gender the boxes move to the right with each higher degree."
+# 2.3.f - fill = colors the boxes by degree
+# reverse = TRUE lists the first category on top, matching the legend
+ggplot(gss, aes(x = wages, y = woman, fill = degree)) +
+  geom_boxplot(position = position_dodge2(reverse = TRUE)) +
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(breaks = seq(0, 70, 10)) +
+  labs(x = "Hourly Wages", y = "", fill = "",
+       title = "[2.3.f] Hourly Wages Based on Educational Attainment & Gender")
+```
+
+:::
+
 ::: {.callout-note appearance="simple" icon="false"}
 Note: Key here is the **asyvars** option to treat each grouping as a separate variable.
 :::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *2.3.g
@@ -112,7 +247,22 @@ Note: Key here is the **asyvars** option to treat each grouping as a separate va
 
 ![](fig/dvs-2_3_g-hbox_gender_degree.png){width=80% fig-alt="Horizontal box plots of hourly wages by education, with men in red and women in light blue within each education level and a legend for men and women."}
 
-## Example Stata code: box plots over grouping vars
+## R
+
+```{r}
+#| fig-alt: "Horizontal box plots of hourly wages by education, with men in red and women in light blue within each education level and a legend for men and women; men's boxes sit to the right of women's at every level."
+# 2.3.g - fill = colors the boxes by gender
+ggplot(gss, aes(x = wages, y = degree, fill = woman)) +
+  geom_boxplot(position = position_dodge2(reverse = TRUE)) +
+  scale_y_discrete(limits = rev) +
+  scale_x_continuous(breaks = seq(0, 70, 10)) +
+  labs(x = "Hourly Wages", y = "", fill = "",
+       title = "[2.3.g] Hourly Wages Based on Educational Attainment & Gender")
+```
+
+:::
+
+## Example code: box plots over grouping vars
 
 - **graph hbox** requests a horizontal box plot (see the code for [2.3.d] above)
   - The **over( )** option specifies the grouping variable (for separate boxes for each category of the grouping variable)
@@ -122,3 +272,4 @@ Note: Key here is the **asyvars** option to treat each grouping as a separate va
   - Look and feel of the outlier markers in the **marker( )** option
     - With the code for [2.3.d], each box and marker are same color with a key to the left of the graph
     - To have different color boxes, use the **asyvars** option
+- In R, a second grouping variable can go in **facet_wrap( )** (separate panels, as in [2.3.d] and [2.3.e]) or in **aes(fill = )** (different color boxes, as in [2.3.f] and [2.3.g])

@@ -13,6 +13,7 @@ title: "2.4 Violin Plots"
 
 - In Stata, use the user-written command [**vioplot**](https://ideas.repec.org/c/boc/bocode/s456902.html)\*: **vioplot *varname***
   - Where *varname* is a continuous variable to be plotted
+- In R, use [**geom_violin( )**](https://ggplot2.tidyverse.org/reference/geom_violin.html) in **ggplot2**, adding a narrow **geom_boxplot( )** to draw the box inside the violin
 - A benefit of a violin plot is both that it includes a lot of statistical information while simultaneously being fairly intuitive to understand despite some complicated statistics involved in making it
 
 ::: {.callout-note appearance="simple" icon="false"}
@@ -25,6 +26,9 @@ title: "2.4 Violin Plots"
   - Measured from 1 "not at all" to 10 "very"
 - Data is from a survey experiment by [Mize and Manago 2018](http://journals.sagepub.com/doi/full/10.1177/2329496518761999)
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *Load data | stereotypes of different groups
@@ -34,6 +38,31 @@ codebook masc, c
 tab sexocond gencond
 <</dd_do>>
 ```
+
+## R
+
+```{r}
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# Load data | stereotypes of different groups
+scs <- read_dta("https://tdmize.github.io/data/data/scs2.dta") %>%
+  mutate(sexocond = as_factor(sexocond), gencond = as_factor(gencond))
+
+summary(scs$masc)
+table(scs$sexocond, scs$gencond)
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -48,6 +77,23 @@ graph export "fig/dvs-2_4_a-vioplot-masc.png", replace width(1400)
 
 ![](fig/dvs-2_4_a-vioplot-masc.png){width=80% fig-alt="Vertical violin plot of the masculinity ratings from 1 to 10: a light blue shape, widest around 3 and 7, with a red box from 3 to 8 and a white dot at the median of 5."}
 
+## R
+
+```{r}
+#| fig-alt: "Vertical light blue violin plot of the masculinity ratings from 1 to 10, widest around 3 and 8, with a white box from 3 to 8 inside it and the median at 5."
+# 2.4.a - Basic plot
+ggplot(scs, aes(x = "", y = masc)) +
+  geom_violin(fill = cleanplots_colors("ltblue")) +
+  geom_boxplot(width = .08, outlier.shape = NA) +
+  labs(x = "", y = "Masculine",
+       title = "[2.4.a] Violin plot to show distribution of masculinity stereotypes")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *2.4.b - Flip the plot horizontal
@@ -60,6 +106,23 @@ graph export "fig/dvs-2_4_b-vioplot-masc-horizontal.png", replace width(1400)
 ```
 
 ![](fig/dvs-2_4_b-vioplot-masc-horizontal.png){width=80% fig-alt="The same violin plot of masculinity ratings drawn horizontally across the 0 to 10 axis."}
+
+## R
+
+```{r}
+#| fig-alt: "The same violin plot of masculinity ratings drawn horizontally across the 1 to 10 axis."
+# 2.4.b - Flip the plot horizontal (masc on the x-axis)
+ggplot(scs, aes(x = masc, y = "")) +
+  geom_violin(fill = cleanplots_colors("ltblue")) +
+  geom_boxplot(width = .08, outlier.shape = NA) +
+  labs(x = "Masculine", y = "",
+       title = "[2.4.b] Violin plot to show distribution of masculinity stereotypes")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -75,6 +138,21 @@ graph export "fig/dvs-2_4_c-vioplot-masc-by_sexorient.png", replace width(1400)
 
 ![](fig/dvs-2_4_c-vioplot-masc-by_sexorient.png){width=80% fig-alt="Three horizontal violin plots of masculinity ratings, for gay/lesbian, bisexual, and heterosexual targets, with the group labels on the y-axis written vertically. The heterosexual ratings are spread to both ends of the scale; the bisexual ratings cluster in the middle."}
 
+## R
+
+```{r}
+#| fig-alt: "Three horizontal violin plots of masculinity ratings, for heterosexual, bisexual, and gay/lesbian targets, with the group labels written horizontally. The heterosexual and gay/lesbian ratings are spread across the whole scale; the bisexual ratings cluster in the middle, around 4."
+# 2.4.c - Plot across sexual orientation groups
+ggplot(scs, aes(x = masc, y = sexocond)) +
+  geom_violin(fill = cleanplots_colors("ltblue")) +
+  geom_boxplot(width = .08, outlier.shape = NA) +
+  labs(x = "Masculine", y = "",
+       title = "[2.4.c] Violin plot to show distribution of masculinity stereotypes",
+       subtitle = "Across sexual orientation groups")
+```
+
+:::
+
 ## Changing orientation of axis labels
 
 - For most graphs in Stata, the orientation of the axis labels (e.g., horizontal, vertical, angled) is set by the graphics scheme (more on this in [Section 09](../09/9-9-graphics-schemes.qmd) of these notes)
@@ -87,6 +165,11 @@ graph export "fig/dvs-2_4_c-vioplot-masc-by_sexorient.png", replace width(1400)
   - Vertical (the default in [2.4.c] above) is 90-degrees
   - For horizontal specify angle at 0 degrees
   - See the 45-degree example below
+- In R, **ggplot2** writes the axis labels horizontally by default
+  - Change the angle in **theme( )**: e.g., **theme(axis.text.y = element_text(angle = 45))**
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -103,6 +186,15 @@ graph export "fig/dvs-2_4_d-vioplot-masc-by_sexorient-horiz_labels.png", replace
 
 ![](fig/dvs-2_4_d-vioplot-masc-by_sexorient-horiz_labels.png){width=80% fig-alt="The three horizontal violin plots by sexual orientation, now with the group labels written horizontally."}
 
+## R
+
+**ggplot2** already writes these group labels horizontally (see [2.4.c]), so no change is needed in R.
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *2.4.e - Show 45 degree y-axis angled labels
@@ -117,11 +209,31 @@ graph export "fig/dvs-2_4_e-vioplot-masc-by_sexorient-45_labels.png", replace wi
 
 ![](fig/dvs-2_4_e-vioplot-masc-by_sexorient-45_labels.png){width=80% fig-alt="The three horizontal violin plots by sexual orientation, with the group labels angled at 45 degrees."}
 
+## R
+
+```{r}
+#| fig-alt: "The three horizontal violin plots by sexual orientation, with the group labels angled at 45 degrees."
+# 2.4.e - Show 45 degree y-axis angled labels
+ggplot(scs, aes(x = masc, y = sexocond)) +
+  geom_violin(fill = cleanplots_colors("ltblue")) +
+  geom_boxplot(width = .08, outlier.shape = NA) +
+  theme(axis.text.y = element_text(angle = 45)) +
+  labs(x = "Masculine", y = "",
+       title = "[2.4.e] Violin plot to show distribution of masculinity stereotypes",
+       subtitle = "Across sexual orientation groups")
+```
+
+:::
+
 ## Adding a second over variable
 
 - **vioplot** allows two **over( )** options which allows you to further break out the distributions over another grouping variable
 - This is easy to do but I found getting readable labels difficult with the horizontal graph (which I generally prefer)
   - Much easier to read in the **vertical** (default) orientation if you have many groupings
+- In R, put the second grouping variable in **facet_wrap( )** to make a separate panel for each of its categories
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 <<dd_do>>
@@ -137,6 +249,25 @@ graph export "fig/dvs-2_4_f-vioplot-masc-by_sexorient_gender.png", replace width
 
 ![](fig/dvs-2_4_f-vioplot-masc-by_sexorient_gender.png){width=80% fig-alt="Six vertical violin plots of masculinity ratings: heterosexual, bisexual, and gay/lesbian targets for men, then the same three for women. Heterosexual men are rated near 9 and heterosexual women near 2; gay men are rated low (near 3) and lesbian women high (near 8)."}
 
+## R
+
+```{r}
+#| fig-alt: "Six vertical violin plots of masculinity ratings in two panels, men and women, each with heterosexual, bisexual, and gay/lesbian targets. Heterosexual men are rated near 9 and heterosexual women near 2; gay men are rated low (near 3) and lesbian women high (near 8); bisexual targets are in the middle."
+# 2.4.f - Two different grouping variables: panels for gender
+ggplot(scs, aes(x = sexocond, y = masc)) +
+  geom_violin(fill = cleanplots_colors("ltblue")) +
+  geom_boxplot(width = .08, outlier.shape = NA) +
+  facet_wrap(~ gencond) +
+  labs(x = "", y = "Masculine",
+       title = "[2.4.f] Violin plot to show distribution of masculinity stereotypes",
+       subtitle = "Across sexual orientation and gender")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 <<dd_do>>
 *2.4.g - flip the order of the grouping variables
@@ -150,3 +281,19 @@ graph export "fig/dvs-2_4_g-vioplot-masc-by_sexorient_gender.png", replace width
 ```
 
 ![](fig/dvs-2_4_g-vioplot-masc-by_sexorient_gender.png){width=80% fig-alt="The same six violin plots ordered as men then women within heterosexual, bisexual, and gay/lesbian, so each pair compares men and women of the same sexual orientation."}
+
+## R
+
+```{r}
+#| fig-alt: "The same six violin plots in three panels, heterosexual, bisexual, and gay/lesbian, each comparing men and women of the same sexual orientation."
+# 2.4.g - flip the order of the grouping variables: panels for sexual orientation
+ggplot(scs, aes(x = gencond, y = masc)) +
+  geom_violin(fill = cleanplots_colors("ltblue")) +
+  geom_boxplot(width = .08, outlier.shape = NA) +
+  facet_wrap(~ sexocond) +
+  labs(x = "", y = "Masculine",
+       title = "[2.4.g] Violin plot to show distribution of masculinity stereotypes",
+       subtitle = "Across sexual orientation and gender")
+```
+
+:::

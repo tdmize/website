@@ -5,6 +5,9 @@ title: "3.2 Additional Examples of Transformations"
 - Height's distribution is fairly normal already so I see no reason to transform it
 - The two following examples show much less normal distributions
 
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/cda_ah4", clear
 (cda_ah4.dta | Add Health Wave 4 - | )
@@ -19,6 +22,34 @@ title: "3.2 Additional Examples of Transformations"
 
 ![](fig/dvs-3_2_a-kdensity_wages.png){width=80% fig-alt="Kernel density plot of hourly wages from 0 to 500 dollars: a sharp spike near 10 dollars and an almost flat line along zero for the rest of the range, showing extreme right skew."}
 
+## R
+
+```{r}
+#| fig-alt: "Kernel density plot of hourly wages from 0 to 500 dollars: a sharp spike near 10 dollars and an almost flat line along zero for the rest of the range, showing extreme right skew."
+library(haven)              # load Stata datasets
+library(ggplot2)            # main graphics package
+library(dplyr)              # data manipulation tools
+library(cleanplots)         # Mize's graphics scheme
+
+## Use cleanplots colors, markers, lines, and theme for all graphs ##
+cleanplots_defaults()
+theme_update(plot.title.position = "plot")   # titles start at left edge of graph
+
+# Add Health Wave 4 Data
+ah4 <- read_dta("https://tdmize.github.io/data/data/cda_ah4.dta")
+
+# 3.2.a
+ggplot(ah4, aes(x = wages)) +
+  geom_density() +
+  labs(x = "Hourly Wages", y = "Density",
+       title = "[3.2.a] Distribution of Hourly Wages")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *3.2.b - examine possible transformations
 . gladder wages, ///
@@ -27,6 +58,52 @@ title: "3.2 Additional Examples of Transformations"
 ```
 
 ![](fig/dvs-3_2_b-gladder_wages.png){width=80% fig-alt="Grid of nine histograms of wages under the ladder of powers transformations with normal curves overlaid; the cubic, square, and identity panels are piled up at the left, and the log panel looks closest to normal."}
+
+## R
+
+```{r}
+#| fig-alt: "Grid of nine outline histograms of wages under the ladder of powers transformations with red normal curves overlaid; the cubic, square, and identity panels are piled up at the left, and the log panel looks closest to normal."
+#| fig-height: 7
+# The nine transformations that Stata's gladder uses, stacked into one dataset
+ladder <- function(x) {
+  x <- x[!is.na(x)]
+  bind_rows(data.frame(power = "cubic",    value = x^3),
+            data.frame(power = "square",   value = x^2),
+            data.frame(power = "identity", value = x),
+            data.frame(power = "sqrt",     value = sqrt(x)),
+            data.frame(power = "log",      value = log(x)),
+            data.frame(power = "1/sqrt",   value = 1/sqrt(x)),
+            data.frame(power = "inverse",  value = 1/x),
+            data.frame(power = "1/square", value = 1/x^2),
+            data.frame(power = "1/cubic",  value = 1/x^3)) %>%
+    mutate(power = factor(power, levels = unique(power)))
+}
+
+# Histograms of each transformation with a normal curve overlaid
+gladder <- function(x, xtitle, title) {
+  lad <- ladder(x)
+  curves <- lad %>%
+    group_by(power) %>%
+    reframe(m = mean(value), s = sd(value),
+            value = seq(min(value), max(value), length.out = 100)) %>%
+    mutate(density = dnorm(value, m, s))
+  ggplot(lad, aes(x = value)) +
+    geom_histogram(aes(y = after_stat(density)), bins = 30, fill = NA, color = "gray20") +
+    geom_line(data = curves, aes(y = density), color = cleanplots_colors("red")) +
+    facet_wrap(~ power, scales = "free") +
+    theme(axis.text = element_blank()) +
+    labs(x = xtitle, y = "Density", title = title)
+}
+
+# 3.2.b - examine possible transformations
+gladder(ah4$wages, "Hourly Wages",
+        "[3.2.b] Distributions of Possible Transformations of Wages")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *3.2.c - quantile-normal plot
@@ -38,16 +115,36 @@ title: "3.2 Additional Examples of Transformations"
 
 ![](fig/dvs-3_2_c-qladder_wages.png){width=80% fig-alt="Grid of nine quantile-normal plots of wages; most panels bend far away from the 45-degree line, and the log panel follows it most closely."}
 
+## R
+
+```{r}
+#| fig-alt: "Grid of nine quantile-normal plots of wages; most panels bend far away from the red line, and the log panel follows it most closely."
+#| fig-height: 7
+# 3.2.c - quantile-normal plot of each transformation
+ggplot(ladder(ah4$wages), aes(sample = value)) +
+  stat_qq(shape = 1, size = 1) +
+  stat_qq_line(color = cleanplots_colors("red")) +
+  facet_wrap(~ power, scales = "free") +
+  theme(axis.text = element_blank()) +
+  labs(x = "Inverse Normal", y = "Hourly Wages",
+       title = "[3.2.c] Quantile-Normal Plots for Possible Transformations of Wages")
+```
+
+:::
+
 ## Transformations with zeroes or negative values
 
 - Note that many transformations are impossible with negative values (e.g., taking the log of anything ≤ 0 undefined)
   - Therefore, it can be a good idea to add a constant to a variable (if it includes negative values and/or zeroes) before using **gladder, ladder**, or **qladder**
 - Starting at 1 is a good rule of thumb as $ln(1) = 0$; numbers between 0 and 1 will be drawn quite far into a left tail if you take the log of them
-  - E.g. **gen wagesC = wages + 1**
+  - E.g. **gen wagesC = wages + 1** in Stata or **ah4\$wagesC <- ah4\$wages + 1** in R
     - If *wages* contains some zeroes (but no negative values):
       - *wagesC* can be logged
       - *wages* will be problematic if logged because of the zeroes
 - In the next example, the count of exercise/activity (in the past week) has many zeroes so need to add 1 to distribution before trying transformations
+
+::: {.panel-tabset group="language"}
+## Stata
 
 ```{.stata-run}
 . *B/c of zeroes want to add a constant to start at one
@@ -65,6 +162,26 @@ title: "3.2 Additional Examples of Transformations"
 
 ![](fig/dvs-3_3_a-hist_exercisSS.png){width=80% fig-alt="Histogram of the number of times active in the last week, from 0 to 40: a tall bar at 0, most values below 15, and a long right tail."}
 
+## R
+
+```{r}
+#| fig-alt: "Histogram of the number of times active in the last week, from 0 to 40, with the percent in each bin: a tall bar of about 15 percent at 0, most values below 15, and a long right tail."
+# B/c of zeroes want to add a constant to start at one
+ah4$exercisSS1 <- ah4$exercisSS + 1
+
+# 3.3.a - Count variable of exercise/activity count
+ggplot(ah4, aes(x = exercisSS)) +
+  geom_histogram(aes(y = after_stat(count / sum(count) * 100)), binwidth = 1,
+                 fill = NA, color = "gray20") +
+  labs(x = "Exercise Activity Scale Times Active in Wk", y = "Percent",
+       title = "[3.3.a] Distribution of count of exercise/activity in last week")
+```
+
+:::
+
+::: {.panel-tabset group="language"}
+## Stata
+
 ```{.stata-run}
 . *3.3.b
 . *Possible transformations
@@ -75,3 +192,15 @@ title: "3.2 Additional Examples of Transformations"
 ```
 
 ![](fig/dvs-3_3_b-gladder_exercisSS.png){width=80% fig-alt="Grid of nine histograms of the exercise count plus one under the ladder of powers transformations; none of them looks normal, since the many zeroes remain a separate spike in every panel."}
+
+## R
+
+```{r}
+#| fig-alt: "Grid of nine outline histograms of the exercise count plus one under the ladder of powers transformations with red normal curves overlaid; none of them looks normal, since the many zeroes remain a separate spike in every panel."
+#| fig-height: 7
+# 3.3.b - Possible transformations
+gladder(ah4$exercisSS1, "Exercise Activity Scale Times Active in Wk + 1",
+        "[3.3.b] Distributions of Possible Transformations of Exercise Count")
+```
+
+:::
