@@ -177,20 +177,6 @@ age                              |
 
 ```
 
-## Scaling by a literal value
-
-10 times the effect for a change in age:
-
-```{.stata-run}
-. metest 1 * #10
-
-                                 |  estimate         se     pvalue 
----------------------------------+--------------------------------
-age                              |                                
-                         m1 * 10 |     0.021      0.033      0.524 
-
-```
-
 ## Equality tests, including a joint test and two constraints at once
 
 ```{.stata-run}
@@ -356,6 +342,132 @@ married_age_45 vs married_age_40 |    -0.001      0.002      0.547
 ---------------------------------+--------------------------------
 married_age_35 vs married_age_40 |     0.001      0.002      0.552 
 married_age_45 vs married_age_40 |    -0.001      0.002      0.547 
+
+```
+
+## Scaling by a literal value
+
+Marginal effects on a probability in percentage points:
+
+```{.stata-run}
+. sysuse nlsw88, clear
+(NLSW, 1988 extract)
+
+. logit union i.married age i.race, vce(robust)
+
+Iteration 0:  Log pseudolikelihood = -1046.6242  
+Iteration 1:  Log pseudolikelihood = -1038.8701  
+Iteration 2:  Log pseudolikelihood = -1038.8354  
+Iteration 3:  Log pseudolikelihood = -1038.8354  
+
+Logistic regression                                     Number of obs =  1,878
+                                                        Wald chi2(4)  =  15.82
+                                                        Prob > chi2   = 0.0033
+Log pseudolikelihood = -1038.8354                       Pseudo R2     = 0.0074
+
+------------------------------------------------------------------------------
+             |               Robust
+       union | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     married |
+    Married  |     -0.176      0.114   -1.549   0.121       -0.399       0.047
+         age |      0.011      0.018    0.637   0.524       -0.024       0.046
+             |
+        race |
+      Black  |      0.372      0.120    3.093   0.002        0.136       0.608
+      Other  |      0.553      0.439    1.260   0.208       -0.307       1.412
+             |
+       _cons |     -1.570      0.711   -2.207   0.027       -2.964      -0.176
+------------------------------------------------------------------------------
+
+. mecompare married age, amount(sd)
+
+Predicting: Pr(union)
+Marginal effects (N_m1=1878)
+
+                                 |  ME #   Estimate  Robust SE      P>|z|
+---------------------------------+---------------------------------------
+married                          |                                       
+            Married - Single     |                                       
+                              m1 |     1     -0.033      0.021      0.126
+---------------------------------+---------------------------------------
+age + SD (centered)              |                                       
+                              m1 |     2      0.006      0.010      0.524
+
+. metest 1 * #100
+
+                                 |  estimate         se     pvalue 
+---------------------------------+--------------------------------
+                   married * 100 |    -3.282      2.145      0.126 
+
+. metest 2 * #100
+
+                                 |  estimate         se     pvalue 
+---------------------------------+--------------------------------
+                       age * 100 |     0.632      0.992      0.524 
+
+```
+
+Marginal effects from a linear model in standard deviations of the outcome, as
+a measure of effect size:
+
+```{.stata-run}
+. reg wage i.married age i.race
+
+      Source |       SS           df       MS      Number of obs   =     2,246
+-------------+----------------------------------   F(4, 2241)      =      8.50
+       Model |  1111.30875         4  277.827187   Prob > F        =    0.0000
+    Residual |  73256.6587     2,241   32.689272   R-squared       =    0.0149
+-------------+----------------------------------   Adj R-squared   =    0.0132
+       Total |  74367.9674     2,245  33.1260434   Root MSE        =    5.7175
+
+------------------------------------------------------------------------------
+        wage | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     married |
+    Married  |     -0.782      0.258   -3.035   0.002       -1.287      -0.277
+         age |     -0.084      0.040   -2.122   0.034       -0.161      -0.006
+             |
+        race |
+      Black  |     -1.459      0.283   -5.157   0.000       -2.014      -0.904
+      Other  |      0.463      1.130    0.409   0.682       -1.754       2.679
+             |
+       _cons |     11.928      1.575    7.572   0.000        8.839      15.017
+------------------------------------------------------------------------------
+
+. sum wage if e(sample)
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+        wage |      2,246    7.766949    5.755523   1.004952   40.74659
+
+. global sd_wage = r(sd)
+
+. mecompare married age, amount(trimrange)
+
+Predicting: Linear prediction
+Marginal effects (N_m1=2246)
+
+                                 |  ME #   Estimate         SE      P>|z|
+---------------------------------+---------------------------------------
+married                          |                                       
+            Married - Single     |                                       
+                              m1 |     1     -0.782      0.258      0.002
+---------------------------------+---------------------------------------
+age(5-95%)                       |                                       
+                              m1 |     2     -0.755      0.356      0.034
+
+. metest 1 / #$sd_wage
+
+                                 |  estimate         se     pvalue 
+---------------------------------+--------------------------------
+     married / 5.755522859382768 |    -0.136      0.045      0.002 
+
+. metest 2 / #$sd_wage
+
+                                 |  estimate         se     pvalue 
+---------------------------------+--------------------------------
+         age / 5.755522859382768 |    -0.131      0.062      0.034 
 
 ```
 

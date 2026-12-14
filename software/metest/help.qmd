@@ -152,12 +152,6 @@ metest 1 / 2
 metest (1 + 2) / #2
 ```
 
-Scaling by a literal value -- the effect of a 10-year change in age:
-
-```stata
-metest 1 * #10
-```
-
 Equality tests, including a joint test and two constraints at once:
 
 ```stata
@@ -196,6 +190,27 @@ metest 1 2 3, pwcompare
 metest 1/3, pwcompare rownames("age 35" "age 40" "age 45") mcompare(bonferroni)
 metest 1 2 3, sequential
 metest 2 1 3, reference
+```
+
+Scaling by a literal value -- marginal effects on a probability in percentage points:
+
+```stata
+sysuse nlsw88, clear
+logit union i.married age i.race, vce(robust)
+mecompare married age, amount(sd)
+metest 1 * #100
+metest 2 * #100
+```
+
+And marginal effects from a linear model in standard deviations of the outcome, as a measure of effect size:
+
+```stata
+reg wage i.married age i.race
+sum wage if e(sample)
+global sd_wage = r(sd)
+mecompare married age, amount(trimrange)
+metest 1 / #$sd_wage
+metest 2 / #$sd_wage
 ```
 
 <span id="other"></span>

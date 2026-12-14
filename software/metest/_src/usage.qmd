@@ -68,16 +68,6 @@ metest (1 + 2) / #2
 <</dd_do>>
 ```
 
-## Scaling by a literal value
-
-10 times the effect for a change in age:
-
-```{.stata-run}
-<<dd_do>>
-metest 1 * #10
-<</dd_do>>
-```
-
 ## Equality tests, including a joint test and two constraints at once
 
 ```{.stata-run}
@@ -129,6 +119,34 @@ metest 1 2 3, pwcompare
 metest 1/3, pwcompare rownames("age 35" "age 40" "age 45") mcompare(bonferroni)
 metest 1 2 3, sequential
 metest 2 1 3, reference
+<</dd_do>>
+```
+
+## Scaling by a literal value
+
+Marginal effects on a probability in percentage points:
+
+```{.stata-run}
+<<dd_do>>
+sysuse nlsw88, clear
+logit union i.married age i.race, vce(robust)
+mecompare married age, amount(sd)
+metest 1 * #100
+metest 2 * #100
+<</dd_do>>
+```
+
+Marginal effects from a linear model in standard deviations of the outcome, as
+a measure of effect size:
+
+```{.stata-run}
+<<dd_do>>
+reg wage i.married age i.race
+sum wage if e(sample)
+global sd_wage = r(sd)
+mecompare married age, amount(trimrange)
+metest 1 / #$sd_wage
+metest 2 / #$sd_wage
 <</dd_do>>
 ```
 
