@@ -3,10 +3,10 @@ title: "Examples from the help file"
 subtitle: "The examples in help irt_me, run in full"
 ---
 
-The examples at the end of `help irt_me`, on Stata's `masc1` data (five
-binary items from a mathematics test). The two-parameter logistic model is
-fit first with `irt 2pl` and then, identically, with `gsem`; after `gsem`
-the `latent()` option names the latent variable.
+## Binary items
+
+Five items from a mathematics test, in Stata's `masc1` data, with a
+two-parameter logistic model.
 
 ```{.stata-run}
 . webuse masc1, clear
@@ -59,22 +59,92 @@ q5           |
 ```{.stata-run}
 . irt_me, help
 
-Marginal Effects of + 1.000 Increase in Latent Variable (theta) N=800
+Predicting: Pr(item)
+Marginal effects of Theta + SD (centered), averaged over Theta (N=800)
 
-             |    PrStart       PrEnd     ME Est.   Std. Err.       P>|z| 
--------------+-----------------------------------------------------------
-          q1 |      0.513       0.788       0.275       0.047       0.000 
-          q2 |      0.433       0.616       0.182       0.035       0.000 
-          q3 |      0.754       0.886       0.132       0.022       0.000 
-          q4 |      0.334       0.537       0.203       0.037       0.000 
-          q5 |      0.117       0.276       0.160       0.025       0.000 
+              |  ME #     Start       End  Estimate        SE     P>|z|
+--------------+--------------------------------------------------------
+           q1 |     1     0.510     0.734     0.223     0.026     0.000
+           q2 |     2     0.441     0.604     0.163     0.025     0.000
+           q3 |     3     0.721     0.854     0.133     0.022     0.000
+           q4 |     4     0.354     0.532     0.178     0.025     0.000
+           q5 |     5     0.157     0.313     0.156     0.023     0.000
 
-
-PrStart : Pr(y=1) at theta = -0.500
-PrEnd   : Pr(y=1) at theta = 0.500
-ME      : PrEnd - PrStart
+Start    : prediction at the start of the change in Theta
+End      : prediction at the end of the change in Theta
+Estimate : End - Start, the marginal effect
+Averaged : over the normal distribution the model assumes for Theta
 
 ```
+
+Effects at the mean of the latent variable:
+
+```{.stata-run}
+. irt_me, atmeans
+
+Predicting: Pr(item)
+Marginal effects of Theta + SD (centered), at the mean of Theta (N=800)
+
+              |  ME #     Start       End  Estimate        SE     P>|z|
+--------------+--------------------------------------------------------
+           q1 |     1     0.513     0.788     0.275     0.047     0.000
+           q2 |     2     0.433     0.616     0.182     0.035     0.000
+           q3 |     3     0.754     0.886     0.132     0.022     0.000
+           q4 |     4     0.334     0.537     0.203     0.037     0.000
+           q5 |     5     0.117     0.276     0.160     0.025     0.000
+
+```
+
+Effects of a change from the 1st to the 99th percentile of the latent variable:
+
+```{.stata-run}
+. irt_me, range
+
+Predicting: Pr(item)
+Marginal effects of Theta p1 to p99, -1.37 to 1.27 (N=800)
+
+              |  ME #     Start       End  Estimate        SE     P>|z|
+--------------+--------------------------------------------------------
+           q1 |     1     0.261     0.907     0.646     0.084     0.000
+           q2 |     2     0.287     0.738     0.451     0.076     0.000
+           q3 |     3     0.576     0.941     0.364     0.065     0.000
+           q4 |     4     0.195     0.688     0.494     0.076     0.000
+           q5 |     5     0.050     0.463     0.413     0.064     0.000
+
+```
+
+Effects at three values of the latent variable for two of the items, and a test
+of whether the effect on `q1` is the same at -1 and 1 (see
+[`metest`](../metest/index.html)):
+
+```{.stata-run}
+. irt_me q1 q2, start(-1 0 1)
+
+Predicting: Pr(item)
+Marginal effects of Theta + SD (centered) (N=800)
+
+              |  ME #     Start       End  Estimate        SE     P>|z|
+--------------+--------------------------------------------------------
+q1            |
+        at -1 |     1     0.230     0.513     0.283     0.038     0.000
+         at 0 |     2     0.513     0.788     0.275     0.047     0.000
+         at 1 |     3     0.788     0.929     0.141     0.010     0.000
+--------------+--------------------------------------------------------
+q2            |
+        at -1 |     4     0.268     0.433     0.166     0.025     0.000
+         at 0 |     5     0.433     0.616     0.182     0.035     0.000
+         at 1 |     6     0.616     0.770     0.155     0.022     0.000
+
+. metest 1 - 3
+
+                                 |  estimate         se     pvalue 
+---------------------------------+--------------------------------
+q1                               |                                
+                  at_neg1 - at_1 |     0.142      0.043      0.001 
+
+```
+
+## The same model with gsem
 
 ```{.stata-run}
 . gsem (Theta -> q1 q2 q3 q4 q5, logit), var(Theta@1)
@@ -151,16 +221,133 @@ q5           |
 ```
 
 ```{.stata-run}
-. irt_me, latent(Theta)
+. irt_me
 
-Marginal Effects of + 1.000 Increase in Latent Variable (theta) N=800
+Predicting: Pr(item)
+Marginal effects of Theta + SD (centered), averaged over Theta (N=800)
 
-             |    PrStart       PrEnd     ME Est.   Std. Err.       P>|z| 
--------------+-----------------------------------------------------------
-          q1 |      0.513       0.788       0.275       0.047       0.000 
-          q2 |      0.433       0.616       0.182       0.035       0.000 
-          q3 |      0.754       0.886       0.132       0.022       0.000 
-          q4 |      0.334       0.537       0.203       0.037       0.000 
-          q5 |      0.117       0.276       0.160       0.025       0.000 
+              |  ME #     Start       End  Estimate        SE     P>|z|
+--------------+--------------------------------------------------------
+           q1 |     1     0.510     0.734     0.223     0.026     0.000
+           q2 |     2     0.441     0.604     0.163     0.025     0.000
+           q3 |     3     0.721     0.854     0.133     0.022     0.000
+           q4 |     4     0.354     0.532     0.178     0.025     0.000
+           q5 |     5     0.157     0.313     0.156     0.023     0.000
+
+```
+
+## Ordinal items
+
+Five items on attitudes toward charitable giving, in Stata's `charity` data,
+with a graded response model. `totalme` adds the Total ME for each item, and
+`sort` orders the items from the lowest to the highest.
+
+```{.stata-run}
+. webuse charity, clear
+(Data from Zheng & Rabe-Hesketh (2007))
+
+. irt grm ta1 ta2 ta3 ta4 ta5
+
+Fitting fixed-effects model:
+
+Iteration 0:  Log likelihood = -5559.6414  
+Iteration 1:  Log likelihood = -5473.9434  
+Iteration 2:  Log likelihood = -5467.4082  
+Iteration 3:  Log likelihood = -5467.3926  
+Iteration 4:  Log likelihood = -5467.3926  
+
+Fitting full model:
+
+Iteration 0:  Log likelihood = -5271.0634  
+Iteration 1:  Log likelihood = -5162.5917  
+Iteration 2:  Log likelihood = -5159.2947  
+Iteration 3:  Log likelihood = -5159.2791  
+Iteration 4:  Log likelihood = -5159.2791  
+
+Graded response model                                      Number of obs = 945
+Log likelihood = -5159.2791
+------------------------------------------------------------------------------
+             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+ta1          |
+     Discrim |      0.908      0.096    9.495   0.000        0.720       1.095
+        Diff |
+        >=1  |     -1.540      0.164                        -1.861      -1.219
+        >=2  |      1.296      0.143                         1.016       1.576
+         =3  |      3.305      0.325                         2.668       3.942
+-------------+----------------------------------------------------------------
+ta2          |
+     Discrim |      0.943      0.097    9.752   0.000        0.754       1.133
+        Diff |
+        >=1  |     -1.661      0.168                        -1.990      -1.332
+        >=2  |      0.007      0.082                        -0.154       0.168
+         =3  |      2.531      0.241                         2.058       3.004
+-------------+----------------------------------------------------------------
+ta3          |
+     Discrim |      1.734      0.155   11.157   0.000        1.430       2.039
+        Diff |
+        >=1  |     -1.080      0.084                        -1.244      -0.916
+        >=2  |      1.017      0.080                         0.860       1.173
+         =3  |      2.233      0.150                         1.939       2.526
+-------------+----------------------------------------------------------------
+ta4          |
+     Discrim |      1.933      0.186   10.408   0.000        1.569       2.298
+        Diff |
+        >=1  |     -0.345      0.058                        -0.458      -0.231
+        >=2  |      1.466      0.098                         1.273       1.659
+         =3  |      2.419      0.162                         2.101       2.737
+-------------+----------------------------------------------------------------
+ta5          |
+     Discrim |      1.428      0.126   11.294   0.000        1.180       1.675
+        Diff |
+        >=1  |     -0.855      0.083                        -1.019      -0.692
+        >=2  |      0.681      0.075                         0.534       0.827
+         =3  |      2.074      0.154                         1.773       2.376
+------------------------------------------------------------------------------
+
+```
+
+```{.stata-run}
+. irt_me, totalme sort
+
+Predicting: Pr(item)
+Marginal effects of Theta + SD (centered), averaged over Theta (N=945)
+
+                  |  ME #     Start       End  Estimate        SE     P>|z|
+------------------+--------------------------------------------------------
+ta1               |
+         Total ME |     1                         0.154     0.013     0.000
+   Strongly agree |     2     0.309     0.167    -0.141     0.013     0.000
+            Agree |     3     0.495     0.482    -0.013     0.008     0.125
+         Disagree |     4     0.153     0.254     0.101     0.009     0.000
+Strongly disagree |     5     0.043     0.097     0.053     0.008     0.000
+------------------+--------------------------------------------------------
+ta2               |
+         Total ME |     6                         0.196     0.014     0.000
+   Strongly agree |     7     0.283     0.147    -0.136     0.013     0.000
+            Agree |     8     0.316     0.256    -0.060     0.006     0.000
+         Disagree |     9     0.325     0.435     0.110     0.009     0.000
+Strongly disagree |    10     0.076     0.162     0.086     0.010     0.000
+------------------+--------------------------------------------------------
+ta3               |
+         Total ME |    11                         0.214     0.012     0.000
+   Strongly agree |    12     0.340     0.132    -0.207     0.012     0.000
+            Agree |    13     0.518     0.511    -0.007     0.012     0.541
+         Disagree |    14     0.112     0.245     0.133     0.009     0.000
+Strongly disagree |    15     0.030     0.111     0.081     0.010     0.000
+------------------+--------------------------------------------------------
+ta5               |
+         Total ME |    16                         0.229     0.012     0.000
+   Strongly agree |    17     0.409     0.193    -0.217     0.012     0.000
+            Agree |    18     0.367     0.354    -0.013     0.008     0.124
+         Disagree |    19     0.170     0.296     0.126     0.008     0.000
+Strongly disagree |    20     0.054     0.157     0.103     0.011     0.000
+------------------+--------------------------------------------------------
+ta4               |
+         Total ME |    21                         0.282     0.011     0.000
+   Strongly agree |    22     0.546     0.264    -0.282     0.011     0.000
+            Agree |    23     0.380     0.500     0.120     0.011     0.000
+         Disagree |    24     0.056     0.157     0.101     0.010     0.000
+Strongly disagree |    25     0.018     0.079     0.061     0.009     0.000
 
 ```

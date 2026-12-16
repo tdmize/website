@@ -5,13 +5,16 @@ subtitle: "Stata command for y*-standardized coefficients in item response theor
 <<dd_version: 2>>
 
 `irt_coef` is a Stata command that calculates y\*-standardized coefficients
-for binary and ordinal item response theory (IRT) models. The discrimination
-parameters of an IRT model are on the log-odds (or probit) scale of each
-item, which makes their size hard to judge; standardizing on the latent
-propensity y\* behind each item puts the coefficients on a common scale for
-interpreting them and for comparing across items and models. The raw
-coefficient, its standard error, and *p*-value are reported alongside the
-standardized coefficient.
+after item response theory (IRT) models fit with `irt` or `gsem`. The
+discrimination parameters of an IRT model are on the log-odds (or probit) scale
+of each item, which makes their size hard to judge. A y\*-standardized
+coefficient is in standard deviations of y\*, the continuous variable underlying
+the item, for a one standard deviation increase in the latent variable. This
+puts the coefficients on a common scale for interpreting them and for comparing
+them across items and models.
+
+The coefficient as estimated is reported alongside the standardized coefficient.
+`irt_coef` is for binary and ordinal items, and for continuous items in `gsem`.
 
 Both types of coefficients are covered in my graduate course slides on
 item response theory:
@@ -25,8 +28,14 @@ All of the materials for the course, including example code, are on the
 net install irt_coef, from("https://tdmize.github.io/data") replace
 ```
 
-To read the help file in Stata, type `help irt_coef`; it is also
-[on this site](help.html).
+`irt_coef` requires Stata 16 or later. To read the help file in Stata, type
+`help irt_coef`; it is also [on this site](help.html).
+
+Version 2.0 (December 2026) corrects the `sort` option, which put the wrong item
+names on the rows, and the results after `gsem` models in which the variance of
+the latent variable is not fixed at 1. The standard error and *p*-value are now
+for the standardized coefficient; in earlier versions they were for the
+coefficient as estimated.
 
 ## Citation
 
@@ -47,13 +56,13 @@ mastery (a sense of control over one's life) in Add Health Wave IV.
 <<dd_do>>
 use "https://tdmize.github.io/data/data/lvm_ah4", clear
 
-irt grm nocontrol handle yourway overwhelm nofutureR cantchangeR ///
+irt grm handle nocontrol yourway overwhelm nofutureR cantchangeR ///
         othersdetR interfereR lowcontrolR cantsolveR
 <</dd_do>>
 ```
 
-`irt_coef` then calculates the y*-standardized coefficients. The `help`
-option adds a legend beneath the table explaining each column.
+`irt_coef` then calculates the y\*-standardized coefficients. The `help`
+option adds a legend beneath the table.
 
 ```{.stata-run}
 <<dd_do>>
@@ -61,25 +70,34 @@ irt_coef, help
 <</dd_do>>
 ```
 
+A one standard deviation increase in mastery is associated with a 0.461 standard
+deviation increase in y\* for feeling able to handle personal problems
+(`handle`). The relationship is strongest for `cantsolveR`, disagreeing that one
+can't solve one's problems (0.815). It is negative for `nocontrol` and
+`overwhelm`, for which higher values indicate less mastery.
+
+The `sort` option orders the items from the lowest to the highest standardized
+coefficient, and `statistics()` selects what is shown; here, the confidence interval replaces
+the *p*-value.
+
+```{.stata-run}
+<<dd_do>>
+irt_coef, sort statistics(coef stdcoef se ll ul)
+<</dd_do>>
+```
+
 ### After gsem
 
-An identical model can be fit with `gsem`. Because `gsem` lets the latent
-variable take any name, the `latent()` option tells `irt_coef` which one to
-use (after `irt` it is always `Theta`, and the option is not needed).
+`irt_coef` works the same way after `gsem`. Here the model is identified by fixing
+the coefficient of the first item at 1, the default in `gsem`, rather than by
+fixing the variance of mastery at 1. The coefficients as estimated are therefore
+different, but the standardized coefficients are the same. When a model has more
+than one latent variable, name the one of interest in `latent()`.
 
 ```{.stata-run}
 <<dd_do>>
-gsem (Mastery -> nocontrol handle yourway overwhelm nofutureR cantchangeR ///
-                 othersdetR interfereR lowcontrolR cantsolveR, ologit), var(Mastery@1)
+quietly gsem (Mastery -> handle nocontrol yourway overwhelm nofutureR ///
+                 cantchangeR othersdetR interfereR lowcontrolR cantsolveR, ologit)
+irt_coef
 <</dd_do>>
 ```
-
-```{.stata-run}
-<<dd_do>>
-irt_coef, latent(Mastery)
-<</dd_do>>
-```
-
-The `sort` option orders the items by the size of the standardized
-coefficient, and `decimals()` sets the number of decimal places; see the
-[help file](help.html) for the full list of options.

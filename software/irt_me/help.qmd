@@ -9,50 +9,143 @@ To read the help file in Stata, type `help irt_me`.
 
 ## Title
 
-**`irt_me` --** Calculates marginal effects for the latent variable (Theta) after IRT models
+**`irt_me` --** Marginal effects of the latent variable after item response theory (IRT) models fit with `irt` or `gsem`
 
-## General syntax
+<span id="syntax"></span>
 
-`irt_me` [*varlist*] `,` [options]
+## Syntax
+
+`irt_me` [*varlist*] [`,` *options*]
+
+| Option | Description |
+|:--|:--|
+| *Model* | |
+| `model(name)` | stored model to use; default is the model in memory |
+| `latent(name)` | the latent variable; needed only when the model has more than one |
+| *Amount of change* | |
+| `amount(list)` | change in the latent variable; default is **sd** |
+| `centered` | centered change; the default |
+| `uncentered` | change from the value up by the amount |
+| `start(numlist)` | starting values of the latent variable |
+| `end(numlist)` | ending values of the latent variable |
+| `range` | change from the 1st to the 99th percentile |
+| `atmeans` | effects at the mean of the latent variable |
+| *Summaries* | |
+| `totalme` | Total ME for each ordinal and nominal item |
+| *Reporting* | |
+| `sort` | order the items from the lowest to the highest effect |
+| `statistics(list)` | statistics to display |
+| `level(#)` | confidence level |
+| `decimals(#)` | decimal places; default is 3 |
+| `labwidth(#)` | width of the label column |
+| `statwidth(#)` | width of the statistics columns; default is 9 |
+| `norownum` | remove the ME # column |
+| `title(string)` | title of the table |
+| `help` | explain the columns beneath the table |
+| `store(name)` | save the estimates for `coefplot` and `esttab` |
 
 <span id="overview"></span>
 
 ## Overview
 
-`irt_me` calculates marginal effects for the latent variable (theta) after an IRT model. The latent variable is the independent variable; the variables specifed in the *varlist* are the observed items which are the dependent variables in an IRT model. If no *varlist* is specified, `irt_me` calculates marginal effects for theta across all of the observed items.
+`irt_me` calculates marginal effects for the latent variable after an IRT model. The latent variable is the independent variable and the items are the dependent variables, so each effect is the change in the prediction for an item (e.g., the probability of agreeing) as the latent variable increases. If no *varlist* is given, effects are calculated for every item.
 
-`irt_me` supports all models that can be estimated using the Stata `irt` commands and also models for continuous and count items (`regress`, `poisson`, and `nbreg`). A mix of different item types is also allowed (e.g., a mix of binary and ordinal items).
+By default the effects are for a centered one standard deviation increase in the latent variable, averaged over the normal distribution that the model assumes for it. The averaging is over this assumed distribution, not over the people in the sample, so these are not average marginal effects. Effects for someone at the mean of the latent variable are available with `atmeans`.
 
-<span id="required"></span>
+<span id="models"></span>
 
-### Required Option for gsem models
+## Supported models
 
-<span id="required"></span>
+`irt` with `1pl`, `2pl`, `3pl`, `grm`, `nrm`, `pcm`, `gpcm`, `rsm`, and `hybrid`, including `svy`.
 
-| Option | Description |
+`gsem` with items that are binary (`logit`, `probit`, `cloglog`), ordinal (`ologit`, `oprobit`, `ocloglog`), nominal (`mlogit`), counts (`poisson`, `nbreg`, binomial), or continuous (`regress`, `gamma`, beta, lognormal). Items of different types can be in one model.
+
+`gsem` models with several latent variables, covariates, latent variables predicted by other variables, and higher-level latent variables. Covariates are held at their observed values, and the other latent variables are averaged over.
+
+<span id="options"></span>
+
+## Options
+
+### Model
+
+**`model(name)`** uses a model saved with `estimates store`.
+
+**`latent(name)`** names the latent variable whose effects are calculated. After `irt` it is always *Theta*.
+
+### Amount of change
+
+**`amount(list)`** sets the size of the change in the latent variable. Several amounts can be listed, e.g. `amount(one sd)`.
+
+| Name | Description |
 |:--|:--|
-| `latent(string)` | is required if `gsem` was used to fit the model of interest. This is the name of the latent variable you wish to obtain marginal effects for. The `latent( )` option should not be used if the model was fit with the `irt` command as `irt` automatically names the latent variable *Theta*. |
+| **sd** | A standard deviation change; the default |
+| **one** | A one unit change |
+| **#** | A change of *#* |
+| **twosd** | A two standard deviation change; **2sd** is a synonym |
+| **trimrange** | A change from the 5th to the 95th percentile of the predicted latent variable |
+| **p#-p#** | A change from one percentile to another, e.g. **p10-p90** |
+| **range** | A change from the minimum to the maximum |
+| **rate** | An instantaneous rate of change; **slope** and **dydx** are synonyms |
 
-### Options
+**`centered`** centers the change, from half the amount below to half the amount above. The default.
 
-| Option | Description |
-|:--|:--|
-| `model(string)` | specifies the name of saved model estimates to use. See `estimates store` for saving model estimates. By default, `irt_me` will use the IRT/GSEM estimates in memory. If the relevant model estimates are not in memory, you must specify their name. |
-| `decimals(#)` | changes the number of decimal places reported for the statistics. The default is 3. Any integer between 1 - 8 is allowed. |
-| `start(#)` | specifies the starting value for the prediction used in the calculation of the marginal effect. The default is -0.5 for a default marginal effect estimate of a centered +1 unit change. |
-| `end(#)` | specifies the ending value for the prediction used in the calculation of the marginal effect. The default is 0.5 for a default marginal effect estimate of a centered +1 unit change. |
-| `range` | calculates marginal effects across the trimmed range of the predicted values of the latent variable theta. Predictions are made at the 1st percentile of theta (start) and at the 99th percentile of theta (end) |
-| `title(string)` | changes the title of the table of results. A default title is automatically included. |
-| `help` | prints footnotes below the table describing what the columns in the table represent. |
+**`uncentered`** increases the latent variable by the amount.
+
+**`start(numlist)`** calculates the effect at each value of the latent variable listed, e.g. `start(-1 0 1)`.
+
+**`end(numlist)`** sets where the change ends, e.g. `start(2) end(3)` for the change from 2 to 3.
+
+**`range`** calculates the change from the 1st to the 99th percentile of the predicted latent variable.
+
+**`atmeans`** calculates the effects at the mean of the latent variable, with any covariates at their means, rather than averaging over them.
+
+### Summaries
+
+**`totalme`** adds a Total ME for each ordinal and nominal item: the sum of the absolute effects across the item's categories, divided by two (see Mize and Han 2025).
+
+### Reporting
+
+**`sort`** orders the items from the lowest to the highest effect, or Total ME.
+
+**`statistics(list)`** selects from **start**, **end**, **est**imate, **se**, **z**, **p**value, **ll**, and **ul**, or **all**. **start** and **end** are the predictions at the start and the end of the change.
+
+<span id="posttest"></span>
+
+## Testing, plotting, and returning to the model
+
+The marginal effects are saved in `e(b)` and `e(V)`. [metest](../metest/help.html) (installed with `mecompare`) and `lincom` can test them, e.g. `metest 1 - 2` with the *ME #* shown in the table, and `coefplot` and `esttab` can display them. The full table is in `e(table)`.
+
+`irt_me` can be run again without refitting the model. To use other commands after the model, such as `irtgraph icc`, first type `estimates restore _irt_src`.
+
+<span id="examples"></span>
 
 ## Examples
 
+Binary items:
+
 ```stata
-webuse masc1
+webuse masc1, clear
 irt 2pl q1 q2 q3 q4 q5
 irt_me, help
+irt_me, atmeans
+irt_me, range
+irt_me q1 q2, start(-1 0 1)
+metest 1 - 3
+```
+
+The same model with gsem:
+
+```stata
 gsem (Theta -> q1 q2 q3 q4 q5, logit), var(Theta@1)
-irt_me, latent(Theta)
+irt_me
+```
+
+Ordinal items:
+
+```stata
+webuse charity, clear
+irt grm ta1 ta2 ta3 ta4 ta5
+irt_me, totalme sort
 ```
 
 ## Authorship
@@ -63,4 +156,10 @@ irt_me, latent(Theta)
 
 Please cite the use of irt_me as:
 
-- Mize, Trenton D. 2024. "Stata command for marginal effects from item response theory models." https://www.trentonmize.com/software/irt_me
+Mize, Trenton D. 2024. "Stata command for marginal effects from item response theory models." [https://www.trentonmize.com/software/irt_me](https://www.trentonmize.com/software/irt_me)
+
+## References
+
+Mize, Trenton D. 2024. "Using Marginal Effects for Interpretation in Item Response Theory and for Tests of Differential Item Functioning." Italian Stata Conference.
+
+Mize, Trenton D. and Bing Han. 2025. "Inequality and Total Effect Summary Measures for Nominal and Ordinal Variables." *Sociological Science*.

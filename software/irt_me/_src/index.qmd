@@ -4,15 +4,25 @@ subtitle: "Stata command for marginal effects from item response theory models"
 ---
 <<dd_version: 2>>
 
-`irt_me` is a Stata command that automates the calculation of marginal
-effects after item response theory (IRT) models. In an IRT model the latent
-variable is the independent variable and the observed items are the
-dependent variables, so a marginal effect quantifies the relationship
-between the latent variable and an item in the predicted probability metric
--- an alternative to interpreting the discrimination and difficulty
-parameters directly. `irt_me` works with every model the `irt` commands
-fit, with binary, ordinal, and nominal items as well as continuous and
-count items in `gsem`, and with a mix of item types in one model.
+`irt_me` is a Stata command that calculates marginal effects after item
+response theory (IRT) models fit with `irt` or `gsem`. In an IRT model the
+latent variable is the independent variable and the observed items are the
+dependent variables, so a marginal effect quantifies the relationship between
+the latent variable and an item in terms of the predictions -- e.g., the change
+in the probability of reporting a symptom as depression increases. This is an
+alternative to interpreting the discrimination and difficulty parameters
+directly.
+
+By default, `irt_me` reports the effect of a one standard deviation increase in
+the latent variable, averaged over the normal distribution that the model
+assumes for it. It also calculates effects at the mean, at specific values, and
+across the range of the latent variable, and a Total ME that summarizes the
+effect on an ordinal or nominal item in one number.
+
+`irt_me` works with all of the `irt` models. After `gsem`, it works
+with binary, ordinal, nominal, count, and continuous items, a mix of item types
+in one model, and models with several latent variables or covariates. The help
+file lists the [supported models](help.html#models).
 
 The approach is described in the slides from my presentation at the 2024
 Italian Stata Conference:
@@ -20,7 +30,9 @@ Italian Stata Conference:
 It is also covered in my graduate course slides on
 [Item Response Theory](https://drive.google.com/file/d/1G9sWGLMAN6SGWzw3XqOXyBw7MC-R_hGI/view?usp=drive_link);
 all of the materials for the course, including example code, are on the
-[Latent Variable Modeling](https://www.trentonmize.com/teaching/lvm) page.
+[Latent Variable Modeling](https://www.trentonmize.com/teaching/lvm) page. Both
+sets of slides use effects at the mean of the latent variable, which are
+available with the `atmeans` option.
 
 ## Installation
 
@@ -28,8 +40,14 @@ all of the materials for the course, including example code, are on the
 net install irt_me, from("https://tdmize.github.io/data") replace
 ```
 
-To read the help file in Stata, type `help irt_me`; it is also
-[on this site](help.html).
+`irt_me` requires Stata 16 or later. To read the help file in Stata, type
+`help irt_me`; it is also [on this site](help.html).
+
+Version 2.0 (December 2026) averages the effects over the distribution of the
+latent variable by default. Earlier versions reported effects at the mean, which
+are now the `atmeans` option. Version 2.0 also corrects errors in earlier versions' results after `irt rsm`,
+and for models with a mix of item types, with nominal items whose base category
+is not the first, or with covariates.
 
 ## Citation
 
@@ -40,7 +58,7 @@ Please cite the use of `irt_me` as:
 
 ## Examples
 
-### Load the data and fit the IRT model
+### Fit the model
 
 The example uses ten binary depression items from Add Health Wave IV and a
 two-parameter logistic model.
@@ -54,12 +72,18 @@ irt 2pl botherB bluesB keepmindB depressB tiredB dislikedB sadB ///
 <</dd_do>>
 ```
 
-### Calculate the marginal effects
+### Effects averaged over the latent variable
 
-By default `irt_me` reports, for each item, the change in the predicted
-probability for a one standard deviation increase in the latent variable,
-centered on its mean (from -0.5 to 0.5 on the standardized scale). The
-`help` option adds a legend beneath the table.
+By default, `irt_me` reports the change in the probability of each item for a
+one standard deviation increase in the latent variable, averaged over the normal
+distribution that the model assumes for it. The averaging is over this assumed
+distribution, not over the people in the sample, so these are not average
+marginal effects.
+
+The increase is centered: it goes from half a standard deviation below to half a
+standard deviation above each value of the latent variable. *Start* and *End* are
+the predicted probabilities at the two ends of the increase, averaged in the same
+way. The `help` option adds a legend beneath the table.
 
 ```{.stata-run}
 <<dd_do>>
@@ -67,15 +91,34 @@ irt_me, help
 <</dd_do>>
 ```
 
-For an average person, a one standard deviation increase in latent
-depression is associated with a 0.334 increase in the probability of
-reporting being bothered by things last week (the `botherB` item).
+Averaged over the distribution of depression, a one standard deviation increase in
+depression is associated with a 0.323 increase in the probability of feeling sad (`sadB`), the largest effect
+among the ten items. The effect on not enjoying life (`enjoylifeBR`) is much
+smaller, 0.030, even though the discrimination parameters of the two items are
+similar (2.631 and 2.275).
+
+### Effects at the mean
+
+The `atmeans` option calculates the effects for someone at the mean of the
+latent variable.
+
+```{.stata-run}
+<<dd_do>>
+irt_me, atmeans
+<</dd_do>>
+```
+
+For someone with an average level of depression, a one standard deviation increase
+in depression is associated with a 0.576 increase in the probability of feeling
+sad, compared to 0.323 when averaged over the distribution of depression. The
+effect on not enjoying life is smaller at the mean (0.005) than when averaged
+(0.030), because this item mostly distinguishes among people with high levels of depression.
 
 ### The same model with gsem
 
-An identical model can be fit with `gsem`. Because `gsem` lets the latent
-variable take any name, the `latent()` option tells `irt_me` which one to
-use (after `irt` it is always `Theta`, and the option is not needed).
+An identical model can be fit with `gsem`, and `irt_me` is used the same way. When
+a model has more than one latent variable, name the one of interest in
+`latent()`.
 
 ```{.stata-run}
 <<dd_do>>
@@ -86,31 +129,83 @@ gsem (Depress -> botherB bluesB keepmindB depressB tiredB dislikedB sadB ///
 
 ```{.stata-run}
 <<dd_do>>
-irt_me, latent(Depress)
+irt_me
 <</dd_do>>
 ```
 
-### Marginal effects across the trimmed range of the latent variable
+### Effects across the range of the latent variable
 
-The `range` option calculates the change in each item's probability across
-the trimmed range of the latent variable: from its 1st percentile to its
-99th percentile, as predicted for the sample.
+The `range` option calculates the change in each item's probability from the 1st
+to the 99th percentile of the latent variable, as predicted for the sample.
+Here that is from 1.26 standard deviations below the mean to 1.97 above it.
 
 ```{.stata-run}
 <<dd_do>>
-irt_me, range help
+irt_me, range
 <</dd_do>>
 ```
 
-### Customized marginal effects
+### Effects at specific values
 
-`start()` and `end()` set any starting and ending values on the
-standardized scale of the latent variable. Here the change is from two to
-three standard deviations above the mean: the effect of becoming more
-depressed among those who are already highly depressed.
+`start()` and `end()` set the values the latent variable changes from and to.
+Here the change is from two to three standard deviations above the mean: the
+effect of becoming more depressed among those who are already highly depressed.
 
 ```{.stata-run}
 <<dd_do>>
-irt_me, start(2) end(3) help
+irt_me, start(2) end(3)
+<</dd_do>>
+```
+
+At this level of depression nearly everyone already feels sad, so the effect on
+that item is close to zero (0.005). The effect on not enjoying life is now the
+largest of the ten (0.473).
+
+With `start()` alone, the effect is for a one standard deviation increase centered
+on each value listed.
+
+```{.stata-run}
+<<dd_do>>
+irt_me sadB enjoylifeBR, start(-1 0 1 2)
+<</dd_do>>
+```
+
+Among these values, depression has its largest effect on feeling sad at the mean
+(0.576), and its largest effect on not enjoying life two standard deviations
+above the mean (0.287).
+
+### Ordinal items
+
+An ordinal item has an effect on the probability of each of its categories. The
+`totalme` option adds the Total ME, which summarizes them in one number: the sum
+of the absolute effects, divided by two (see [`totalme`](../totalme/index.html)
+and Mize and Han 2025).
+
+The example fits a graded response model to ten ordinal items measuring mastery
+(a sense of control over one's life) in Add Health Wave IV, and calculates the
+effects for two of the items.
+
+```{.stata-run}
+<<dd_do>>
+quietly irt grm handle nocontrol yourway overwhelm nofutureR cantchangeR ///
+        othersdetR interfereR lowcontrolR cantsolveR
+irt_me handle nocontrol, totalme
+<</dd_do>>
+```
+
+Averaged over the distribution of mastery, a one standard deviation increase in
+mastery is associated with a 0.188 increase in the probability of feeling able to handle personal problems *very
+often*, and with decreases in the probability of every other answer. The Total
+ME is 0.188 for this item and 0.153 for feeling unable to control important
+things (`nocontrol`).
+
+The effects can be tested against each other with
+[`metest`](../metest/index.html), using the numbers in the *ME #* column. Here
+the Total MEs of the two items are compared; the difference of 0.034 is
+significant (*p* < .001).
+
+```{.stata-run}
+<<dd_do>>
+metest 1 - 7
 <</dd_do>>
 ```
