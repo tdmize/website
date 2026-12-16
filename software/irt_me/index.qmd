@@ -6,22 +6,19 @@ subtitle: "Stata command for marginal effects from item response theory models"
 `irt_me` is a Stata command that calculates marginal effects after item
 response theory (IRT) models fit with `irt` or `gsem`. In an IRT model the
 latent variable is the independent variable and the observed items are the
-dependent variables, so a marginal effect quantifies the relationship between
+dependent variables. In IRT, a marginal effect quantifies the relationship between
 the latent variable and an item in terms of the predictions -- e.g., the change
-in the probability of reporting a symptom as depression increases. This is an
-alternative to interpreting the discrimination and difficulty parameters
-directly.
+in the probability of reporting a symptom as (latent) depression increases. This is an
+alternative to interpreting only the discrimination parameters, which are in the metric of log-odds, and the difficulty parameters, which are on the scale of the latent variable.
 
 By default, `irt_me` reports the effect of a one standard deviation increase in
-the latent variable, averaged over the normal distribution that the model
-assumes for it. It also calculates effects at the mean, at specific values, and
-across the range of the latent variable, and a Total ME that summarizes the
-effect on an ordinal or nominal item in one number.
+the latent variable. The marginal effect is averaged over the assumed normal distribution of the latent variable. `irt_me` can also calculate effects at the mean, at specific values of interest, and/or across the range of the latent variable. For ordinal and 
+nominal items, a Total ME summarizes the overall effect.
 
-`irt_me` works with all of the `irt` models. After `gsem`, it works
+`irt_me` is compatible with all of the `irt` models. After `gsem`, it can be used 
 with binary, ordinal, nominal, count, and continuous items, a mix of item types
 in one model, and models with several latent variables or covariates. The help
-file lists the [supported models](help.html#models).
+file lists all of the [supported models](help.html#models).
 
 The approach is described in the slides from my presentation at the 2024
 Italian Stata Conference:
@@ -53,8 +50,8 @@ Please cite the use of `irt_me` as:
 
 ### Fit the model
 
-The example uses ten binary depression items from Add Health Wave IV and a
-two-parameter logistic model.
+This example uses ten binary depression items from Add Health Wave IV and a
+two-parameter logistic IRT model.
 
 ```{.stata-run}
 . use "https://tdmize.github.io/data/data/lvm_ah4", clear
@@ -134,15 +131,12 @@ enjoylifeBR  |
 ### Effects averaged over the latent variable
 
 By default, `irt_me` reports the change in the probability of each item for a
-one standard deviation increase in the latent variable, averaged over the normal
-distribution that the model assumes for it. The averaging is over this assumed
-distribution, not over the people in the sample, so these are not average
-marginal effects.
+one standard deviation increase in the latent variable, averaged over the assumed normal
+distribution of the latent variable. Note that the averaging is over this assumed
+distribution, not over the observations in the sample.
 
-The increase is centered: it goes from half a standard deviation below to half a
-standard deviation above each value of the latent variable. *Start* and *End* are
-the predicted probabilities at the two ends of the increase, averaged in the same
-way. The `help` option adds a legend beneath the table.
+The increase is centered by default: it is the prediction for half a standard deviation below to half a standard deviation above each value of the latent variable. 
+*Start* and *End* are the predicted probabilities at the two ends of the increase, averaged in the same way. The `help` option adds a legend beneath the table.
 
 ```{.stata-run}
 . irt_me, help
@@ -204,7 +198,7 @@ Marginal effects of Theta + SD (centered), at the mean of Theta (N=5113)
 
 For someone with an average level of depression, a one standard deviation increase
 in depression is associated with a 0.576 increase in the probability of feeling
-sad, compared to 0.323 when averaged over the distribution of depression. The
+sad (compared to 0.323 when averaged over the distribution of depression above). The
 effect on not enjoying life is smaller at the mean (0.005) than when averaged
 (0.030), because this item mostly distinguishes among people with high levels of depression.
 
@@ -385,8 +379,7 @@ Marginal effects of Depress p1 to p99, -1.26 to 1.97 (N=5113)
 ### Effects at specific values
 
 `start()` and `end()` set the values the latent variable changes from and to.
-Here the change is from two to three standard deviations above the mean: the
-effect of becoming more depressed among those who are already highly depressed.
+As the latent variable is assumed standard normal, # values are in standard deviation units. Here, a change is requested from two to three standard deviations above the mean: the effect of becoming more depressed among those who are already highly depressed.
 
 ```{.stata-run}
 . irt_me, start(2) end(3)
@@ -449,9 +442,9 @@ An ordinal item has an effect on the probability of each of its categories. The
 of the absolute effects, divided by two (see [`totalme`](../totalme/index.html)
 and Mize and Han 2025).
 
-The example fits a graded response model to ten ordinal items measuring mastery
+This example fits a graded response model to ten ordinal items measuring mastery
 (a sense of control over one's life) in Add Health Wave IV, and calculates the
-effects for two of the items.
+effects for two of the items as illustration.
 
 ```{.stata-run}
 . quietly irt grm handle nocontrol yourway overwhelm nofutureR cantchangeR ///
@@ -488,8 +481,8 @@ often*, and with decreases in the probability of every other answer. The Total
 ME is 0.188 for this item and 0.153 for feeling unable to control important
 things (`nocontrol`).
 
-The effects can be tested against each other with
-[`metest`](../metest/index.html), using the numbers in the *ME #* column. Here
+Any marginal effect calculated by `irt_me` can be tested using
+[`metest`](../metest/index.html), by referring to the numbers in the *ME #* column. Here
 the Total MEs of the two items are compared; the difference of 0.034 is
 significant (*p* < .001).
 

@@ -48,19 +48,19 @@ To read the help file in Stata, type `help irt_me`.
 
 ## Overview
 
-`irt_me` calculates marginal effects for the latent variable after an IRT model. The latent variable is the independent variable and the items are the dependent variables, so each effect is the change in the prediction for an item (e.g., the probability of agreeing) as the latent variable increases. If no *varlist* is given, effects are calculated for every item.
+`irt_me` calculates marginal effects after item response theory (IRT) models fit with `irt` or `gsem`. In an IRT model the latent variable is the independent variable and the observed items are the dependent variables. In IRT, a marginal effect quantifies the relationship between the latent variable and an item in terms of the predictions -- e.g., the change in the probability of reporting a symptom as (latent) depression increases. This is an alternative to interpreting only the discrimination parameters, which are in the metric of log-odds, and the difficulty parameters, which are on the scale of the latent variable. If no *varlist* is given, effects are calculated for every item.
 
-By default the effects are for a centered one standard deviation increase in the latent variable, averaged over the normal distribution that the model assumes for it. The averaging is over this assumed distribution, not over the people in the sample, so these are not average marginal effects. Effects for someone at the mean of the latent variable are available with `atmeans`.
+By default, `irt_me` reports the effect of a one standard deviation increase in the latent variable. The increase is centered by default: from half a standard deviation below to half a standard deviation above each value of the latent variable. The marginal effect is averaged over the assumed normal distribution of the latent variable. Note that the averaging is over this assumed distribution, not over the observations in the sample. `irt_me` can also calculate effects at the mean (`atmeans`), at specific values of interest (`start()` and `end()`), and/or across the range of the latent variable (`range`). For ordinal and nominal items, a Total ME (`totalme`) summarizes the overall effect.
 
 <span id="models"></span>
 
 ## Supported models
 
-`irt` with `1pl`, `2pl`, `3pl`, `grm`, `nrm`, `pcm`, `gpcm`, `rsm`, and `hybrid`, including `svy`.
+`irt_me` is compatible with all of the `irt` models: `1pl`, `2pl`, `3pl`, `grm`, `nrm`, `pcm`, `gpcm`, `rsm`, and `hybrid`, including with `svy`.
 
-`gsem` with items that are binary (`logit`, `probit`, `cloglog`), ordinal (`ologit`, `oprobit`, `ocloglog`), nominal (`mlogit`), counts (`poisson`, `nbreg`, binomial), or continuous (`regress`, `gamma`, beta, lognormal). Items of different types can be in one model.
+After `gsem`, it can be used with items that are binary (`logit`, `probit`, `cloglog`), ordinal (`ologit`, `oprobit`, `ocloglog`), nominal (`mlogit`), counts (`poisson`, `nbreg`, binomial), or continuous (`regress`, `gamma`, beta, lognormal). Items of different types can be in one model.
 
-`gsem` models with several latent variables, covariates, latent variables predicted by other variables, and higher-level latent variables. Covariates are held at their observed values, and the other latent variables are averaged over.
+After `gsem`, it can also be used with models with several latent variables, covariates, latent variables predicted by other variables, and higher-level latent variables. Covariates are held at their observed values, and the other latent variables are averaged over.
 
 <span id="options"></span>
 
@@ -87,11 +87,11 @@ By default the effects are for a centered one standard deviation increase in the
 | **range** | A change from the minimum to the maximum |
 | **rate** | An instantaneous rate of change; **slope** and **dydx** are synonyms |
 
-**`centered`** centers the change, from half the amount below to half the amount above. The default.
+**`centered`** centers the change: from half the amount below to half the amount above each value of the latent variable. The default.
 
 **`uncentered`** increases the latent variable by the amount.
 
-**`start(numlist)`** calculates the effect at each value of the latent variable listed, e.g. `start(-1 0 1)`.
+**`start(numlist)`** calculates the effect at each value of the latent variable listed, e.g. `start(-1 0 1)`. After `irt`, the latent variable is assumed standard normal, so the values are in standard deviation units.
 
 **`end(numlist)`** sets where the change ends, e.g. `start(2) end(3)` for the change from 2 to 3.
 
@@ -101,7 +101,7 @@ By default the effects are for a centered one standard deviation increase in the
 
 ### Summaries
 
-**`totalme`** adds a Total ME for each ordinal and nominal item: the sum of the absolute effects across the item's categories, divided by two (see Mize and Han 2025).
+**`totalme`** adds the Total ME, which summarizes the overall effect on an ordinal or nominal item in one number: the sum of the absolute effects across its categories, divided by two (see Mize and Han 2025).
 
 ### Reporting
 
@@ -113,7 +113,9 @@ By default the effects are for a centered one standard deviation increase in the
 
 ## Testing, plotting, and returning to the model
 
-The marginal effects are saved in `e(b)` and `e(V)`. [metest](../metest/help.html) (installed with `mecompare`) and `lincom` can test them, e.g. `metest 1 - 2` with the *ME #* shown in the table, and `coefplot` and `esttab` can display them. The full table is in `e(table)`.
+Any marginal effect calculated by `irt_me` can be tested using [metest](../metest/help.html) (installed with `mecompare`), by referring to the numbers in the *ME #* column, e.g. `metest 1 - 2`.
+
+The marginal effects are saved in `e(b)` and `e(V)`, so `lincom` can also test them, and `coefplot` and `esttab` can display them. The full table is in `e(table)`.
 
 `irt_me` can be run again without refitting the model. To use other commands after the model, such as `irtgraph icc`, first type `estimates restore _irt_src`.
 
