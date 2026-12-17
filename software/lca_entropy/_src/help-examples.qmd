@@ -4,14 +4,17 @@ subtitle: "The examples in help lca_entropy, run in full"
 ---
 <<dd_version: 2>>
 
-The example at the end of `help lca_entropy`: a two-class latent class
-model on the Stata Press `gsem_lca1` data (four binary items on risk
-taking), followed by the entropy statistic.
+The examples at the end of `help lca_entropy`, run in order.
+
+## Entropy for a model with two classes
+
+A two-class latent class model on the Stata Press `gsem_lca1` data (four binary
+items on how to treat a friend), followed by the entropy statistic.
 
 ```{.stata-run}
 <<dd_do>>
 use http://www.stata-press.com/data/r15/gsem_lca1, clear
-gsem ( -> accident play insurance stock), logit lclass(C 2)
+gsem (accident play insurance stock <- ), logit lclass(C 2)
 <</dd_do>>
 ```
 
@@ -21,11 +24,56 @@ lca_entropy
 <</dd_do>>
 ```
 
-The statistic is returned in `r(entropy)`, so it can be collected across
-models with different numbers of classes:
+## Size and average probability of each class
+
+`classes` adds the size of each class, the number of observations assigned to it, and
+the average probability of being in the class among those observations.
 
 ```{.stata-run}
 <<dd_do>>
-display r(entropy)
+lca_entropy, classes
+<</dd_do>>
+```
+
+## Comparing models
+
+`models()` compares stored models. Entropy is not defined for a model with one class.
+
+```{.stata-run}
+<<dd_do>>
+estimates store lca2
+
+quietly gsem (accident play insurance stock <- ), logit lclass(C 1)
+estimates store lca1
+
+quietly gsem (accident play insurance stock <- ), logit lclass(C 3)
+estimates store lca3
+
+lca_entropy, models(lca1 lca2 lca3)
+<</dd_do>>
+```
+
+## One stored model
+
+`model()` with one name uses that model rather than the active one. `decimals()` sets
+the number of decimal places (the default is 3).
+
+```{.stata-run}
+<<dd_do>>
+lca_entropy, model(lca2) decimals(2)
+<</dd_do>>
+```
+
+## Survey data
+
+By default, entropy is calculated with the weights used to fit the model. `noweights`
+ignores the sampling weights.
+
+```{.stata-run}
+<<dd_do>>
+webuse nhanes2, clear
+quietly svy: gsem (heartatk diabetes highbp <- ), logit lclass(C 2)
+lca_entropy
+lca_entropy, noweights
 <</dd_do>>
 ```

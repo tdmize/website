@@ -4,11 +4,14 @@ subtitle: "Stata command for entropy fit statistics for latent class analysis"
 ---
 
 `lca_entropy` is a Stata command that calculates an entropy fit statistic
-for a latent class analysis (LCA) model. The LCA model should be fit using
-`gsem` in Stata with the `lclass()` option. Entropy summarizes how cleanly
-the model separates the observations into classes: it runs from 0 to 1, and
-values closer to 1 indicate that each observation is assigned to one class
-with high posterior probability.
+for latent class analysis (LCA) models. The LCA model should be fit using
+`gsem` in Stata with the `lclass()` option, or with `fmm`. Entropy summarizes
+how cleanly the model separates the observations into classes: it runs from 0
+to 1, and values closer to 1 indicate that each observation is assigned to one
+class with high posterior probability.
+
+`lca_entropy` can also compare the entropy of several models, report the size of
+each class and how clearly its members are classified, and use survey weights.
 
 Entropy is discussed in my graduate course slides on latent class analysis
 (pages 742--744): [Latent Class Analysis slides](https://drive.google.com/file/d/1eyomPFrld6ByupZUpOxjXcAFkfgiRWyO/view?usp=drive_link).
@@ -21,8 +24,8 @@ All of the materials for the course are on the
 net install lca_entropy, from("https://tdmize.github.io/data") replace
 ```
 
-To read the help file in Stata, type `help lca_entropy`; it is also
-[on this site](help.html).
+`lca_entropy` requires Stata 15 or later. To read the help file in Stata, type
+`help lca_entropy`; it is also [on this site](help.html).
 
 ## Citation
 
@@ -32,7 +35,9 @@ Please cite the use of `lca_entropy` as:
 > statistics for latent class analysis."
 > <https://www.trentonmize.com/software/lca_entropy>
 
-## Example
+## Examples
+
+### Entropy for one model
 
 The example recreates the three-class model of cultural participation in
 Alderson, Junisbai, and Heacock (2007) from seven GSS items on attending
@@ -297,6 +302,80 @@ Estimate entropy with `lca_entropy`; the statistic is also returned in
 ```{.stata-run}
 . lca_entropy
 Entropy =  0.607
+
+```
+
+### Size and average probability of each class
+
+`classes` adds a row for each class with its size, the number of observations
+for whom it is the most likely class, and the average probability of being in
+the class among those observations. Average probabilities close to 1 mean that the
+members of a class are clearly classified.
+
+```{.stata-run}
+. lca_entropy, classes
+Entropy =  0.607
+
+Class        |      Size  Assigned (n)  Avg. probability
+-------------+------------------------------------------
+1.Class      |     0.303           821             0.830
+2.Class      |     0.428         1,191             0.788
+3.Class      |     0.269           772             0.851
+
+```
+
+Class 2 is the largest, with 43% of the respondents. It is also the least clearly
+separated: the respondents assigned to class 2 have an average probability of .79 of
+being in it.
+
+### Comparing models
+
+`models()` shows the number of classes, N, AIC, BIC, and entropy of several stored
+models in one table.
+
+```{.stata-run}
+. estimates store lca3
+
+. 
+. quietly gsem (-> opera dance drama visitart popmusic readfict seemovie, logit) ///
+>      , lclass(Class 1)
+
+. estimates store lca1
+
+. 
+. quietly gsem (-> opera dance drama visitart popmusic readfict seemovie, logit) ///
+>      , lclass(Class 2)
+
+. estimates store lca2
+
+. 
+. lca_entropy, models(lca1 lca2 lca3)
+
+Model            |  Classes          N          AIC          BIC    Entropy
+-----------------+---------------------------------------------------------
+lca1             |        1      2,784    22,899.43    22,940.95          .
+lca2             |        2      2,784    20,571.27    20,660.25      0.723
+lca3             |        3      2,784    20,341.05    20,471.54      0.607
+Note: entropy is not defined for a model with one class.
+
+```
+
+AIC and BIC favor the model with three classes. Entropy is higher for the model with
+two classes: the respondents are separated more cleanly into two classes than three.
+
+### Survey weights
+
+If the model is fit with survey weights, entropy is calculated with the same
+weights. This example uses data from NHANES II, which are already `svyset`.
+
+```{.stata-run}
+. webuse nhanes2, clear
+
+. quietly svy: gsem (heartatk diabetes highbp <- ), logit lclass(C 2)
+
+. lca_entropy
+Entropy =  0.351
+Note: entropy is weighted with the weights used to fit the model.
 
 ```
 
