@@ -5,16 +5,17 @@ subtitle: "The examples in help desctable, run in full"
 <<dd_version: 2>>
 
 The examples at the end of `help desctable`, run in order. Each call writes
-an Excel file named by `filename()`; the tables for the first, second, and
-fifth examples are shown on the [overview](index.html) page.
+an Excel file named by `filename()`; several of the tables are shown on the
+[overview](index.html) page.
 
-The default table: means (proportions for the binary and nominal
-variables) and standard deviations.
+The default table: means and standard deviations for the continuous variables and
+proportions for the binary and nominal variables.
 
 ```{.stata-run}
 <<dd_do>>
 sysuse nlsw88, clear
-desctable wage age i.race i.union i.collgrad tenure i.occupation hours, filename("descriptivesEX1")
+desctable wage age i.race i.union i.collgrad tenure i.occupation hours, ///
+    filename("descriptivesEX1")
 <</dd_do>>
 ```
 
@@ -22,16 +23,18 @@ desctable wage age i.race i.union i.collgrad tenure i.occupation hours, filename
 
 ```{.stata-run}
 <<dd_do>>
-desctable wage age i.race i.union i.collgrad tenure i.occupation hours, filename("descriptivesEX2") stats(mean freq sd min max iqr median)
+desctable wage age i.race i.union i.collgrad tenure i.occupation hours, ///
+    filename("descriptivesEX2") stats(mean freq sd min max iqr median)
 <</dd_do>>
 ```
 
-`font()` and `fontsize()` change the typeface and size of everything in
-the table (the defaults are Times New Roman, 11 point).
+`font()` and `fontsize()` change the font and size of the text in the table (the
+defaults are Times New Roman and 11 point).
 
 ```{.stata-run}
 <<dd_do>>
-desctable wage age i.race i.union i.collgrad tenure i.occupation hours, filename("descriptivesEX3") font("Helvetica") fontsize(13)
+desctable wage age i.race i.union i.collgrad tenure i.occupation hours, ///
+    filename("descriptivesEX3") font("Helvetica") fontsize(13)
 <</dd_do>>
 ```
 
@@ -39,7 +42,8 @@ desctable wage age i.race i.union i.collgrad tenure i.occupation hours, filename
 
 ```{.stata-run}
 <<dd_do>>
-desctable wage age i.race i.union i.collgrad tenure i.occupation hours, filename("descriptivesEX4") decimals(3)
+desctable wage age i.race i.union i.collgrad tenure i.occupation hours, ///
+    filename("descriptivesEX4") decimals(3)
 <</dd_do>>
 ```
 
@@ -48,7 +52,39 @@ grouping variable, side by side.
 
 ```{.stata-run}
 <<dd_do>>
-desctable wage age i.union i.collgrad tenure i.occupation hours, filename("descriptivesEX5") group(race)
+desctable wage age i.union i.collgrad tenure i.occupation hours, ///
+    filename("descriptivesEX5") group(race)
+<</dd_do>>
+```
+
+`total` adds columns for all of the groups combined.
+
+```{.stata-run}
+<<dd_do>>
+desctable wage age i.union i.collgrad tenure i.occupation hours, ///
+    filename("descriptivesEX6") group(race) total
+<</dd_do>>
+```
+
+`binaryboth` shows both categories of binary variables, and `percent` shows the
+proportions as percentages.
+
+```{.stata-run}
+<<dd_do>>
+desctable wage age i.race i.union i.collgrad, ///
+    filename("descriptivesEX7") binaryboth percent
+<</dd_do>>
+```
+
+`modify` adds a sheet to an existing Excel file. Here, the file has one sheet for
+everyone and one for union workers.
+
+```{.stata-run}
+<<dd_do>>
+desctable wage age i.race, ///
+    filename("descriptivesEX8") sheetname("Everyone")
+desctable wage age i.race if union == 1, ///
+    filename("descriptivesEX8") sheetname("Union workers") modify
 <</dd_do>>
 ```
 
@@ -58,9 +94,32 @@ several quoted strings on separate lines of the command.
 ```{.stata-run}
 <<dd_do>>
 desctable wage age i.race i.union i.collgrad tenure i.occupation hours, ///
-    filename("descriptivesEX6") ///
+    filename("descriptivesEX9") ///
     notes("This is the first footnote." ///
           "This is how to split long footnotes" ///
           "onto multiple lines of the code.")
+<</dd_do>>
+```
+
+`svymean` and `svysd` report survey weighted means, proportions, and standard
+deviations for data that are `svyset`.
+
+```{.stata-run}
+<<dd_do>>
+webuse nhanes2f, clear
+svyset psuid [pweight = finalwgt], strata(stratid)
+desctable age weight i.sex i.race, ///
+    filename("descriptivesEX10") stats(svymean svysd)
+<</dd_do>>
+```
+
+`mimean` and `misemean` report means, proportions, and standard errors of the mean
+for multiply imputed data that are `mi set`.
+
+```{.stata-run}
+<<dd_do>>
+webuse mheart1s20, clear
+desctable age bmi i.smokes i.attack, ///
+    filename("descriptivesEX11") stats(mimean misemean)
 <</dd_do>>
 ```
